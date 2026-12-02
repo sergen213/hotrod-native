@@ -13,10 +13,17 @@ if(HR_UNIT_SOURCES)
 endif()
 # Self-test scenarios (JSON) run through the real executable.
 file(GLOB HR_SELFTESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/selftest/*.json)
+if(DEFINED ENV{HR_GAME_DIR})
+    set(HR_SELFTEST_GAME_DIR $ENV{HR_GAME_DIR})
+else()
+    set(HR_SELFTEST_GAME_DIR ${PROJECT_SOURCE_DIR}/_orig/game)
+endif()
 if(TARGET hotrod)
     foreach(t ${HR_SELFTESTS})
         get_filename_component(n ${t} NAME_WE)
         add_test(NAME selftest.${n} COMMAND hotrod --self-test ${t})
-        set_tests_properties(selftest.${n} PROPERTIES LABELS selftest)
+        # hotrod --self-test exits 77 when the original game data is absent (CI).
+        set_tests_properties(selftest.${n} PROPERTIES LABELS selftest SKIP_RETURN_CODE 77
+            ENVIRONMENT "HR_GAME_DIR=${HR_SELFTEST_GAME_DIR}")
     endforeach()
 endif()

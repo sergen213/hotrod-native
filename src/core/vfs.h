@@ -38,6 +38,21 @@ std::unique_ptr<IArchive> openDirectory(const std::filesystem::path& root, std::
 
 std::string normalisePath(std::string_view p);
 
+// Per-entry archive details for tools (hrtool) and asset validation. Empty for non-ROD sources.
+struct RodEntryCheck {
+    FileInfo info;
+    std::uint16_t method = 0;          // 0 stored, 8 deflate
+    std::uint64_t compressedSize = 0;
+    std::uint32_t crc = 0;             // stored CRC32
+    bool directory = false;            // directory record (no data)
+    bool ok = true;                    // verify: decompressed + CRC matched
+    std::string error;
+};
+// Central-directory listing without decompressing.
+std::vector<RodEntryCheck> describeRodArchive(const IArchive& archive);
+// Decompresses every entry and checks its CRC32.
+std::vector<RodEntryCheck> verifyRodArchive(const IArchive& archive);
+
 class Vfs {
 public:
     // Mount order = priority order: the first mounted source wins.

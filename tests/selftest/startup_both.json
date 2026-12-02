@@ -1,0 +1,10 @@
+{
+  "name": "startup_both",
+  "renderer": "both",
+  "window": {"width": 1024, "height": 576, "hidden": true},
+  "steps": [
+    {"op": "render_frames", "n": 3},
+    {"op": "screenshot", "path": "selftest_startup_both_{backend}.png"}
+  ],
+  "compare_backends": {"max_rmse": 1.0}
+}

@@ -1,0 +1,16 @@
+{
+  "name": "startup_opengl",
+  "renderer": "opengl",
+  "window": {"width": 1280, "height": 720, "hidden": true},
+  "steps": [
+    {"op": "vfs_read", "path": "menu\\MAIN\\MAIN_BACKGROUND.JPG", "size": 295139, "crc": "22f3898b"},
+    {"op": "vfs_list_count", "prefix": "", "min": 1831},
+    {"op": "ini_get", "path": "cfg/Cars.ini", "key": "CLASS_A", "index": 1, "expect_int": 15000},
+    {"op": "image_decode", "path": "menu/MAIN/MAIN_BACKGROUND.JPG", "width": 800, "height": 600},
+    {"op": "image_decode", "path": "menu/MAIN/main_ref.tga", "width": 800, "height": 600},
+    {"op": "render_frames", "n": 5},
+    {"op": "sleep_frames", "n": 2},
+    {"op": "render_frames", "n": 1},
+    {"op": "screenshot", "path": "selftest_startup_{backend}.png"}
+  ]
+}
