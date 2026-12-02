@@ -69,6 +69,11 @@ struct DrawContext {
     glm::vec3 eye{0.0f};
     const Environment* env = nullptr;
     int lodOverride = 0; // cpModelInstance::m_lodOverride: 0 automatic, n => LODMODEL(n-1)
+    // D3DTSS_MAXMIPLEVEL: 1 with Display > Texture Detail Low (HotRod FUN_0041fxxx extCommand 0x11111111), else 0.
+    float maxMipLevel = 0.0f;
+    // D3D specular uses the light's Specular (1.0 for retail lights), the renderer the sun colour: per-channel
+    // light.specular / sun colour, so specularColor * sunColor == material specular (LevelScene fills it).
+    glm::vec3 specularScale{1.0f};
 };
 
 class Model {
@@ -87,6 +92,7 @@ public:
         glm::vec3 center{0.0f}; // render space, mesh local
         float radius = 0.0f;
         // Vertex/UV animated meshes (cpMeshModel keys): CPU copy + source (VertexLoc, UV) index per vertex.
+        bool prelit = false; // has vertex colours (dx.dll FUN_10004680 flag 2) => lighting = vertex colour
         bool animated = false;
         std::vector<render::Vertex> vertices;
         std::vector<std::uint32_t> indices;
@@ -161,6 +167,8 @@ public:
     void setHidden(bool h) { hidden_ = h; }
     bool hidden() const { return hidden_; }
     void setNodeHidden(int node, bool h);
+    // cpDetailEntity meshes (node and descendants): drawn pre-lit + lights and without mipmaps (race trace).
+    void setNodeDetail(int node, bool d);
 
     // Child drawn at a node: child.transform = nodeWorld(node) * local each draw (srNode::setParent).
     void attach(int node, ModelInstance* child, const glm::mat4& local = glm::mat4(1.0f));
@@ -189,6 +197,7 @@ private:
     bool hidden_ = false;
     glm::mat4 transform_{1.0f};
     std::vector<char> nodeHidden_;
+    std::vector<char> nodeDetail_;
     mutable std::vector<glm::mat4> worlds_; // render space, without transform_
     mutable bool worldsValid_ = false;
     struct Attachment {

@@ -72,6 +72,28 @@ bool GameApp::init(std::string& error)
     s.input = &input_;
     s.inputConfigPath = cfg_.inputPath;
     s.applyAudio = [this] { applyAudio(); };
+    s.quickRace = [this] { // FUN_00440a60
+        race::setPendingRace(race::quickRaceSetup(*career_, vfs_));
+        return true;
+    };
+    s.startRace = [this] {
+        auto setup = race::takePendingRace();
+        if (!setup) return false;
+        race::RaceServices rs;
+        rs.vfs = &vfs_;
+        rs.renderer = menu_->painter().renderer();
+        rs.sound = soundSys_.get();
+        rs.gameSounds = sounds_.get();
+        rs.input = &input_;
+        rs.career = career_.get();
+        rs.sensitivity = options_.get(ui::opt::Sensitivity);
+        rs.textureDetailLow = options_.get(ui::opt::TextureDetail) == 0;
+        rs.painter = &menu_->painter();
+        std::string err;
+        race_ = race::RaceMode::create(rs, *setup, winW_, winH_, err);
+        if (!race_) hlog::error("race: {}", err);
+        return race_ != nullptr;
+    };
     menu_ = std::make_unique<ui::MenuSystem>(std::move(s));
     applyAudio(); // start-up volumes (original: level * 1/12 here, * 0.1 on the sound screen; 0.1 used throughout)
     ui::registerFrontEndScreens();
@@ -115,13 +137,28 @@ void GameApp::handleEvent(const SDL_Event& e)
 {
     input_.handleEvent(e);
     if (e.type == SDL_EVENT_JOYSTICK_ADDED) pinAnyDeviceJoystickBindings();
-    menu_->handleEvent(e);
+    if (race_) race_->handleEvent(e);
+    else menu_->handleEvent(e);
 }
 
 void GameApp::frame(double dt, int winW, int winH)
 {
     soundSys_->update(); // update_sound_system
+    winW_ = winW;
+    winH_ = winH;
+    if (race_) {
+        if (!race_->frame(dt, winW, winH)) endRace();
+        return;
+    }
     menu_->frame(dt, winW, winH);
+}
+
+void GameApp::endRace()
+{
+    if (!race_) return;
+    const int next = race_->nextScreen();
+    race_.reset();
+    menu_->switchTo(next);
 }
 
 void GameApp::shutdown()

@@ -1,0 +1,10 @@
+{
+  "name": "race_lane_dq",
+  "renderer": "opengl",
+  "window": {"width": 800, "height": 600, "hidden": true},
+  "steps": [
+    {"op": "race_start", "seed": 7},
+    {"op": "race_drive", "policy": "lane", "golden": true, "expect_state": 4, "expect_screen": 6,
+     "shot": {"et": 0.0, "path": "analysis/race_shots/race_lane_dq_{backend}.png"}}
+  ]
+}

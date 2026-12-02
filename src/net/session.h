@@ -75,10 +75,10 @@ struct NetEvent {
 
 class NetSession {
 public:
+    // Dead peers are found by TCP keep-alive (idle 5 s, 2 s x 5 probes), so screens that do not poll (garage,
+    // profile while in a multiplayer session) never time the peer out; DirectPlay's KEEPALIVE ran in dplayx too.
     struct Timing {
-        std::chrono::milliseconds connect{5000};   // join attempt
-        std::chrono::milliseconds keepAlive{1000}; // Ping when nothing else was sent
-        std::chrono::milliseconds timeout{10000};  // peer silent -> PeerLeft / Disconnected
+        std::chrono::milliseconds connect{5000}; // join attempt / pending Hello
     };
 
     NetSession();
@@ -96,6 +96,8 @@ public:
 
     void poll(); // network I/O; queues events
     bool nextEvent(NetEvent& out);
+    // Puts an event back at the end of the queue (the race hands lobby events on to the lobby screen).
+    void defer(NetEvent e) { events_.push_back(std::move(e)); }
 
     // Game messages (dropped silently without a peer, like a DirectPlay send to an empty session).
     void sendLobby(const LobbyState& s);

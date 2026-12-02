@@ -1,0 +1,117 @@
+// The race as an app mode (cpHarleyGame between DAT_004a0354 = 1 and FUN_00423160): loading screen, fixed 60 Hz
+// RaceSession driven by hr_input, RaceView + Hud rendering, engine and game sounds, pause/exit dialog, the
+// post-race replay with bullet time, and the hand-back to the menus (career result applied, next screen).
+//
+// App flow: services.quickRace = [&]{ race::setPendingRace(race::quickRaceSetup(career, vfs)); return true; };
+//           services.startRace = [&]{ mode = race::RaceMode::create(svc, *race::takePendingRace(), w, h, err); ... };
+//           while a mode exists: forward SDL events to handleEvent(), call frame() instead of the menus; when it
+//           returns false: menu.switchTo(mode->nextScreen()).
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <string>
+
+#include "race/session.h"
+#include "race/setup.h"
+
+union SDL_Event;
+
+namespace hr::audio {
+class SoundSystem;
+class GameSounds;
+class EngineSound;
+} // namespace hr::audio
+namespace hr::scene {
+class SceneContext;
+}
+namespace hr::input {
+class InputSystem;
+}
+namespace hr::render {
+class IRenderer;
+}
+namespace hr::ui {
+class Painter;
+}
+
+namespace hr::race {
+
+struct RaceServices {
+    const core::Vfs* vfs = nullptr;
+    render::IRenderer* renderer = nullptr;
+    audio::SoundSystem* sound = nullptr;     // nullable: silent race
+    audio::GameSounds* gameSounds = nullptr; // nullable
+    input::InputSystem* input = nullptr;     // required (ticked once per sim step by the race)
+    game::Career* career = nullptr;          // nullable: result not applied, no wear
+    int sensitivity = 5;                     // game option 3
+    bool textureDetailLow = false;           // game option 8 == 0: D3DTSS_MAXMIPLEVEL 1
+    ui::Painter* painter = nullptr;          // attached menu painter for the loading bar (nullable: own one)
+};
+
+// The race the next RaceMode::create() of the app runs (set by Quick Race, Racers, Dragstrip).
+void setPendingRace(RaceSetup s);
+std::optional<RaceSetup> takePendingRace();
+bool hasPendingRace();
+
+// gGameStats after the last race (read by the result screens).
+struct LastRace {
+    RaceType type = RaceType::None;
+    int state = 0; // race+0x32c
+    game::RaceResult result;
+    bool valid = false;
+};
+const LastRace& lastRace();
+void setLastRace(const LastRace& r); // tests / result screens
+
+class Hud;
+class RaceView;
+class RaceMode;
+
+// The race currently running (null in the menus); self-tests.
+RaceMode* activeRace();
+
+class RaceMode {
+public:
+    // Loads the level and cars (drawing the original loading bar into a winW x winH window).
+    static std::unique_ptr<RaceMode> create(const RaceServices& svc, const RaceSetup& setup, int winW, int winH,
+                                            std::string& error);
+    ~RaceMode();
+
+    void handleEvent(const SDL_Event& e); // exit dialog Y / N
+    // Runs the due simulation steps for realDt seconds and renders one frame. False once the race has left.
+    bool frame(double realDt, int winW, int winH);
+    // Exactly one simulation step + one rendered frame (self-tests: deterministic).
+    bool step(int winW, int winH);
+
+    const RaceSession& session() const { return *session_; }
+    const Hud& hud() const { return *hud_; }
+    const game::RaceResult& result() const { return result_; }
+    int nextScreen() const;
+    bool paused() const { return paused_; }
+
+private:
+    RaceMode() = default;
+    void simTick();
+    void render(int winW, int winH, double alpha);
+    void leave();
+
+    RaceServices svc_;
+    std::unique_ptr<scene::SceneContext> ctx_;
+    std::unique_ptr<RaceView> view_;
+    std::unique_ptr<Hud> hud_;
+    std::unique_ptr<RaceSession> session_;
+    std::unique_ptr<audio::EngineSound> engine_, remoteEngine_;
+    struct Steering;
+    std::unique_ptr<Steering> steering_;
+    game::RaceResult result_;
+    bool applied_ = false, done_ = false, paused_ = false, quit_ = false;
+    double acc_ = 0, bullet_ = 0, orbit_ = 0;
+};
+
+// Registers QuickStats (0x06) and Dragstrip (0x0e) with ui::registerScreen.
+void registerScreens();
+// Self-test ops: race_start, race_run, race_check (race/selftest_ops.cpp).
+void registerSelfTestOps();
+
+} // namespace hr::race

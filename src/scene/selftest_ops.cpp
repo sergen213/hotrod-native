@@ -44,6 +44,7 @@ void registerSelfTestOps()
         s.brake = a.value("brake", false);
         s.flames = a.value("flames", false);
         s.disks = a.value("disks", false);
+        s.textureDetailLow = a.value("texture_detail", std::string("high")) == "low";
 
         auto st = std::make_shared<ViewState>();
         ctx.scratch.erase("scene_view"); // drop a previous view before building the next one

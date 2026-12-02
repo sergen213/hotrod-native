@@ -260,7 +260,9 @@ private:
     bool createPipelineObjects(std::string& error);
     VkPipeline pipeline(const PipelineKey& key);
 
-    bool createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible, Buffer& out);
+    // hostPreferred: extra properties preferred for host-visible buffers (default: device-local, e.g. ReBAR VRAM).
+    bool createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible, Buffer& out,
+                      VkMemoryPropertyFlags hostPreferred = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     void destroyBuffer(Buffer& b);
     bool createImage(std::uint32_t w, std::uint32_t h, std::uint32_t mips, VkFormat fmt, VkImageUsageFlags usage,
                      VkSampleCountFlagBits samples, VkImageAspectFlags aspect, Image& out, const char* name);
@@ -836,7 +838,8 @@ void VkRendererImpl::setName(VkObjectType type, std::uint64_t handle, const char
     setObjectName_(device_, &ni);
 }
 
-bool VkRendererImpl::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible, Buffer& out)
+bool VkRendererImpl::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible, Buffer& out,
+                                  VkMemoryPropertyFlags hostPreferred)
 {
     VkBufferCreateInfo ci{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
     ci.size = std::max<VkDeviceSize>(size, 4);
@@ -848,7 +851,7 @@ bool VkRendererImpl::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, b
     vkGetBufferMemoryRequirements(device_, out.buffer, &req);
     const bool ok =
         hostVisible ? alloc_.allocate(req, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                                      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, true, out.mem)
+                                      hostPreferred, true, out.mem)
                     : alloc_.allocate(req, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0, true, out.mem);
     if (!ok || vkBindBufferMemory(device_, out.buffer, out.mem.memory, out.mem.offset) != VK_SUCCESS) {
         alloc_.free(out.mem);
@@ -1905,7 +1908,8 @@ bool VkRendererImpl::readback(std::vector<std::uint8_t>& rgba, int& width, int& 
         return false;
     const VkDeviceSize size = VkDeviceSize(targetW_) * targetH_ * 4;
     Buffer buf;
-    if (!createBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, buf))
+    // Cached system memory: CPU reads from (ReBAR) device-local memory are uncached and take tens of ms per frame.
+    if (!createBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, buf, VK_MEMORY_PROPERTY_HOST_CACHED_BIT))
         return false;
     vkQueueWaitIdle(queue_);
     collectGpuTime(frames_[(frameNumber_ + kFramesInFlight - 1) % kFramesInFlight]); // frame just finished

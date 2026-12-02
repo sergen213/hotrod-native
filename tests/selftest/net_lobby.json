@@ -1,0 +1,132 @@
+{
+  "name": "net_lobby",
+  "renderer": "both",
+  "window": {
+    "width": 800,
+    "height": 600,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "net_profile",
+      "name": "HOSTTEST",
+      "seed": 7
+    },
+    {
+      "op": "ui_goto",
+      "screen": "multiset_host"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_host_{backend}.png"
+    },
+    {
+      "op": "ui_click",
+      "button": 10
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "multilobby"
+    },
+    {
+      "op": "net_peer_start",
+      "mode": "join",
+      "name": "PEERBOT",
+      "ready": true,
+      "accel": 7.0,
+      "chat": "hi from peer"
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "lobby"
+    },
+    {
+      "op": "render_frames",
+      "count": 30
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "PEERBOT"
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "Host: HOSTTEST"
+    },
+    {
+      "op": "ui_click",
+      "x": 290,
+      "y": 140
+    },
+    {
+      "op": "ui_key",
+      "text": "GO"
+    },
+    {
+      "op": "ui_key",
+      "key": "Return"
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "chat"
+    },
+    {
+      "op": "render_frames",
+      "count": 10
+    },
+    {
+      "op": "net_peer_expect",
+      "ui_name": "HOSTTEST",
+      "ui_ready": true,
+      "ui_track": 0,
+      "chat": "GO"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_lobby_{backend}.png"
+    },
+    {
+      "op": "ui_click",
+      "button": 29
+    },
+    {
+      "op": "net_race_bind"
+    },
+    {
+      "op": "race_drive",
+      "policy": "legal",
+      "expect_screen": 25,
+      "shot": {
+        "et": 2.0,
+        "path": "analysis/net_shots/net_race_{backend}.png"
+      },
+      "max_seconds": 150
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "finished"
+    },
+    {
+      "op": "render_frames",
+      "count": 10
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "(Winner)"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_lobby_after_{backend}.png"
+    },
+    {
+      "op": "ui_click",
+      "button": 26
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "main"
+    },
+    {
+      "op": "net_peer_stop"
+    }
+  ]
+}

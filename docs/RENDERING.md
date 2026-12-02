@@ -45,7 +45,8 @@ UBO field meanings are commented in `scene.vert`. Fill rules:
   shadow map was rendered this pass. `fogParams.z = 1` iff `fogEnd > fogStart`. `counts.x = min(points, 8)`
   (first 8 lights). `shadowParams = (1/2048, 0.0015, 0.004, 0)`.
 - `flags0 = (blend == AlphaTest, lit, fog, int(blend))`, `flags1 = (secondTexture != 0, decalBlend,
-  envTexture != 0, lit)`, `params = (envAmount, alphaRef, envMapping == ReflectionLerp, 0)`, `specular = (specularColor, specularPower)`.
+  envTexture != 0, lit)`, `params = (envAmount, alphaRef, envMapping == ReflectionLerp, 0)`, `specular = (specularColor, specularPower)`,
+  `params2 = (mipBias, minMipLevel, int(mipFilter), vertexColorLit)`.
 - Missing textures bind a 1x1 white RGBA texture (`baseTexture == 0` => white).
 
 ## Colour space
@@ -66,8 +67,11 @@ directly on the stored 0..1 values (like D3D8 fixed function). Clear colour is w
 ## Scene shading (`scene.frag`)
 
 ```
-base = tex(base, uv0) * vertexColour * material.color
-if second:  decalBlend ? base.rgb = mix(base.rgb, s.rgb, s.a) : base *= s          (s = tex(second, uv1))
+tex  = sample(base, uv0) * material.color;  base = tex * vertexColour
+sample(t, uv): mipFilter Linear: texture(t, uv)   (the sampler's own filtering)
+               Point: textureLod(t, uv, max(floor(textureQueryLod(t, uv).y + mipBias + 0.5), minMipLevel))
+               None:  textureLod(t, uv, minMipLevel)        (D3D8 MIPFILTER POINT/NONE, MIPMAPLODBIAS, MAXMIPLEVEL)
+if second:  decalBlend ? base.rgb = mix(base.rgb, s.rgb, s.a) : (base *= s, tex *= s)  (s = sample(second, uv1))
 if AlphaTest and base.a < alphaRef: discard
 N = normalize(normalMat * n), flipped when !gl_FrontFacing;  V = normalize(cameraPos - worldPos)
 if lit:
@@ -75,13 +79,17 @@ if lit:
     if ndl > 0: sh = shadow(); diffuse += sunColor*ndl*sh; spec += sunColor*pow(max(dot(N, normalize(L+V)),0), p)*sh
     for each point (pos, colour, range):  d = pos - worldPos, Lp = d/|d|, att = clamp(1 - |d|/range, 0, 1)^2
         if dot(N,Lp) > 0: diffuse += colour*att*dot(N,Lp); spec += colour*att*pow(max(dot(N, normalize(Lp+V)),0), p)
-    rgb = base.rgb * min(diffuse, 1) + specularColor * spec             (p = max(specularPower, 1))
+    vertexColorLit: rgb = tex.rgb * min(vertexColour * (1 + diffuse - ambient), 1)   (D3D EMISSIVE/DIFFUSE = COLOR1, AMBIENT 0)
+    else:           rgb = base.rgb * min(diffuse, 1)
+    rgb += specularColor * spec                                          (p = max(specularPower, 1))
 else rgb = base.rgb
 if env:  R = mat3(view) * reflect(-V, N); m = 2*sqrt(Rx^2 + Ry^2 + (Rz+1)^2)
          SphereAdd:      rgb += textureLod(env, (Rx/m + 0.5, 0.5 - Ry/m), 0).rgb * envAmount   (sphere map, additive)
-         ReflectionLerp: rgb = mix(rgb, textureLod(env, R.xy, 0).rgb, envAmount)
+         ReflectionLerp: rgb = mix(rgb, textureLod(env, vEnvUv, 0).rgb, envAmount)
                          (D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR + D3DTOP_BLENDFACTORALPHA as used by the
-                          original car paint/chrome; R.xy is the same in D3D's left-handed camera space)
+                          original car paint/chrome; vEnvUv = (mat3(view) * reflect(normalize(worldPos - cameraPos),
+                          normalize(normalMat * n))).xy computed PER VERTEX in scene.vert like D3D; xy is the same in
+                          D3D's left-handed camera space)
 if material.fog and fogEnd > fogStart:
     f = clamp((fogEnd - viewDepth) / (fogEnd - fogStart), 0, 1)            (viewDepth = -viewSpace.z)
     Additive: rgb *= f;  Modulate: rgb = mix(1, rgb, f);  otherwise rgb = mix(fogColor, rgb, f)
@@ -158,6 +166,13 @@ centred aspect-correct rect (pillarbox/letterbox).
   lerped by gloss (`envFactor` alpha 0/0x10/0x30/0x60) with `EnvMapping::ReflectionLerp`, plus an additive lit
   specular pass (Specularity colour/power). `CHROMEEFFECT_*` = reflection-mapped chrome. Everything else is
   unlit texture × baked vertex colour.
+- **D3D state per mesh (race/garage apitrace, docs/re/reference-harness.md 7.3):** meshes WITH vertex colours
+  are pre-lit (lights off, colour = vertex colour); `cpDetailEntity` meshes are pre-lit + lights
+  (`vertexColorLit`) and use MIPFILTER NONE; meshes WITHOUT vertex colours are lit (level `ambients.ini` +
+  lights, material white). Every 3D draw: alpha test ALPHAREF 1 GREATEREQUAL (`AlphaTest`, alphaRef 0.5/255),
+  MIPFILTER POINT, MIPMAPLODBIAS -2, MAXMIPLEVEL 1 at Texture Detail Low. Fog end = level fog end * 3.5
+  (srFog::process). Extra directional lights become far point lights. Garage car (no level): AMBIENT white,
+  lights off, env map `IMAGES\CANDYCOAT_01.TGA`, FOV 45 deg. Sky pass FOV = main FOV widened by 1.920982/1.569685.
 - **Time:** key times are frames at 30 Hz (`kKeyFramesPerSecond`); particles age in frames.
 - **Sky:** the track's skybox node is drawn in its own pass (clip 0.05..10000, no fog) before the level pass.
 - Tools: `viewer` (`tools/viewer`), self-test op `scene_view` (`tests/selftest/scene_car_*.json`).

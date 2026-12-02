@@ -26,7 +26,7 @@ TEST(PhysicsGolden, MatchesPhysrefPerTick)
     ASSERT_TRUE(in) << "missing physics_golden.json";
     const auto doc = nlohmann::json::parse(in);
     ASSERT_DOUBLE_EQ(doc["finish"].get<double>(), test::kDragFinish);
-    ASSERT_GE(doc["runs"].size(), 7u);
+    ASSERT_GE(doc["runs"].size(), 8u);
     for (const auto& run : doc["runs"]) {
         SCOPED_TRACE(run["name"].get<std::string>());
         test::DragConfig c;
@@ -37,6 +37,8 @@ TEST(PhysicsGolden, MatchesPhysrefPerTick)
         c.nitro = run.value("nitro", false);
         c.nitroRate = run.value("nitro_rate", 0.0);
         c.aiNitroAllowed = run.value("ai_nitro_allowed", true);
+        c.finish = run.value("finish", test::kDragFinish);
+        if (run["driver"] == "drivepy") c.drivePyLatency = run["latency"].get<double>();
         if (run.contains("lane")) c.lane = std::array<float, 2>{run["lane"][0].get<float>(), run["lane"][1].get<float>()};
         const auto r = test::dragRun(c, true, doc["dt"].get<double>());
         const auto& ref = run["trace"];

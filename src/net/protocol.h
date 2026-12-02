@@ -36,7 +36,6 @@ enum class MsgType : std::uint8_t {
     Hello = 0x80,   // client -> host: magic, version, player name
     Welcome = 0x81, // host -> client: host name, session name
     Reject = 0x82,  // host -> client: reason, then close
-    Ping = 0x83,    // keep-alive (DPSESSION_KEEPALIVE)
     Bye = 0x84,     // orderly leave
 };
 

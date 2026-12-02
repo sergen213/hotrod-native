@@ -58,6 +58,7 @@ public:
     void setSteer(float radians);     // front wheels, positive = left
     void setBrakeLights(bool on);
     void setFlames(bool on);
+    void setShadow(bool on); // Car_Shadow.CMX (the menu 3D car draws body + wheels only)
 
     void setTransform(const glm::mat4& renderWorld) { body_->setTransform(renderWorld); }
     const glm::mat4& transform() const { return body_->transform(); }

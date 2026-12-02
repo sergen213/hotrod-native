@@ -1,0 +1,10 @@
+{
+  "name": "race_quick_vk",
+  "renderer": "vulkan",
+  "window": {"width": 1024, "height": 768, "hidden": true},
+  "steps": [
+    {"op": "race_start", "seed": 7},
+    {"op": "race_drive", "policy": "legal", "golden": true, "tolerance": 0.02, "expect_screen": 6,
+     "shot": {"et": 3.0, "path": "analysis/race_shots/race_quick_{backend}.png"}}
+  ]
+}

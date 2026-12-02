@@ -1,0 +1,11 @@
+{
+  "name": "race_stock_gl",
+  "renderer": "opengl",
+  "window": {"width": 640, "height": 480, "hidden": true},
+  "steps": [
+    {"op": "net_profile", "name": "HOSTTEST", "seed": 7},
+    {"op": "race_start", "type": "testtrack", "current_car": true, "seed": 7},
+    {"op": "race_drive", "policy": "legal", "golden": true, "expect_state": 1, "expect_screen": 12,
+     "expect_et": [22.6, 24.6]}
+  ]
+}

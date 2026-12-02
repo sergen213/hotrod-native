@@ -249,3 +249,23 @@ TEST(PhysicsRules, LaunchWheelspinRamp)
     EXPECT_NEAR(spinTicks, 0.4 * 3.0 * 60, 2); // zero grip for the first 40 % of T
     EXPECT_EQ(car.tyreFriction(), 1.5);
 }
+
+// Stock CAR5 on the Test Track vs the original HotRod.exe (tests/data/re/reference_runs.json, fps-capped runs),
+// driven by the drive.py twin with each run's measured capture latency (needle drop after the first shift).
+TEST(PhysicsReference, StockCarMatchesCappedWineRuns)
+{
+    EXPECT_FLOAT_EQ(physics::playerRecordTime(0.0f), 180.0f); // garage "180 hp" = record +0
+    for (const auto& [latency, measured] : {std::pair{0.61, 24.00}, {1.05, 25.01}, {0.78, 24.41}}) {
+        test::DragConfig c;
+        c.mods = physics::kStockMods;
+        c.time = physics::playerRecordTime(0.0f);
+        c.accel = {60.0f, 20.0f, 6.5f, 1.5f, 1.0f, 0.75f}; // grabCarStats(180) = CLASS_A row
+        c.finish = test::kTestTrackFinish;
+        c.drivePyLatency = latency;
+        const auto r = test::dragRun(c);
+        ASSERT_TRUE(r.et);
+        EXPECT_NEAR(*r.et, measured, 0.5) << "latency " << latency;
+        EXPECT_GT(r.trap, 80.0); // measured top speed 84.4-85.6 (uncapped runs); see physics.md §9
+        EXPECT_LT(r.trap, 87.0);
+    }
+}

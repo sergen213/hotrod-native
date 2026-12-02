@@ -139,6 +139,9 @@ public:
     int finishDrag(int eventIndex);                  // FUN_004397c0 + FUN_0043a980: place, prize, +8 h
     int dragStage() const { return drag_.cur; }
     std::array<double, 4> dragTargets() const { return drag_.target; }
+    const std::array<int, 4>& dragWon() const { return drag_.won; } // [0] = qualified, [1..3] = stages won
+    const std::array<double, 4>& dragTimes() const { return drag_.et; }
+    int dragBracket() const { return drag_.bracket; }
 
     // ---- street racing ----
     RacersScreen openRacers(int location);           // FUN_00453b70 + FUN_00454030

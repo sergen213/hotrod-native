@@ -76,6 +76,13 @@ enum class EnvMapping : std::uint8_t {
                     // rgb = mix(rgb, env, envAmount) (D3DTOP_BLENDFACTORALPHA; Cine car paint/chrome)
 };
 
+// Mip selection of the base/second texture (D3D8 D3DTSS_MIPFILTER, docs/RENDERING.md "Scene shading").
+enum class MipFilter : std::uint8_t {
+    Linear, // the texture's own sampler (trilinear when it has mips)
+    Point,  // nearest mip level: floor(lod + mipBias + 0.5), clamped to >= minMipLevel
+    None,   // always level minMipLevel (D3D MIPFILTER NONE samples the MAXMIPLEVEL level)
+};
+
 struct Material {
     TextureHandle baseTexture = 0;    // 0 => white
     TextureHandle secondTexture = 0;  // uv1 layer (lightmap/decal), multiplied unless decalBlend
@@ -93,6 +100,12 @@ struct Material {
     bool lit = true;                  // false => unlit (fullbright * vertex colour)
     bool decalBlend = false;          // secondTexture alpha-blended over base instead of multiplied
     bool fog = true;
+    // D3D lighting with EMISSIVE/DIFFUSEMATERIALSOURCE = COLOR1, AMBIENT 0 (pre-lit meshes that still get the
+    // lights): rgb = texture * min(vertexColour * (1 + sun + points), 1). Needs lit.
+    bool vertexColorLit = false;
+    MipFilter mipFilter = MipFilter::Linear;
+    float mipBias = 0.0f;     // D3DTSS_MIPMAPLODBIAS (Point/None only)
+    float minMipLevel = 0.0f; // D3DTSS_MAXMIPLEVEL (Point/None only)
 };
 
 struct DrawItem {

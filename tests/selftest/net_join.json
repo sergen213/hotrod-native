@@ -1,0 +1,145 @@
+{
+  "name": "net_join",
+  "renderer": "both",
+  "window": {
+    "width": 800,
+    "height": 600,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "net_profile",
+      "name": "JOINTEST",
+      "seed": 3
+    },
+    {
+      "op": "net_peer_start",
+      "mode": "host",
+      "name": "PEERHOST",
+      "ready": true,
+      "accel": 7.5,
+      "start": true
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "frames",
+      "frames": 10
+    },
+    {
+      "op": "ui_goto",
+      "screen": "multiset_internet"
+    },
+    {
+      "op": "ui_key",
+      "text": "127.0.0.1"
+    },
+    {
+      "op": "ui_key",
+      "key": "Return"
+    },
+    {
+      "op": "render_frames",
+      "count": 2
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "PEERHOST's Game"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_internet_{backend}.png"
+    },
+    {
+      "op": "ui_goto",
+      "screen": "multiset_network"
+    },
+    {
+      "op": "ui_click",
+      "x": 380,
+      "y": 330
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "frames",
+      "frames": 80
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "PEERHOST's Game"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_lan_{backend}.png"
+    },
+    {
+      "op": "ui_click",
+      "button": 13
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "multilobby"
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "lobby"
+    },
+    {
+      "op": "render_frames",
+      "count": 5
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "Host: PEERHOST"
+    },
+    {
+      "op": "ui_click",
+      "x": 290,
+      "y": 140
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "frames",
+      "frames": 20
+    },
+    {
+      "op": "net_race_bind"
+    },
+    {
+      "op": "race_drive",
+      "policy": "legal",
+      "expect_screen": 25,
+      "shot": {
+        "et": 2.0,
+        "path": "analysis/net_shots/net_race_client_{backend}.png"
+      },
+      "max_seconds": 150
+    },
+    {
+      "op": "net_peer_wait",
+      "until": "finished"
+    },
+    {
+      "op": "render_frames",
+      "count": 5
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "(Winner)"
+    },
+    {
+      "op": "screenshot",
+      "path": "analysis/net_shots/net_lobby_client_{backend}.png"
+    },
+    {
+      "op": "ui_click",
+      "button": 26
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "main"
+    },
+    {
+      "op": "net_peer_stop"
+    }
+  ]
+}

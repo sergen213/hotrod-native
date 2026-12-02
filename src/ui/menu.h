@@ -238,6 +238,9 @@ public:
     void injectClick() { leftClick_ = true; }            // self-tests / gamepad accept
     double frameDt() const { return dt_; }               // DAT_004a0bf0
     double time() const { return time_; }                // seconds since start (GetTickCount * 0.001)
+    // Framebuffer size of the current frame (3D viewports of the garage / paint shop scale REF rects with it).
+    int windowWidth() const { return winW_; }
+    int windowHeight() const { return winH_; }
 
     // One menu frame (FUN_00457140) into the painter's renderer, framebuffer winW x winH.
     void frame(double dt, int winW, int winH);

@@ -35,6 +35,7 @@ $T/run.sh stop; $T/kwin.sh stop
 | `fpsrun.sh <fps> <row> <dir>` | restart with `dxvk.maxFrameRate`, Test Track with the current profile's car |
 | `rdc_trigger.py` | qrenderdoc `--python` script that triggers a capture in hooked Vulkan processes (§7) |
 | `d3d8_frame_summary.py` | per-draw D3D8 state table from `apitrace dump` output (§7.2) |
+| `memlog.c` → `analysis/reference/bin/memlog.exe`, `memlog_csv.py` | live vehicle field log via ReadProcessMemory + CSV/summary (§6.4) |
 
 ## 2. Real install layout and registry (from running the original Setup.exe)
 
@@ -177,9 +178,45 @@ Other runs: Quick Race qr01 (random modded car) 19.17 s / 85.38 mph vs AI 16.82;
 Tach (pixel-read) rise rate, x100 rpm/s while 25..55: 1st gear ≈ 34.4 (all five stock runs), later gears 3–6.
 
 ### 6.2 Things not measurable here
-- 60 ft / 330 ft: the game has none (physics.md §8); only ET + top MPH are displayed.
-- Car z position and the internal vehicle fields: guest memory is not readable (Yama ptrace_scope=1; `winedbg`
-  breakpoints are the remaining route, not done).
+- 60 ft / 330 ft: the game has none (physics.md §8); only ET + top MPH are displayed (but see §6.4: the logged
+  position gives any split).
+
+### 6.4 Live vehicle memory log (`memlog.exe`)
+Linux tools cannot read the guest (`/proc/<pid>/mem` EACCES, Yama ptrace_scope=1), but a Wine process can:
+`ReadProcessMemory` goes through wineserver, which holds ptrace rights. `memlog.c` (built by `build.sh`) finds the
+first object whose first dword is a given vtable (player vehicle 0x479824) in committed RW memory, then polls every
+1 ms and prints a line whenever a field changes; with `MEMLOG_RAW=<file>` it also writes raw records
+`float ms, vehicle[0x400], jeep[0x400]` (jeep = `*(vehicle+0xd4)`). `fpsrun.sh` starts it when
+`HR_MEMLOG="180:f 14c:i 2e0:f d4>4c:f"` is set → `<run>/memlog.txt`, `memlog.bin`; `memlog_race.csv` is the race
+part (t from the frame where gear 0x14c becomes 0 = drive.py's launch E at green).
+
+Run `mem60` (CAR5, 60 fps cap, HUD ET 23.60, frame dt median 15.87 ms):
+- Found fields: `vehicle+0x1c/0x20/0x24` = world position x/y/z (z = along the track, −90.55 at the line, +157.48
+  reached 23.29 s after launch); `jeep+0x48` grows by 100·dt per frame (1.6667 at 60 fps) from launch.
+- Before green: cap 0x180 = 10000, gear −1, tach 0x2e0 = −1. At launch: cap 2.3475, gear 0, tach 0.1.
+- **The car does not move for ~1.2 s after 1st gear engages**: jeep+0x4c stays ~0 until t = 1.18 s, then
+  −0.034, −0.071, … per frame; z moves +0.105 by 1.5 s, +0.86 by 2.0 s, +2.07 by 2.5 s, +3.29 by 3.0 s.
+- tach 0x2e0 is written twice per frame (two writes ~1 ms apart, +0.0041667 each in 1st gear from 1.30 s).
+- Gear changes (t, cap, speed): 1st→2nd 3.00 s (2.3632, −2.61), 3rd 8.65 s (4.8308, −5.08), 4th 13.10 s
+  (6.9327, −7.17), 5th 18.60 s (10.076, −10.31); max |jeep+0x4c| 13.53.
+
+Run `mem0` (same car, uncapped 1441 fps, HUD ET 27.43); `memlog_csv.py <run>` prints both summaries:
+
+| | mem60 (60 fps) | mem0 (~1440 fps) |
+|---|---|---|
+| first motion after 1st gear | 1.200 s | 1.183 s |
+| dz at 1.5 / 2.0 / 2.5 / 3.0 s | 0.105 / 0.860 / 2.070 / 3.291 | 0.112 / 0.880 / 2.086 / 3.305 |
+| upshifts (s) | 3.00, 8.65, 13.10, 18.60 | 3.93, 12.43, 18.50, 25.63 |
+| speed at upshift / cap (0x180) | −2.61/2.363, −5.08/4.831, −7.17/6.933, −10.31/10.076 | −2.35/2.348, −5.20/5.197, −7.59/7.335, −10.46/10.465 |
+| dz ≥ 157.48 at | 23.29 s | 26.19 s |
+| max \|jeep+0x4c\| before that | 13.53 | 11.10 |
+
+The launch (first 3 s) is the same at both frame rates; the runs diverge once the speed reaches the per-gear cap
+0x180. Observed: at 60 fps the speed overshoots the cap by up to ~0.25 at the upshift; uncapped it mostly sits on it
+(e.g. −2.3474953 vs cap 2.3475 from 2.0 s). [INFERENCE] The cap is a hard clamp applied once per frame and IVP
+integrates a whole frame after it, so higher frame rates clamp more and run slower; the upshift script fires
+later because the tach rises against the clamped speed.
+`jeep+0x48` = 100·t at both rates (200 at 2.0 s).
 
 ### 6.3 Frame-rate dependence (important)
 `fpsrun.sh <fps> <profile row> <dir>` restarts the game with `DXVK_CONFIG="dxvk.maxFrameRate = <fps>"` (DXVK 3.2

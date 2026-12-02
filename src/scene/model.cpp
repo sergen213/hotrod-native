@@ -94,6 +94,7 @@ Model::Model(TextureCache& textures, cmx::Scene scene, std::string name)
     for (std::size_t mi = 0; mi < scene_.meshes.size(); ++mi) {
         const cmx::Mesh& mesh = scene_.meshes[mi];
         GpuMesh& g = meshes_[mi];
+        g.prelit = !mesh.vertexColor.empty() || !mesh.vertexIntensity.empty();
         if (!mesh.keys.empty()) animLength_ = std::max(animLength_, mesh.animLength);
         const auto vn = smoothNormals(mesh, mesh.positions);
         // Group triangles by (texture, material, shader) in first-use order.
@@ -227,6 +228,7 @@ std::shared_ptr<const Model> SceneContext::model(std::string key, cmx::Scene sce
 ModelInstance::ModelInstance(std::shared_ptr<const Model> model) : model_(std::move(model))
 {
     nodeHidden_.assign(model_->scene().nodes.size(), 0);
+    nodeDetail_.assign(model_->scene().nodes.size(), 0);
     dynamicMeshes_.assign(model_->meshes().size(), 0);
     auto& r = model_->renderer();
     for (std::size_t i = 0; i < model_->meshes().size(); ++i) {
@@ -308,6 +310,17 @@ void ModelInstance::worldBounds(glm::vec3& lo, glm::vec3& hi) const
         lo = glm::min(lo, c - glm::vec3(g.radius));
         hi = glm::max(hi, c + glm::vec3(g.radius));
     }
+}
+
+void ModelInstance::setNodeDetail(int node, bool d)
+{
+    const auto& nodes = model_->scene().nodes;
+    for (std::size_t i = 0; i < nodes.size(); ++i)
+        for (int p = static_cast<int>(i), guard = 0; p >= 0 && guard < 256; p = nodes[p].parent, ++guard)
+            if (p == node) {
+                nodeDetail_[i] = d;
+                break;
+            }
 }
 
 void ModelInstance::setNodeHidden(int node, bool h)
@@ -434,8 +447,19 @@ void ModelInstance::drawMeshNode(const DrawContext& ctx, int ni)
         m.depthTest = part.state.depthTest;
         m.depthWrite = part.state.depthWrite;
         m.fog = part.state.fog;
-        m.lit = false;
-        m.alphaRef = 0.5f; // [INFERENCE] D3D ALPHAREF set by the shader apply path was not traced
+        // D3D state from the race/garage apitrace (docs/re/reference-harness.md 7.3): ALPHATESTENABLE stays TRUE
+        // (ALPHAREF 1, GREATEREQUAL) for all 3D, so even "opaque" shaders drop alpha-0 texels.
+        if (m.blend == render::BlendMode::Opaque) m.blend = render::BlendMode::AlphaTest;
+        m.alphaRef = 0.5f / 255.0f;
+        // Pre-lit meshes: lights off, colour = vertex colour; detail entities: vertex colour + lights;
+        // meshes without vertex colours: ambient + lights (material white).
+        const bool detail = nodeDetail_[ni] != 0;
+        m.lit = !g.prelit || detail;
+        m.vertexColorLit = g.prelit && detail;
+        // MIPFILTER POINT (NONE for detail entities), MIPMAPLODBIAS -2.0, MAXMIPLEVEL per texture detail.
+        m.mipFilter = detail ? render::MipFilter::None : render::MipFilter::Point;
+        m.mipBias = -2.0f;
+        m.minMipLevel = ctx.maxMipLevel;
         const float opacity =
             part.material >= 0 ? static_cast<float>(materialOpacity(scene.materials[part.material], time_)) : 1.0f;
         const bool textured = part.state.textured;
@@ -452,12 +476,15 @@ void ModelInstance::drawMeshNode(const DrawContext& ctx, int ni)
                 m.envMapping = render::EnvMapping::ReflectionLerp;
             }
             ctx.renderer->draw(item);
-            if (ctx.env && ctx.env->specularPower > 0.0f && glm::length(ctx.env->specular) > 0.0f) {
+            // Paint: TFACTOR replaces the lit colour, so lighting only adds the specular term (lit meshes only).
+            m.lit = false;
+            m.vertexColorLit = false;
+            if (!g.prelit && ctx.env && ctx.env->specularPower > 0.0f && glm::length(ctx.env->specular) > 0.0f) {
                 // D3D SPECULARENABLE: specular term added after the texture stages.
                 render::DrawItem spec = item;
                 spec.material = render::Material{};
                 spec.material.color = glm::vec4(0, 0, 0, 1);
-                spec.material.specularColor = ctx.env->specular;
+                spec.material.specularColor = ctx.env->specular * ctx.specularScale;
                 spec.material.specularPower = ctx.env->specularPower;
                 spec.material.blend = render::BlendMode::Additive;
                 spec.material.depthWrite = false;
@@ -473,6 +500,8 @@ void ModelInstance::drawMeshNode(const DrawContext& ctx, int ni)
             m.envTexture = textured ? part.tex : 0;
             m.envAmount = 1.0f;
             m.envMapping = render::EnvMapping::ReflectionLerp;
+            m.lit = false; // stage 0 MODULATE(texture, TFACTOR white): lighting unused
+            m.vertexColorLit = false;
             break;
         case SurfaceKind::Normal:
             // Override flag: TFACTOR white as COLORARG2 (0x99999996) => full-bright texture. Our vertex colours

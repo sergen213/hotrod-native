@@ -1,0 +1,298 @@
+#include "race/race_mode.h"
+
+#include <algorithm>
+#include <utility>
+
+#include <SDL3/SDL_events.h>
+
+#include "audio/engine_sound.h"
+#include "audio/game_sounds.h"
+#include "audio/sound_system.h"
+#include "core/log.h"
+#include "game/data.h"
+#include "input/classic.h"
+#include "input/input_system.h"
+#include "net/race_link.h"
+#include "race/hud.h"
+#include "race/view.h"
+#include "ui/loading.h"
+#include "ui/menu.h"
+#include "ui/painter.h"
+
+namespace hr::race {
+
+namespace {
+
+std::optional<RaceSetup> gPending;
+LastRace gLast;
+RaceMode* gActive = nullptr;
+
+render::Rect fit4x3(int w, int h)
+{
+    if (w * 3 > h * 4) {
+        const int cw = h * 4 / 3;
+        return {(w - cw) / 2, 0, cw, h};
+    }
+    const int ch = w * 3 / 4;
+    return {0, (h - ch) / 2, w, ch};
+}
+
+} // namespace
+
+void setPendingRace(RaceSetup s) { gPending = std::move(s); }
+std::optional<RaceSetup> takePendingRace() { return std::exchange(gPending, std::nullopt); }
+bool hasPendingRace() { return gPending.has_value(); }
+const LastRace& lastRace() { return gLast; }
+RaceMode* activeRace() { return gActive; }
+void setLastRace(const LastRace& r) { gLast = r; }
+
+struct RaceMode::Steering {
+    input::ClassicSteering classic;
+};
+
+RaceMode::~RaceMode()
+{
+    if (gActive == this) gActive = nullptr;
+    engine_.reset();
+    remoteEngine_.reset();
+    hud_.reset();
+    view_.reset();
+    ctx_.reset();
+}
+
+std::unique_ptr<RaceMode> RaceMode::create(const RaceServices& svc, const RaceSetup& setupIn, int winW, int winH,
+                                           std::string& error)
+{
+    if (!svc.vfs || !svc.renderer || !svc.input) {
+        error = "race needs game data, a renderer and input";
+        return nullptr;
+    }
+    std::unique_ptr<RaceMode> m(new RaceMode);
+    m->svc_ = svc;
+    std::optional<ui::Painter> own;
+    ui::Painter* painter = svc.painter;
+    if (!painter) {
+        painter = &own.emplace(*svc.vfs);
+        painter->attach(svc.renderer);
+    }
+    ui::LoadingScreen loading(*painter);
+    loading.draw(10, winW, winH); // FUN_0046d380
+    RaceSetup setup = setupIn;
+    if (setup.carStats.accel[0][0] == 0.0f) setup.carStats = loadCarStats(*svc.vfs);
+    const bool wear = setup.type == RaceType::Street || setup.type == RaceType::DragQualify ||
+                      setup.type == RaceType::DragStage;
+    if (wear && svc.career && !setup.heartbeat)
+        setup.heartbeat = [c = svc.career](double now) {
+            game::Car* car = c->profile().currentCar();
+            return car && c->heartbeat(*car, now);
+        };
+    m->ctx_ = std::make_unique<scene::SceneContext>(*svc.renderer, *svc.vfs);
+    m->view_ = RaceView::create(*m->ctx_, setup, error);
+    if (!m->view_) return nullptr;
+    m->view_->setTextureDetailLow(svc.textureDetailLow);
+    loading.draw(75, winW, winH);
+    m->hud_ = Hud::create(*m->ctx_, error);
+    if (!m->hud_) return nullptr;
+    loading.draw(90, winW, winH);
+    m->session_ = std::make_unique<RaceSession>(setup, m->view_->trackFacts());
+    if (svc.sound) {
+        std::string errs;
+        m->engine_ = std::make_unique<audio::EngineSound>(*svc.sound, setup.player.mods.hp, setup.burnoutPick, &errs);
+        if (setup.net && setup.opponent)
+            m->remoteEngine_ = std::make_unique<audio::EngineSound>(*svc.sound, setup.opponent->mods.hp, 0, &errs);
+        if (!errs.empty()) core::log::warn("race: engine sounds: {}", errs);
+    }
+    m->steering_ = std::make_unique<Steering>();
+    loading.draw(100, winW, winH);
+    if (own) own->detach();
+    svc.input->clearInjections();
+    gActive = m.get();
+    return m;
+}
+
+void RaceMode::handleEvent(const SDL_Event& e)
+{
+    if (!paused_ || e.type != SDL_EVENT_KEY_DOWN || e.key.repeat) return;
+    if (e.key.scancode == SDL_SCANCODE_Y) { // 00427740: leave the race
+        paused_ = false;
+        hud_->setEscape(false);
+        quit_ = true;
+        leave();
+    } else if (e.key.scancode == SDL_SCANCODE_N) {
+        paused_ = false;
+        hud_->setEscape(false);
+    }
+}
+
+void RaceMode::simTick()
+{
+    using input::Action;
+    const input::InputState& st = svc_.input->tick();
+    const double dt = physics::kSimDt;
+    const RaceType type = session_->setup().type;
+    if (st.pressed(Action::Escape) && type != RaceType::Multiplayer) { // FUN_00420dc0 (option 0x21)
+        paused_ = !paused_;
+        hud_->setEscape(paused_);
+    }
+    if (type == RaceType::Showroom) { // FUN_0041dce0: no race, only the car on the lot; Esc leaves
+        paused_ = false;
+        if (st.pressed(Action::Escape)) done_ = true;
+        orbit_ += ((st.down(Action::SteerLeft) ? 1.0 : 0.0) - (st.down(Action::SteerRight) ? 1.0 : 0.0)) * dt;
+        view_->setOrbit(orbit_);
+        view_->tick(*session_, dt);
+        return;
+    }
+    if (paused_ || done_) return;
+    const bool replay = session_->replay();
+    if (!replay && st.pressed(Action::SwitchCam)) view_->switchCamera();
+    auto* gs = svc_.gameSounds;
+    if (replay && st.pressed(Action::SloMotion)) { // FUN_00424aa0
+        if (bullet_ <= 0.0) {
+            bullet_ = 6.0;
+            if (gs) gs->play(audio::GameSound::BulletTimeEnter);
+        } else if (bullet_ > 1.0) {
+            bullet_ = 1.0;
+            if (gs) gs->play(audio::GameSound::BulletTimeExit);
+        }
+    }
+
+    TickInput in;
+    auto& k = in.keys;
+    k.accel = st.down(Action::Accelerate);
+    k.amount = input::classicThrottle(st, svc_.sensitivity);
+    if (k.accel && k.amount <= 0.0) k.amount = 1.0;
+    k.brake = st.down(Action::Brake);
+    k.shiftUp = st.pressed(Action::ShiftUp);
+    k.shiftDown = st.pressed(Action::ShiftDown);
+    k.nitro = st.pressed(Action::Boost);
+    if (const auto steer = steering_->classic.update(st, dt)) {
+        k.left = *steer > 0.0;
+        k.right = *steer < 0.0;
+    }
+    in.skip = replay ? st.pressed(Action::Skip) : st.down(Action::Skip);
+
+    session_->tick(in, dt);
+    hud_->update(*session_, dt);
+    net::RaceLink* link = session_->net();
+    const std::uint32_t remoteEv = link ? link->takeRemoteEvents() : 0;
+    view_->tick(*session_, dt, remoteEv);
+    if (remoteEngine_ && link && link->hasRemote()) { // the remote car's engine (cpJeepNet)
+        using C = audio::CarSound;
+        const auto& r = link->remote();
+        remoteEngine_->update(r.tach >= 0 ? r.tach * 100.0f : r.rpm, r.gear,
+                              (r.flags & net::CarState::Throttle) != 0);
+        if (remoteEv & (physics::EvShiftUp | physics::EvShiftDown)) remoteEngine_->play(C::GearShift);
+        if (remoteEv & physics::EvNitroOn) remoteEngine_->playIfIdle(C::Nitro);
+        if (remoteEv & physics::EvLaunch) remoteEngine_->launch();
+    }
+
+    const std::uint32_t snd = session_->sounds();
+    if (gs) {
+        using G = audio::GameSound;
+        static constexpr std::pair<std::uint32_t, G> kMap[] = {
+            {SndRevs, G::Revs}, {SndStart3, G::Start3}, {SndStart2, G::Start2}, {SndStart1, G::Start1},
+            {SndGo, G::StartGo}, {SndWin, G::WinRace}, {SndLose, G::LoseRace}, {SndEngineDamage, G::EngineDamage}};
+        for (const auto& [bit, id] : kMap)
+            if (snd & bit) gs->playIfIdle(id);
+    }
+    if (engine_) {
+        using C = audio::CarSound;
+        const auto& p = session_->player();
+        engine_->update(static_cast<float>(p.tachPercent(session_->started())), p.gear(), k.accel && !p.finished());
+        if (snd & SndShift) engine_->play(C::GearShift);
+        if (snd & SndNitro) engine_->playIfIdle(C::Nitro);
+        if (snd & SndLaunch) engine_->launch();
+        if (snd & SndCrash) engine_->play(C::Crash);
+        if (snd & SndBrakeSoft) engine_->play(C::BrakeSoft);
+        if (snd & SndBrakeMedium) engine_->play(C::BrakeMedium);
+        if (snd & SndBrakeHard) engine_->play(C::BrakeHard);
+    }
+    if (session_->leaveRequested()) leave();
+}
+
+void RaceMode::leave() // FUN_00423160
+{
+    if (!applied_ && session_->setup().type != RaceType::Showroom) {
+        applied_ = true;
+        result_ = session_->result();
+        gLast = {session_->setup().type, session_->state(), result_, true};
+        if (svc_.career) svc_.career->applyRaceResult(result_);
+    }
+    if (!quit_ && session_->replayWanted()) { // FUN_0041b140 + FUN_004230d0
+        session_->startReplay();
+        view_->restart(true);
+        hud_->restart(true);
+        if (engine_) engine_->stop(audio::CarSound::Burnout);
+        return;
+    }
+    done_ = true;
+}
+
+void RaceMode::render(int w, int h, double alpha)
+{
+    auto& r = *svc_.renderer;
+    if (svc_.sound) {
+        svc_.sound->setListener(view_->listenerPos(), view_->listenerRight());
+        if (engine_) engine_->setPosition(view_->carPosCine(0));
+        if (remoteEngine_) remoteEngine_->setPosition(view_->carPosCine(1));
+    }
+    if (!r.beginFrame(view_->clearColor())) return;
+    view_->draw(r, {0, 0, w, h}, *session_, alpha);
+    if (session_->setup().type != RaceType::Showroom) hud_->draw(r, fit4x3(w, h), *session_);
+    r.endFrame();
+}
+
+bool RaceMode::step(int w, int h)
+{
+    if (!done_) simTick();
+    render(w, h, 1.0);
+    return !done_;
+}
+
+bool RaceMode::frame(double realDt, int w, int h)
+{
+    double dt = std::min(realDt, 0.1); // [0x477dc8]
+    if (bullet_ > 0.0) { // FUN_00424b20 (replay bullet time)
+        bullet_ -= dt;
+        const double div = bullet_ > 5.0 ? std::max((1.0 - (bullet_ - 5.0) * 0.5) * 3.0, 1.0)
+                         : bullet_ > 1.0 ? 3.0
+                                         : std::max(bullet_ * 1.5, 1.0);
+        if (svc_.gameSounds) {
+            if (bullet_ > 1.0 && bullet_ <= 5.0) svc_.gameSounds->playIfIdle(audio::GameSound::BulletTimeInside);
+            else if (bullet_ <= 1.0 && bullet_ > 0.0) svc_.gameSounds->playIfIdle(audio::GameSound::BulletTimeExit);
+        }
+        dt /= div;
+    }
+    acc_ += dt;
+    for (int n = 0; acc_ >= physics::kSimDt - 1e-9 && n < 8 && !done_; ++n) {
+        acc_ -= physics::kSimDt;
+        simTick();
+    }
+    acc_ = std::clamp(acc_, 0.0, physics::kSimDt);
+    if (done_) return false;
+    render(w, h, acc_ / physics::kSimDt);
+    return true;
+}
+
+int RaceMode::nextScreen() const
+{
+    switch (session_->setup().type) {
+    case RaceType::QuickRace: return ui::screen_id::QuickStats;
+    case RaceType::Street: return ui::screen_id::Stats;
+    case RaceType::Showroom: // garage VIEW CAR uses SHOWROOM.LVL, the shopper lot AUTOSALES.LVL
+        return game::equalsNoCase(session_->setup().level, "SHOWROOM.LVL") ? ui::screen_id::Garage
+                                                                            : ui::screen_id::ShopperCars;
+    case RaceType::Multiplayer: return ui::screen_id::MultiLobby;
+    case RaceType::DragQualify: return ui::screen_id::Dragstrip;
+    case RaceType::DragStage: { // FUN_00423160: all four won in the tour week -> magazine cover
+        const auto* c = svc_.career;
+        if (c && c->dragDone() && std::ranges::all_of(c->dragWon(), [](int w) { return w != 0; }) && c->tourWeek())
+            return ui::screen_id::Magazine;
+        return ui::screen_id::Dragstrip;
+    }
+    case RaceType::TestTrack: return ui::screen_id::Garage;
+    default: return ui::screen_id::Main;
+    }
+}
+
+} // namespace hr::race

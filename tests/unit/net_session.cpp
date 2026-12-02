@@ -102,8 +102,6 @@ TEST(NetRules, OriginalResultLogic) {
     EXPECT_EQ(mpTally(kDqTime, kDqTime), MpTally::NoResult);
     EXPECT_EQ(lobbyWinner(11.0, 11.0), 2);
     EXPECT_EQ(lobbyWinner(kDqTime, kDqTime), 0);
-    EXPECT_EQ(betTier(19), 0);
-    EXPECT_EQ(betTier(70), 4);
     EXPECT_EQ(mpBet(4, 2), 75);
     EXPECT_EQ(mpTimeText(12.345), "12.34");
     EXPECT_EQ(mpTimeText(9.5), " 9.50");

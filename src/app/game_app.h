@@ -18,6 +18,7 @@
 #include "game/data.h"
 #include "game/rng.h"
 #include "input/input_system.h"
+#include "race/race_mode.h"
 #include "save/hiscores.h"
 #include "save/profile_manager.h"
 #include "save/settings_cfg.h"
@@ -42,12 +43,19 @@ public:
     bool init(std::string& error);
 
     void attach(render::IRenderer* r) { menu_->painter().attach(r); }
-    void detach() { menu_->painter().detach(); }
+    void detach()
+    {
+        race_.reset(); // its GPU objects go while the renderer still exists
+        menu_->painter().detach();
+    }
 
     // Feed every SDL event.
     void handleEvent(const SDL_Event& e);
     // One sim tick (input actions).
-    void tick() { input_.tick(); }
+    void tick()
+    {
+        if (!race_) input_.tick(); // a running race ticks input once per simulation step itself
+    }
     // One rendered menu frame.
     void frame(double dt, int winW, int winH);
     // Exit saves (FUN_0046db80): ProfileMaster.cfg, SETTINGS.CFG, HiScores.cfg (+ settings.json, input.json).
@@ -56,6 +64,9 @@ public:
     ui::MenuSystem& menu() { return *menu_; }
     input::InputSystem& input() { return input_; }
     ui::Services& services() { return menu_->services(); }
+    race::RaceMode* race() { return race_.get(); }
+    // Leaves a running race at once (self-tests); the menus continue with the race's next screen.
+    void endRace();
 
     // Mixer volumes from settings.audio x game options 0xd/0xe (Sound FX) and 0xf/0x10 (CD -> Music).
     void applyAudio();
@@ -79,6 +90,8 @@ private:
     std::unique_ptr<audio::GameSounds> sounds_;
     input::InputSystem input_;
     std::unique_ptr<ui::MenuSystem> menu_;
+    std::unique_ptr<race::RaceMode> race_;
+    int winW_ = 800, winH_ = 600;
 };
 
 } // namespace hr::app

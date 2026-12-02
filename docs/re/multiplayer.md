@@ -186,21 +186,29 @@ Not implemented. The "Notify GameSpy" toggle stays a stored setting (lobby logo 
 Semantics follow §2–§5; encoding is explicit little-endian, pointer-free.
 
 - **Discovery** (`LanBrowser`): UDP datagram `"HRSQ" u32 version` to `255.255.255.255:47630` (Get sessions) or to a
-  typed host (Join internet). Only joinable sessions (1 of 2 players) of the same version answer
+  typed host (Join internet). A broadcast query is also sent to every interface's own broadcast address and to
+  127.0.0.1 (the limited broadcast only leaves through the default route), replies from one host on several
+  interfaces are listed once. Only joinable sessions (1 of 2 players) of the same version answer
   `"HRSR" version, tcp port, players, max, track, name` — like `DPENUMSESSIONS_AVAILABLE` with the app GUID.
 - **Session** (`NetSession`): TCP 47630, frames `u16 length, u8 type, body`; `TCP_NODELAY`. Client sends
   `Hello{"HRSD", version, name}`; host answers `Welcome{host name, "%s's Game"}` or `Reject{Full|Version|BadHello}`
-  (a third player → Full, original: Kick → main menu). Keep-alive Ping after 1 s idle, peer dropped after 10 s
-  silence, `Bye` on orderly leave. Host leaves → the client re-hosts on the same port (`BecameHost`, MIGRATEHOST).
+  (a third player → Full, original: Kick → main menu). Dead peers are detected by TCP keep-alive (idle 5 s,
+  5 probes 2 s apart), so screens that do not poll (garage/profile during a session) never drop the peer;
+  `Bye` on orderly leave. Host leaves → the client re-hosts on the same port (`BecameHost`, MIGRATEHOST).
 - **Game messages** 0–6 keep the original ids and meaning (`net/protocol.h`): LobbyState (all 0x128 fields; the car
   record as CMX/paint/decal/rims/mods/quarter time/nitro), Chat (32/64-char limits), CarState (the port's 1-D
   physics state: distance, lateral, heading, pitch, speed, rpm, tach, steer, wheel spins, gear, flags, physics
   event bits incl. nitro-fired, sender clock), StartRace, Loaded, FinishTime (100.0 = DQ), Kick.
 - **Race glue** (`net/mp_race.h`): `RemoteCar` (snapshot interpolation on the sender clock, 0.05 s render delay, no
   extrapolation, dead after 90 s), `MpRaceSync` (Loaded gate, ET exchange, over), result rules (`localWinsAtFinish`,
-  `mpTally`, `lobbyWinner`, `betTier`, `mpBet`, `mpTimeText`).
-- Test: `tests/unit/net_session.cpp` runs discovery, join, full-session reject, lobby/chat, and a scripted race
+  `mpTally`, `lobbyWinner`, `mpBet`, `mpTimeText`).
+- Screens 0x16–0x19 live in `src/net_ui` (`hr_net_ui`, spec `screens/multiplayer.md`); the session survives
+  lobby → race → lobby in `net_ui::sharedState()`, the race gets it as `RaceSetup::net` (`net::RaceLink`).
+- Tests: `tests/unit/net_session.cpp` runs discovery, join, full-session reject, lobby/chat, and a scripted race
   between two in-process sessions over 127.0.0.1; both sides agree on both ETs and the result.
+  `tests/selftest/net_lobby.json` (UI hosts) and `net_join.json` (UI joins via internet IP and LAN search) play
+  against a scripted peer thread in the same process (`net_peer_*` ops) through lobby, chat, ready, a full race
+  and the results shown back in the lobby, on both backends.
 
 ## 9. UNKNOWN
 

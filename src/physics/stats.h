@@ -30,6 +30,14 @@ Mods modsFromParts(std::span<const PartStats> parts, const Tweaks& tweaks = {}, 
 // FUN_00419170 getModValue: quarter-mile time (s) -> mod level, the opponent generator's calibration table.
 float modValue(float t);
 
+// The player's car record +0, read by the race as its "quarter time" (0x4a06d8) for grabCarStats, is actually
+// FUN_00406360 = 700 * hp + 180 (the garage horsepower) written by FUN_00408b20, so the player always gets the
+// CLASS_A accel row (t clamped to 17). AI records hold their real target time.
+inline float playerRecordTime(float hp) { return 700.0f * hp + 180.0f; }
+
+// Stock (level-1) lot car: part 0 of every Needed slot (FUN_00407cc0) sums to these mods for every car model.
+inline constexpr Mods kStockMods{0.05f, 0.0f, 0.0f, 0.0f, 0.0f, 0.05f, 0.1f};
+
 // cfg/carstats.ini rows CLASS_A..CLASS_S (class ETs 17, 15, 13, 10, 7): Gear0..Gear5 free-rev accel.
 struct CarStatsTable {
     std::array<std::array<float, 6>, 5> accel{};

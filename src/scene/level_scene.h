@@ -44,6 +44,8 @@ public:
 
     void update(double seconds); // level animation (water etc.), looping
     void setEntityVisible(std::string_view entityName, bool on); // e.g. "RACE_GO"
+    // Display > Texture Detail: Low => D3DTSS_MAXMIPLEVEL 1 (half-resolution textures), High => 0.
+    void setTextureDetailLow(bool low) { maxMipLevel_ = low ? 1.0f : 0.0f; }
 
     // Render-space transforms / cameras.
     std::optional<glm::mat4> spawn(int lane) const; // SPAWNPOINT01/02 (lane 0/1)
@@ -69,6 +71,7 @@ private:
     LevelLook look_;
     Environment env_;
     int skyNode_ = -1;
+    float maxMipLevel_ = 0.0f;
     double time_ = 0;
 };
 

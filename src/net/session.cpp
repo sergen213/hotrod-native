@@ -10,6 +10,8 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -69,8 +71,30 @@ bool LanBrowser::query(const std::string& target, std::uint16_t port) {
     sockaddr_in to{};
     if (fd_ < 0 || !resolve(target, port, to)) return false;
     const auto q = encodeQuery();
-    return ::sendto(fd_, q.data(), q.size(), 0, reinterpret_cast<sockaddr*>(&to), sizeof to) ==
-           static_cast<ssize_t>(q.size());
+    auto send = [&](sockaddr_in a) {
+        return ::sendto(fd_, q.data(), q.size(), 0, reinterpret_cast<sockaddr*>(&a), sizeof a) ==
+               static_cast<ssize_t>(q.size());
+    };
+    bool ok = send(to); // may fail without a default route; the per-interface sends below still count
+    // 255.255.255.255 leaves through the default route only (and not to this machine): also hit every interface's
+    // own broadcast address and loopback, as DirectPlay's broadcast enumeration reached all local networks.
+    if (to.sin_addr.s_addr == htonl(INADDR_BROADCAST)) {
+        ifaddrs* ifs = nullptr;
+        if (getifaddrs(&ifs) == 0) {
+            for (auto* i = ifs; i; i = i->ifa_next)
+                if (i->ifa_broadaddr && i->ifa_addr && i->ifa_addr->sa_family == AF_INET &&
+                    (i->ifa_flags & IFF_BROADCAST)) {
+                    sockaddr_in a = to;
+                    a.sin_addr = reinterpret_cast<sockaddr_in*>(i->ifa_broadaddr)->sin_addr;
+                    ok |= send(a);
+                }
+            freeifaddrs(ifs);
+        }
+        sockaddr_in lo = to;
+        lo.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        ok |= send(lo);
+    }
+    return ok;
 }
 
 bool LanBrowser::poll() {
@@ -87,9 +111,9 @@ bool LanBrowser::poll() {
         char ip[INET_ADDRSTRLEN] = {};
         inet_ntop(AF_INET, &from.sin_addr, ip, sizeof ip);
         SessionInfo s{r->name, ip, r->port, r->players, r->maxPlayers, r->track};
-        bool dup = false;
+        bool dup = false; // one host answers on several interfaces: list it once
         for (auto& e : sessions_)
-            if (e.address == s.address && e.port == s.port) { e = s; dup = true; }
+            if ((e.address == s.address || e.name == s.name) && e.port == s.port) dup = true;
         if (!dup) sessions_.push_back(std::move(s));
         changed = true;
     }
@@ -116,11 +140,15 @@ struct NetSession::Conn {
     int fd = -1;
     bool connecting = false;
     std::vector<std::uint8_t> in, out;
-    Clock::time_point opened = Clock::now(), lastRecv = Clock::now(), lastSend = Clock::now();
+    Clock::time_point opened = Clock::now();
 
     explicit Conn(int f) : fd(f) {
-        const int one = 1;
+        const int one = 1, idle = 5, intvl = 2, cnt = 5;
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one); // per-frame car state
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof one);
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof idle);
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof intvl);
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof cnt);
     }
     ~Conn() { closeFd(fd); }
 
@@ -136,7 +164,6 @@ struct NetSession::Conn {
             const ssize_t k = ::send(fd, out.data(), out.size(), MSG_NOSIGNAL);
             if (k > 0) {
                 out.erase(out.begin(), out.begin() + k);
-                lastSend = Clock::now();
             } else if (k < 0 && errno == EINTR) {
                 continue;
             } else {
@@ -151,7 +178,6 @@ struct NetSession::Conn {
             const ssize_t k = ::recv(fd, buf, sizeof buf, 0);
             if (k > 0) {
                 in.insert(in.end(), buf, buf + k);
-                lastRecv = Clock::now();
             } else if (k == 0) {
                 return false;
             } else if (errno == EINTR) {
@@ -329,7 +355,6 @@ void NetSession::handleFrame(MsgType t, std::span<const std::uint8_t> body) {
     case MsgType::Bye:
         dropPeer(true);
         return;
-    case MsgType::Ping:
     case MsgType::Hello:
         return;
     default:
@@ -416,7 +441,6 @@ void NetSession::poll() {
             getsockopt(c.fd, SOL_SOCKET, SO_ERROR, &err, &len);
             if (err != 0) { dropPeer(true); return; }
             c.connecting = false;
-            c.lastRecv = now;
         } else if (now - c.opened > timing_.connect) {
             dropPeer(true);
             return;
@@ -437,8 +461,7 @@ void NetSession::poll() {
         if (peer_.get() != before || !peer_) return; // dropped / migrated / rejected inside
     }
     c.in.erase(c.in.begin(), c.in.begin() + static_cast<std::ptrdiff_t>(used));
-    if (!alive || now - c.lastRecv > timing_.timeout) { dropPeer(true); return; }
-    if (now - c.lastSend > timing_.keepAlive) c.queue(MsgType::Ping, {});
+    if (!alive) { dropPeer(true); return; }
     if (!c.flush()) dropPeer(true);
 }
 

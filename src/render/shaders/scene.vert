@@ -32,6 +32,7 @@ layout(std140, BIND(1, 0, 1)) uniform DrawUBO {
     vec4 params;     // x envAmount, y alphaRef, z 1 = ReflectionLerp env mapping
     ivec4 flags0;    // x alphaTest, y lit, z fog, w BlendMode
     ivec4 flags1;    // x hasSecond, y decalBlend, z hasEnv, w receiveShadow
+    vec4 params2;    // mipBias, minMipLevel, mipFilter (0 Linear, 1 Point, 2 None), vertexColorLit
 } draw;
 
 layout(location = 0) in vec3 inPos;
@@ -46,6 +47,7 @@ layout(location = 2) out vec2 vUv0;
 layout(location = 3) out vec2 vUv1;
 layout(location = 4) out vec4 vColor;
 layout(location = 5) out float vViewDepth;
+layout(location = 6) out vec2 vEnvUv; // ReflectionLerp: per-vertex camera-space reflection (D3D TCI), xy
 
 void main()
 {
@@ -57,6 +59,10 @@ void main()
     vUv1 = inUv1;
     vColor = inColor;
     vViewDepth = -viewPos.z;
+    // D3D computes TCI_CAMERASPACEREFLECTIONVECTOR per vertex and interpolates the coordinates.
+    vec3 n = normalize(vNormal);
+    vec3 r = mat3(frame.view) * reflect(normalize(world.xyz - frame.cameraPos.xyz), n);
+    vEnvUv = r.xy;
     gl_Position = frame.proj * viewPos;
 #ifdef VULKAN
     gl_Position.y = -gl_Position.y;

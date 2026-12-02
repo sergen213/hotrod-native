@@ -29,7 +29,9 @@ void usage()
                  "usage: viewer [--game-dir D] [--renderer gl|vk] (--model CMX | --level LVL [--car NAME])\n"
                  "              [--paint N] [--color r,g,b] [--gloss 0..3] [--rims NAME] [--disks] [--flames] [--brake]\n"
                  "              [--camera orbit|start|end|chase|replayN] [--yaw deg] [--pitch deg] [--dist d]\n"
-                 "              [--time s] [--lod n] [--pkg NAME.PKG] [--size WxH] [--frames n] [--screenshot PNG]\n");
+                 "              [--time s] [--lod n] [--pkg NAME.PKG] [--texture-detail high|low] [--size WxH]\n"
+                 "              [--d3d-view M16] [--d3d-world M16] [--fov deg]\n"
+                 "              [--frames n] [--screenshot PNG]\n");
 }
 
 } // namespace
@@ -69,6 +71,26 @@ int main(int argc, char** argv)
         else if (a == "--disks") spec.disks = true;
         else if (a == "--flames") spec.flames = true;
         else if (a == "--brake") spec.brake = true;
+        else if (a == "--texture-detail") spec.textureDetailLow = next() == "low";
+        else if (a == "--bg") ok = std::sscanf(next().c_str(), "%f,%f,%f", &spec.background.r, &spec.background.g, &spec.background.b) == 3;
+        else if (a == "--fov") spec.fovY = std::strtof(next().c_str(), nullptr);
+        else if (a == "--d3d-view" || a == "--d3d-world") {
+            // 16 numbers (any separators) as printed by apitrace for D3DTS_VIEW / the car's D3DTS_WORLD.
+            const std::string s = next();
+            float m[16];
+            int n = 0;
+            for (const char* p = s.c_str(); *p && n < 16;) {
+                char* end = nullptr;
+                const float f = std::strtof(p, &end);
+                if (end == p) ++p;
+                else {
+                    m[n++] = f;
+                    p = end;
+                }
+            }
+            ok = n == 16;
+            if (ok) (a == "--d3d-view" ? spec.cameraWorld : spec.carTransform) = scene::fromD3D(m, a == "--d3d-view");
+        }
         else if (a == "--color") ok = std::sscanf(next().c_str(), "%f,%f,%f", &spec.color.r, &spec.color.g, &spec.color.b) == 3;
         else if (a == "--size") ok = std::sscanf(next().c_str(), "%dx%d", &width, &height) == 2 && width > 0 && height > 0;
         else ok = false;

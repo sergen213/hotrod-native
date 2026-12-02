@@ -30,6 +30,7 @@ layout(std140, BIND(1, 0, 1)) uniform DrawUBO {
     vec4 params;
     ivec4 flags0;
     ivec4 flags1;
+    vec4 params2;
 } draw;
 
 layout(location = 0) in vec3 inPos;

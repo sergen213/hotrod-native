@@ -1,5 +1,5 @@
 add_executable(hotrod main.cpp first_launch.cpp game_app.cpp)
-target_link_libraries(hotrod PRIVATE hr_core hr_platform hr_devtools hr_audio hr_scene hr_input hr_ui hr_save hr_game)
+target_link_libraries(hotrod PRIVATE hr_core hr_platform hr_devtools hr_audio hr_scene hr_input hr_ui hr_save hr_game hr_race hr_career_ui hr_net_ui)
 # The backends are developed in parallel; build a renderer-less app until both exist.
 if(TARGET hr_render AND TARGET hr_render_gl AND TARGET hr_render_vk)
     target_link_libraries(hotrod PRIVATE hr_render)

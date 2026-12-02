@@ -25,5 +25,8 @@ if(TARGET hotrod)
         # hotrod --self-test exits 77 when the original game data is absent (CI).
         set_tests_properties(selftest.${n} PROPERTIES LABELS selftest SKIP_RETURN_CODE 77
             ENVIRONMENT "HR_GAME_DIR=${HR_SELFTEST_GAME_DIR}")
+        if(n MATCHES "^net_") # multiplayer self-tests share the fixed game port 47630
+            set_tests_properties(selftest.${n} PROPERTIES RESOURCE_LOCK hr_net_port)
+        endif()
     endforeach()
 endif()

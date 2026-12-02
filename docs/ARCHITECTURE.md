@@ -20,7 +20,7 @@ The original runs on Canopy's in-house **Cine** engine (`CineCore`, `Cine3D`, `C
 | `src/physics` | `hr_physics` | vehicle drivetrain/tyre simulation reproducing CinePhysics/HotRod.exe behaviour |
 | `src/game` | `hr_game` | game data (cars, parts, racers, tracks), career, economy, race rules, AI |
 | `src/save` | `hr_save` | player profiles (`PlayerProfileNN.cfg` compatible), settings |
-| `src/ui` | `hr_ui` | original menu screens driven by REF/HIT maps and original art |
+| `src/ui` | `hr_ui` | original menu engine; screens register via `ui/registry.h` (`registerScreen(id, factory)`), app calls `registerModuleScreens()` |
 | `src/net` | `hr_net` | LAN multiplayer |
 | `src/devtools` | `hr_devtools` | `--self-test` runner + op registry, screenshot diffing, debug overlay |
 | `src/app` | `hotrod` | executable, CLI |

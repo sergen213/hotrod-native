@@ -71,9 +71,8 @@ MpTally mpTally(double localET, double remoteET);
 // Lobby winner banner +0x3e5c: 1 local, 2 remote (ties -> 2), 0 when both times > 90.
 int lobbyWinner(double localET, double remoteET);
 
-// FUN_004605c0: bet tier from rep (< 20, < 35, < 55, < 70, else 4).
-int betTier(int rep);
-// Lobby bet: (min(local tier, remote tier) + 1) * 25 dollars; paid to the winner only (the loser pays nothing).
+// Lobby bet: (min(local tier, remote tier) + 1) * 25 dollars, tiers = game::respectLevelFor(rep) (FUN_004605c0);
+// paid to the winner only (the loser pays nothing).
 int mpBet(int localTier, int remoteTier);
 
 // Race-end chat time "%2i.%02i" (FUN_00423160): times < 0 count as 30.0, value truncated to centiseconds.

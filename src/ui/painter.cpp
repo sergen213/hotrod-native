@@ -10,6 +10,7 @@ namespace hlog = core::log;
 
 void Painter::detach()
 {
+    for (auto& h : hooks_) h.second();
     for (auto& [k, e] : cache_)
         if (e.tex.handle) {
             if (renderer_) renderer_->destroyTexture(e.tex.handle);

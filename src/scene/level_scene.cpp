@@ -1,6 +1,7 @@
 #include "scene/level_scene.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "core/ini.h"
 #include "core/log.h"
@@ -72,6 +73,9 @@ std::unique_ptr<LevelScene> LevelScene::load(SceneContext& ctx, std::string_view
     s->graphic_->setLooping(true);
     s->skyNode_ = s->track_.skybox;
     if (s->skyNode_ >= 0) s->graphic_->setNodeHidden(s->skyNode_, true);
+    constexpr std::uint32_t kDetailEntity = 0x50021; // cpDetailEntity (docs/re/levels.md)
+    for (const auto& e : s->level_.entities)
+        if (e.classId == kDetailEntity && e.node >= 0) s->graphic_->setNodeDetail(e.node, true);
     for (const auto& e : s->level_.entities) {
         if (e.classId != static_cast<std::uint32_t>(lvl::ClassId::CMXEntity) || e.cmxGraphic.empty()) continue;
         auto m = ctx.model(e.cmxGraphic, &error);
@@ -153,11 +157,17 @@ render::SceneParams LevelScene::sceneParams(const Camera& cam, float aspect) con
         const auto& l = *nodes[i].light;
         const glm::mat4 w = graphic_->nodeWorld(static_cast<int>(i));
         const glm::vec3 color = l.diffuse * l.intensity;
-        if (l.directional) {
-            if (haveSun) continue; // the renderer has one directional light; the first one is the key light
+        if (l.directional && !haveSun) {
             haveSun = true;
             p.sun.direction = glm::normalize(glm::vec3(w * glm::vec4(0, 0, -1, 0))); // Cine +Z
             p.sun.color = color;
+        } else if (l.directional) {
+            // D3D enables up to 8 lights of any type; the renderer has one sun, so further directional lights
+            // become very distant point lights (attenuation ~1 over the level).
+            if (p.points.size() < 8) {
+                const glm::vec3 dir = glm::normalize(glm::vec3(w * glm::vec4(0, 0, -1, 0)));
+                p.points.push_back({-dir * 1.0e5f, color, 1.0e9f});
+            }
         } else if (p.points.size() < 8) {
             const float range = static_cast<float>(l.farEnd > 0 ? l.farEnd : (l.range > 0 ? l.range : 100.0f));
             p.points.push_back({glm::vec3(w[3]), color, range});
@@ -166,7 +176,7 @@ render::SceneParams LevelScene::sceneParams(const Camera& cam, float aspect) con
     if (level_.fog.present && level_.fog.end > level_.fog.start) {
         p.fogColor = level_.fog.color;
         p.fogStart = static_cast<float>(level_.fog.start);
-        p.fogEnd = static_cast<float>(level_.fog.end);
+        p.fogEnd = static_cast<float>(level_.fog.end) * 3.5f; // srFog::process (dx.dll @10029350): end * 3.5
     }
     return p;
 }
@@ -178,9 +188,13 @@ void LevelScene::render(render::IRenderer& r, const Camera& cam, const render::R
     DrawContext dc;
     dc.renderer = &r;
     dc.env = &env_;
+    dc.maxMipLevel = maxMipLevel_;
     if (skyNode_ >= 0) {
         // "sky Scene": own camera, clip 0.05..10000 (FUN_0041fdf0 @0x420715), no fog, nothing else in it.
         Camera sky = cam;
+        // Race trace: sky projection m11 1.569685 vs main 1.920982 (65 vs 55 deg) with the same view. The sky
+        // camera copies the main view-plane window but keeps its own distance [INFERENCE: constant ratio].
+        sky.fovY = 2.0f * std::atan(std::tan(cam.fovY * 0.5f) * (1.920982f / 1.569685f));
         sky.nearZ = 0.05f;
         sky.farZ = 10000.0f;
         render::SceneParams sp;
@@ -200,6 +214,8 @@ void LevelScene::render(render::IRenderer& r, const Camera& cam, const render::R
     r.setScene(p);
     dc.view = p.view;
     dc.eye = p.cameraPosition;
+    // Retail lights have Specular 1: scale the material specular so that specularColor * sunColor == it.
+    dc.specularScale = glm::vec3(1.0f) / glm::max(p.sun.color, glm::vec3(1e-3f));
     graphic_->draw(dc);
     if (extra) extra(dc);
 }

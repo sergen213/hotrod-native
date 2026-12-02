@@ -187,6 +187,11 @@ void CarVisual::setFlames(bool on)
         if (f) f->setHidden(!on);
 }
 
+void CarVisual::setShadow(bool on)
+{
+    if (shadow_) shadow_->setHidden(!on);
+}
+
 void CarVisual::update(double seconds)
 {
     for (auto& f : flames_)

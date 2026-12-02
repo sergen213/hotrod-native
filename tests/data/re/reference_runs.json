@@ -247,5 +247,91 @@
       "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
       "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
     }
+  ],
+  "memlog_runs": [
+    {
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "script": "HR_MEMLOG=\"180:f 14c:i 2e0:f d4>4c:f\" tools/wine-reference/fpsrun.sh <fps> 2 <dir>; tools/wine-reference/memlog_csv.py <dir>",
+      "memlog_fields": {
+        "cap": "vehicle+0x180 f",
+        "gear": "vehicle+0x14c i",
+        "tach": "vehicle+0x2e0 f",
+        "speed": "jeep(vehicle+0xd4)+0x4c f (negative = forward)",
+        "pos": "vehicle+0x1c/0x20/0x24 f (z along track)"
+      },
+      "t_origin": "1st gear engaged (gear 0x14c -1 -> 0) = drive.py launch at green",
+      "id": "mem60",
+      "fps_cap": 60,
+      "hud_fps": 60,
+      "et": 23.6,
+      "run_dir": "analysis/reference/runs/mem60",
+      "first_motion_s": 1.2,
+      "dz_at_s": {
+        "1.5": 0.105,
+        "2.0": 0.86,
+        "2.5": 2.07,
+        "3.0": 3.291
+      },
+      "upshift_s": [
+        3.0,
+        8.65,
+        13.1,
+        18.6
+      ],
+      "cap_at_upshift": [
+        2.3632,
+        4.8308,
+        6.9327,
+        10.0758
+      ],
+      "dz_157_48_s": 23.29,
+      "max_speed": 13.53
+    },
+    {
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "script": "HR_MEMLOG=\"180:f 14c:i 2e0:f d4>4c:f\" tools/wine-reference/fpsrun.sh <fps> 2 <dir>; tools/wine-reference/memlog_csv.py <dir>",
+      "memlog_fields": {
+        "cap": "vehicle+0x180 f",
+        "gear": "vehicle+0x14c i",
+        "tach": "vehicle+0x2e0 f",
+        "speed": "jeep(vehicle+0xd4)+0x4c f (negative = forward)",
+        "pos": "vehicle+0x1c/0x20/0x24 f (z along track)"
+      },
+      "t_origin": "1st gear engaged (gear 0x14c -1 -> 0) = drive.py launch at green",
+      "id": "mem0",
+      "fps_cap": 0,
+      "hud_fps": 1441,
+      "et": 27.43,
+      "run_dir": "analysis/reference/runs/mem0",
+      "first_motion_s": 1.183,
+      "dz_at_s": {
+        "1.5": 0.112,
+        "2.0": 0.88,
+        "2.5": 2.086,
+        "3.0": 3.305
+      },
+      "upshift_s": [
+        3.93,
+        12.43,
+        18.5,
+        25.63
+      ],
+      "cap_at_upshift": [
+        2.3483,
+        5.1965,
+        7.3348,
+        10.4645
+      ],
+      "dz_157_48_s": 26.19,
+      "max_speed": 11.1
+    }
   ]
 }

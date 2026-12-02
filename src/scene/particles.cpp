@@ -78,6 +78,13 @@ void ParticlePackage::emit(Emitter& e)
     if (!p->inst) p->inst = std::make_unique<ModelInstance>(e.model);
 }
 
+void ParticlePackage::emitBurst(const glm::mat4& at, const glm::mat3& rot)
+{
+    transform_ = at;
+    setRotation(rot);
+    for (auto& e : emitters_) emit(e);
+}
+
 void ParticlePackage::update(double frames)
 {
     now_ += frames;

@@ -39,8 +39,9 @@ struct DrawUBO {
     glm::vec4 params;   // envAmount, alphaRef, envMapping == ReflectionLerp
     glm::ivec4 flags0;  // alphaTest, lit, fog, blend
     glm::ivec4 flags1;  // hasSecond, decalBlend, hasEnv, receiveShadow
+    glm::vec4 params2;  // mipBias, minMipLevel, mipFilter (0 Linear, 1 Point, 2 None), vertexColorLit
 };
-static_assert(sizeof(DrawUBO) == 2 * 64 + 5 * 16);
+static_assert(sizeof(DrawUBO) == 2 * 64 + 6 * 16);
 
 struct SpritePC {
     glm::vec4 target; // width, height, alphaTest, 0

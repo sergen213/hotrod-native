@@ -66,6 +66,7 @@ DrawUBO makeDrawUBO(const DrawItem& item)
     d.params = glm::vec4(m.envAmount, m.alphaRef, float(m.envMapping == EnvMapping::ReflectionLerp), 0.0f);
     d.flags0 = glm::ivec4(m.blend == BlendMode::AlphaTest, m.lit, m.fog, int(m.blend));
     d.flags1 = glm::ivec4(m.secondTexture != 0, m.decalBlend, m.envTexture != 0, m.lit);
+    d.params2 = glm::vec4(m.mipBias, m.minMipLevel, float(int(m.mipFilter)), float(m.vertexColorLit));
     return d;
 }
 

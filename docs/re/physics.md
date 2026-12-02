@@ -102,8 +102,14 @@ This table is effectively the developers' measured ET curve. We use it as the va
 ### Car record (0xF0 bytes)
 
 * The record is copied into the vehicle at +0x1c0 by FUN_0046ae20.
-* +0x00 = quarter time (float). For the player this is `DAT_004a06d8` (gGameStats 0x4a04e0 + 0x1f8);
-  for the opponent it is `DAT_004a05e8`.
+* +0x00 = "quarter time" (float), read by the race for grabCarStats (`DAT_004a06d8` player,
+  `DAT_004a05e8` opponent). AI records hold their target time. **For the player it is not a time
+  (RESOLVED):** `FUN_00408b20` (asm 0x408c7c/0x408cb2/0x408ef6) stores `FUN_00406360` = **700·hp + 180**,
+  the garage horsepower ("180 hp" for a stock car), so grabCarStats always clamps it to 17 and the player
+  gets the CLASS_A accel row. Port: `physics::playerRecordTime(hp)`.
+* Stock lot cars (`FUN_00407cc0` level 1: part 0 of every Needed slot) have identical mods for every car
+  model (Car*.ini carry no stats): maxSpd 0.05 (plugs), sTrac 0.05 (rotors), clutch 0.1 (transmission),
+  all others 0 (`physics::kStockMods`). There is no rand() in cpVehiclePhysics or cpAiVehicle.
 * +0xd4…+0xec = mods, in the order maxSpd, hp, gearLo, gearHi, wTrac, sTrac, clutch.
 * `FUN_004683a0` (physics create) adds them into the vehicle mods with clamp [0,1] (`FUN_004688d0`).
   The vehicle fields are:
@@ -380,7 +386,7 @@ Port: `physics::aiDrive(car, started, raceOver, nitroAllowed)`, `physics::aiShif
 * **Port:** fixed **60 Hz** simulation (`physics::kSimDt`), independent of the render rate (the race layer
   runs it from `platform::FixedStepLoop`). physref shows how much the frame rate mattered in the
   original model: the same AI cars run 0.1–1.2 s quicker at 30 fps and 0.04–0.6 s slower at 120 fps (slowest cars differ most)
-  (frame-quantised shift delays and launch), which is a prediction for the Wine reference runs.
+  (mainly the clamp-then-integrate overshoot, §10b), measured against the original in §10b.
 * Race clock `game+0x278 += dt` each frame. ET = `game+0x278 − game+0x268` (green time).
   Green fires in the HUD tree before the physics step of the same frame (race.md §4); port `RaceClock`.
 * The race ends when the car's contact list contains `FINISH` (string 0x4881f8). The trigger test
@@ -397,8 +403,8 @@ Port: `physics::aiDrive(car, started, raceOver, nitroAllowed)`, `physics::aiShif
 
 Commands:
 * `python3 tools/physref/physref.py` — AI cars generated from their time via getModValue (60 Hz).
-* `python3 tools/physref/physref.py --golden tests/data/re/physics_golden.json` — per-tick traces of seven
-  configs (four AI classes, sooper AI with nitro, AI with nitro, scripted player with a missed shift, bog,
+* `python3 tools/physref/physref.py --golden tests/data/re/physics_golden.json` — per-tick traces of eight
+  configs (four AI classes, stock CAR5 with the drive.py twin on the Test Track, sooper AI with nitro, AI with nitro, scripted player with a missed shift, bog,
   nitro and steering) that `tests/unit/physics_golden.cpp` compares against the C++ port (1e-6).
 * `python3 tools/physref/physref.py --selftest`.
 
@@ -413,6 +419,45 @@ Commands:
 
 * Every getModValue checkpoint is within 0.9 s of its table time (`PhysicsCalibration` tests ±1.0 s).
 
+### Comparison with Wine reference runs (WineRef, `tests/data/re/reference_runs.json` `fps_runs`)
+
+Car01 stock (all part mods 0 → physref `--mods 0 0 0 0 0 0 0`), Test Track (157.480 units, same length
+class as TRACK_DRAG_01), player shifting at 6000 rpm:
+
+| | original (Wine) | physref (AI, 60 Hz) |
+|---|---|---|
+| ET, fps capped 60 | 24.00 (24.08) | 22.58 |
+| ET, fps capped 30 | 25.01 / 24.41 | — |
+| ET, uncapped ~1200 fps | 27.2–28.3 | — |
+| top / trap speed | ~85 mph | 84.9 mph |
+| upshift times after green (60 fps) | 3.50 / 9.80 / 14.53 / 20.33 | 4.23 / 8.48 / 11.73 / 15.98 (AI at tach 78 %) |
+
+* Trap speed matches (confirms the cap formula, gear base speeds and the 5.994 mph factor).
+* ET is ~1.4 s shorter in physref; part is the different shift script (WineRef shifts later in 3rd/4th),
+  the rest is the APPROX traction/coast model. Re-run physref with the same shift times before tuning.
+* The original is **frame-rate dependent**: 30 vs 60 fps lie within run-to-run spread (~0.6 s), but at
+  ~1200 fps ET grows by ~3.5 s with the same top speed. Consistent with per-call tach steps / per-frame
+  `cap -= dt` and IVP sub-stepping; the port should run its logic at a fixed 60 Hz.
+* Tach rise in 1st gear (pixel-read, uncapped) ≈ 3440 rpm/s.
+
+### Per-frame memory log (WineRef memlog, `analysis/reference/runs/{mem60,mem0}/memlog_race.csv`)
+
+Same stock car (mods 0), player, t = 0 at 1st-gear engage (green). Checks against this doc:
+
+* **Peel VERIFIED.** The car does not move until t ≈ 1.20 s (1.183 s uncapped) = 0.4·(3 − 2·0 − 0) s of
+  zero grip; jeep+0x48 = 100·t at both frame rates. dz at 1.5/2.0/2.5/3.0 s = 0.105/0.860/2.070/3.291
+  (use this to fit ground friction, §11.2).
+* **Tach step VERIFIED for the player:** `0x2e0` is written twice per frame, +0.0041667 (= 0.25·dt) each,
+  so 1st-gear tach rises 0.5/s at 60 fps (0.1 at green → 0.95 at 3.0 s).
+* **Cap at green** = gearMax(0) already (2.3475): the cap grew during the pre-stage rev, as modelled.
+* **Cap overshoot:** at 60 fps the speed exceeds cap 0x180 by ~0.25 (2.61 vs 2.363, 5.08 vs 4.83,
+  7.17 vs 6.93, 10.31 vs 10.08); uncapped it sits on the cap (2.3474953). The clamp in `update_actions`
+  runs once per frame and IVP then integrates a full frame of traction acceleration on top. Max speed is
+  13.53 (60 fps) vs 11.10 (uncapped). The port must reproduce this: clamp, **then** integrate dt.
+* Upshifts (60 fps) 3.00 / 8.65 / 13.10 / 18.60 s; finish (z = 157.48) at 23.29 s, HUD ET 23.60;
+  uncapped 26.19 s / HUD 27.43. The HUD ET includes ~0.3 s (60 fps) to ~1.2 s (uncapped) before 1st-gear
+  engage, i.e. the race clock starts at the green light, not at gear engagement.
+
 ## 10. Port API (`src/physics`, `hr_physics`)
 
 * `physics/stats.h`: `Mods`, `modsFromParts`, `modValue` (FUN_00419170), `parseCarStats`/`grabCarStats`.
@@ -421,13 +466,55 @@ Commands:
   cap, wheel spin, pitch, event bits), `aiDrive`, `playerInput`, `laneLimits`, `carsTouch`, `RaceClock`.
 * `tests/unit/physics_test_util.h` holds the C++ twin of physref's `drag_run` (frame order reference).
 
+## 10b. Comparison with the original (WineRef, `tests/data/re/reference_runs.json`)
+
+`python3 tools/physref/physref.py --wineref`; C++ test `PhysicsReference.StockCarMatchesCappedWineRuns`.
+
+**The harness is part of the measurement.** `drive.py` acts on 30 fps capture frames that reach it late:
+every decision (shift into 1st at green, each upshift at needle 60 ≈ tach 85.7 %) is executed D seconds
+after the game state it saw. D is visible in each run's `drive.json` as the delay between the first shift
+and the needle dropping to the 1st-gear floor (7 = tach 10 %), and it varies per run: 0.33–1.1 s. During D
+the car keeps revving (tach climbs to ~98 %), so each gear is held D longer: ET grows ~1.3 s per second of D
+at 60 Hz (~2.9 s at 1200 Hz). Physref's `DrivePy` / the C++ test twin reproduce this.
+
+| run | game fps | D (s) | measured ET | port (60 Hz) | model at the run's fps |
+|---|---|---|---|---|---|
+| fps60 | 60 | 0.61 | 24.00 | **24.12** | 24.12 |
+| fps30 | 30 | 1.05 | 25.01 | **25.40** | 24.03 |
+| fps30b | 30 | 0.78 | 24.41 | **24.60** | 23.30 |
+| st02 | ~1200 | 0.33 | 25.41 | 23.32 | 25.06 |
+| st03 | ~1200 | 1.05 | 27.42 | 25.40 | 27.14 |
+| st05 | ~1200 | 0.75 | 27.63 | 24.53 | 26.28 |
+| unc2 | ~1200 | 1.04 | 28.23 | 25.37 | 27.11 |
+
+* The 60 Hz port matches all three capped runs within 0.4 s (60 fps within 0.12 s) with no constant
+  changed; the needle trace of fps60 overlays the port's within ~3 dial units (1st gear exactly: 1.18 s of
+  zero-grip floor, then the 0.5/s two-call tach rise).
+* **Run-to-run spread** (same car 27.63 vs 28.25; two Car14 cars 25.41 vs 27.42): harness latency D, not
+  the car. Stock cars are identical (§2) and the vehicle code has no randomness (breakdown rolls are off on
+  the Test Track, race type 1).
+* **Frame-rate dependence**, from the binary: everything in cpVehiclePhysics is dt-scaled (frame dt from
+  QueryPerformanceCounter, accurate), except the structure *clamp then integrate*: `update_actions` clamps
+  the velocity to the cap once per frame, then IVP accelerates the car (traction-limited, ≈17 u/s² after the
+  peel) for the whole next frame and moves it with that velocity. The car therefore travels at about
+  cap + a·dt, and the tach reads that speed: higher frame rates are slower. In the model this accounts for
+  +1.7 s at 1200 vs 60 Hz; with each run's D the 1200 Hz model is within 0.3–1.4 s of the uncapped runs.
+  The original at 30 fps is *not* faster than at 60 fps (it behaves like the 60 Hz model; the 30 Hz model is
+  ~1.3 s too fast), which suggests IVP substeps at a fixed PSI near 60 Hz between the per-frame clamps; the
+  PSI constant is still not found. The port runs at a fixed 60 Hz (`kSimDt`); do not run hr_physics at
+  other rates.
+* Residuals: in gears 2–4 the port's needle runs ~3 dial units (≈4 % tach) ahead of fps60, so its
+  upshifts come 0.3–0.8 s early while ET still matches; the port's trap is 81–84 mph vs 84.4–85.6
+  measured (uncapped). One 60 fps run is not enough to tune traction against this; more capped runs with
+  a fixed, short latency would be.
+
 ## 11. Remaining unknowns, to measure with the Wine reference harness
 
 Resolved here: tach calls per frame (§5), car+0x78/0x80/0x88 (§2), supercar AI threshold (§7), launch
 nudge (§6), frame coupling (§8), nitro reload (§7), trigger test (§8).
 
-1. **IVP internal PSI step** (not found as a constant). Compare the same AI race at 30 and 60 fps; physref
-   predicts the deltas listed in §8.
+1. **IVP internal PSI step** (not found as a constant). Wine runs (§9) show 30 vs 60 fps within noise and
+   ~+3.5 s ET at ~1200 fps; still needed: a deterministic per-frame log (winedbg) to pin the step.
 2. **Ground friction and IVP friction combination.** Measure the launch: time to 1 unit and to 10
    units for a stock car and for a car with wTrac = sTrac = 1 (no peel).
 3. Coasting deceleration while shifting (IVP rolling resistance/damping); assumed 0.

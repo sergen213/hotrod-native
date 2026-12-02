@@ -89,8 +89,6 @@ int lobbyWinner(double localET, double remoteET) {
     return localET < remoteET ? 1 : 2;
 }
 
-int betTier(int rep) { return rep < 20 ? 0 : rep < 35 ? 1 : rep < 55 ? 2 : rep < 70 ? 3 : 4; }
-
 int mpBet(int localTier, int remoteTier) { return (std::min(localTier, remoteTier) + 1) * 25; }
 
 std::string mpTimeText(double et) {

@@ -1,0 +1,253 @@
+{
+ "name": "career_hub_flow_vk",
+ "renderer": "vulkan",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "career_ui_set",
+   "seed": 7
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 9
+  },
+  {
+   "op": "ui_key",
+   "text": "HUBTEST"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 12
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_cars"
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 300
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$4476"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$5000"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_cars_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_cars_buy_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_key",
+   "text": "CARONE"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "CARONE"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_cars_namecar_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.name",
+   "value": "CARONE"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 524
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.0.sold",
+   "value": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 300
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_cars_sold_{backend}.png"
+  },
+  {
+   "op": "ui_goto",
+   "screen": "calendar"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "current_car",
+   "value": -1
+  },
+  {
+   "op": "ui_click",
+   "button": 27
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "current_car",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "x": 321,
+   "y": 340
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 160
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Street Rod Spectacular"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_calendar_event_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 37
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "ui_click",
+   "x": 379,
+   "y": 396
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 160
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$50"
+  },
+  {
+   "op": "ui_click",
+   "button": 15
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_events_sure_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.registered",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 474
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 200
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_events_registered_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 17
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_calendar_skip_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_day",
+   "value": true
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "week",
+   "value": 1
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  }
+ ]
+}

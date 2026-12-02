@@ -31,6 +31,7 @@ layout(std140, BIND(1, 0, 1)) uniform DrawUBO {
     vec4 params;
     ivec4 flags0;
     ivec4 flags1;
+    vec4 params2;
 } draw;
 
 layout(BIND(1, 1, 0)) uniform sampler2D baseTex;
@@ -44,6 +45,7 @@ layout(location = 2) in vec2 vUv0;
 layout(location = 3) in vec2 vUv1;
 layout(location = 4) in vec4 vColor;
 layout(location = 5) in float vViewDepth;
+layout(location = 6) in vec2 vEnvUv;
 
 layout(location = 0) out vec4 outColor;
 
@@ -70,11 +72,27 @@ float sunShadow(vec3 N, vec3 L)
     return s / 9.0;
 }
 
+// D3D8 mip selection (Material::mipFilter): Point = nearest level of lod + bias, None = one fixed level;
+// both clamped to minMipLevel (D3DTSS_MAXMIPLEVEL). Linear = the sampler's own trilinear filtering.
+vec4 sampleMip(sampler2D t, vec2 uv)
+{
+    int mode = int(draw.params2.z + 0.5);
+    if (mode == 0)
+        return texture(t, uv);
+    float lod = draw.params2.y;
+    if (mode == 1)
+        lod = max(floor(textureQueryLod(t, uv).y + draw.params2.x + 0.5), lod);
+    return textureLod(t, uv, lod);
+}
+
 void main()
 {
-    vec4 base = texture(baseTex, vUv0) * vColor * draw.color;
+    vec4 tex = sampleMip(baseTex, vUv0) * draw.color;
+    vec4 base = tex * vColor;
     if (draw.flags1.x != 0) {
-        vec4 s = texture(secondTex, vUv1);
+        vec4 s = sampleMip(secondTex, vUv1);
+        if (draw.flags1.y == 0)
+            tex *= s;
         if (draw.flags1.y != 0)
             base.rgb = mix(base.rgb, s.rgb, s.a);
         else
@@ -112,14 +130,18 @@ void main()
                 spec += frame.pointColor[i].rgb * att * pow(max(dot(N, normalize(Lp + V)), 0.0), power);
             }
         }
-        rgb = rgb * min(diffuse, vec3(1.0)) + draw.specular.rgb * spec;
+        if (draw.params2.w > 0.5) // pre-lit + lights: emissive = diffuse = vertex colour, no ambient
+            rgb = tex.rgb * min(vColor.rgb * (vec3(1.0) + diffuse - frame.ambient.rgb), vec3(1.0));
+        else
+            rgb = rgb * min(diffuse, vec3(1.0));
+        rgb += draw.specular.rgb * spec;
     }
 
     if (draw.flags1.z != 0) {
         vec3 R = mat3(frame.view) * reflect(-V, N);
         if (draw.params.z > 0.5) {
-            // D3D camera-space reflection vector used directly as (u, v); the sampler wraps.
-            rgb = mix(rgb, textureLod(envTex, R.xy, 0.0).rgb, draw.params.x);
+            // D3D camera-space reflection vector (per vertex, vEnvUv) used directly as (u, v); the sampler wraps.
+            rgb = mix(rgb, textureLod(envTex, vEnvUv, 0.0).rgb, draw.params.x);
         } else {
             // Sphere map lookup with the view-space reflection vector (classic GL_SPHERE_MAP, v = 0 at top).
             float m = max(2.0 * sqrt(R.x * R.x + R.y * R.y + (R.z + 1.0) * (R.z + 1.0)), 1e-5);

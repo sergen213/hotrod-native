@@ -1,0 +1,81 @@
+// World side of the race: the LVL scene, both assembled cars placed from the physics state, cpHarleyCam
+// (HotRod.exe cpHarleyCam.cpp: chase sub-mode 0 FUN_0041a650, car cams 1/2 FUN_0041b3e0 from Car_Cam.cmx,
+// STARTCAM flyover / ENDCAM FUN_0041c330, replay camera entities FUN_0041b230), the effect packages of
+// FUN_0045b9f0 (peel-out smoke, tail-pipe flame smoke, black breakdown smoke) and the start-light flares.
+// Simulation-rate state advances in tick(); draw() interpolates between the last two ticks.
+#pragma once
+
+#include <array>
+#include <memory>
+#include <optional>
+#include <string>
+
+#include "race/session.h"
+#include "scene/camera.h"
+#include "scene/car.h"
+#include "scene/level_scene.h"
+#include "scene/particles.h"
+
+namespace hr::race {
+
+class RaceView {
+public:
+    static std::unique_ptr<RaceView> create(scene::SceneContext& ctx, const RaceSetup& setup, std::string& error);
+    ~RaceView();
+
+    TrackFacts trackFacts() const;
+    void restart(bool replay); // race start / replay start (FUN_0041b140 replay camera mode)
+    void switchCamera();       // Switch Cam (FUN_00420dc0): sub mode (m + 1) % 5, >2 => 0
+    int cameraSubMode() const { return sub_; }
+    // Showroom (race type 4) orbit camera around the car [INFERENCE: FUN_0041dce0 mouse/joystick orbit simplified].
+    void setOrbit(double yaw) { orbit_ = yaw; }
+    // remoteEvents: physics::Event bits of the MP remote car this tick (RaceLink::takeRemoteEvents).
+    void tick(const RaceSession& s, double dt, std::uint32_t remoteEvents = 0);
+    // World pass into `viewport` at interpolation factor alpha in [0,1].
+    void draw(render::IRenderer& r, const render::Rect& viewport, const RaceSession& s, double alpha);
+    glm::vec4 clearColor() const { return level_->clearColor(); }
+    void setTextureDetailLow(bool low) { level_->setTextureDetailLow(low); } // Display > Texture Detail (option 8)
+
+    scene::Camera camera(const RaceSession& s, double alpha) const;
+    // Microphone (set_microphone_location): camera position and right axis in Cine coordinates.
+    glm::vec3 listenerPos() const { return micPos_; }
+    glm::vec3 listenerRight() const { return micRight_; }
+    glm::vec3 carPosCine(int car) const; // car root, Cine coordinates (sound positions)
+
+private:
+    RaceView() = default;
+    struct Pose {
+        double dist = 0, lat = 0, heading = 0, pitch = 0, wheel = 0;
+    };
+    struct Car {
+        std::unique_ptr<scene::CarVisual> visual;
+        glm::mat4 spawn{1};
+        Pose prev, cur;
+        double fxTimer = 0; // vehicle +0x1b8
+        bool present = false;
+    };
+    glm::mat4 carMatrix(const Car& c, double alpha) const;
+    void emitAt(int pkg, const Car& c, std::string_view node, double alpha);
+    void effects(Car& c, std::uint32_t events, bool nitro, bool peel, bool skid, bool broken, double dt);
+
+    scene::SceneContext* ctx_ = nullptr;
+    std::unique_ptr<scene::LevelScene> level_;
+    std::array<Car, 2> cars_;
+    std::array<std::unique_ptr<scene::ParticlePackage>, 4> fx_;
+    struct CarCam {
+        double dist = 0, scale = 0;
+        glm::vec3 offset{0}; // render space
+    };
+    std::array<CarCam, 4> carCams_{};
+    int sub_ = 0;
+    bool replay_ = false;
+    // Chase camera (render space): camera position, look target (+0x3e0), roll (DAT_004a08a0), flyover hand-off (+0x2d8).
+    glm::vec3 camPrev_{0}, camCur_{0}, target_{0}, targetPrev_{0}, saved_{0};
+    double roll_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
+    bool handoff_ = false;
+    glm::vec3 micPos_{0}, micRight_{1, 0, 0};
+    int flares_ = -1;
+    std::optional<double> orbit_;
+};
+
+} // namespace hr::race

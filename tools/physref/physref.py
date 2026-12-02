@@ -15,6 +15,7 @@ usage:
   physref.py --mods MS HP GL GH WT ST CL [--time T]
   physref.py --parts P_BlockK.ini P_TiresE.ini ...   (player-built mods, driven by the AI brain)
   physref.py --golden tests/data/re/physics_golden.json   # per-tick traces for the C++ golden test
+  physref.py --wineref             # stock CAR5 on the Test Track vs tests/data/re/reference_runs.json
   options: --dt 0.0166667  --trace  --json out.json  --selftest
 """
 import argparse, json, math, os, struct
@@ -25,6 +26,8 @@ ROD = os.path.join(os.path.dirname(__file__), "../../_orig/rod")
 GEAR_SPD = [3.0, 7.0, 10.0, 14.0, 20.0]          # FUN_004698b0 writes this+0x16c..0x17c
 NEUTRAL_MAXSPD = 10000.0                          # FUN_00469810, gear -1 (DAT_00479fb8)
 FINISH_DIST = 157.087                             # TRACK_DRAG_01 spawn z -> finish clip plane (LevelRE)
+TEST_TRACK_DIST = 157.480                         # TRACK_TEST_00 (Test Track, WineRef reference runs)
+STOCK_MODS = [0.05, 0.0, 0.0, 0.0, 0.0, 0.05, 0.1]  # level-1 lot car: part 0 of every Needed slot (FUN_00407cc0)
 MPH_PER_UNIT = 3.33 * 1.8                         # 0x427462 (DAT_004797e0) * 0x427679 (DAT_004797d8)
 MOD_TABLE = [(21.95, 0.0), (20.16, 0.1), (18.06, 0.2), (16.31, 0.3), (14.49, 0.4), (13.53, 0.5),
              (12.65, 0.6), (11.84, 0.7), (10.99, 0.8), (10.42, 0.9), (10.0, 0.95), (9.1, 1.0)]
@@ -97,6 +100,12 @@ def find_part(name):
         if os.path.exists(p):
             return p
     raise SystemExit(f"part not found: {name}")
+
+
+def player_record_time(hp):
+    """FUN_00408b20 stores FUN_00406360 = 700*hp + 180 (garage horsepower) at record +0, which the race reads as
+    the player's 'quarter time' (0x4a06d8) for grabCarStats -> always clamped to 17 (CLASS_A accel row)."""
+    return 700.0 * hp + 180.0
 
 
 def mods_from_parts(names, tweaks=(0.0, 0.0, 0.0), engine_complete=True):
@@ -510,6 +519,41 @@ class RaceClock:
         return self.clock - self.green_time
 
 
+class DrivePy:
+    """tools/wine-reference/drive.py as seen by the game: every decision is executed `latency` s after the frame it
+    was based on (capture pipeline delay, measured per run from the needle drop after the first shift). Holds W in
+    neutral, shifts into 1st when green is seen (2 capture frames + latency), then shifts up when the HUD needle
+    (tach% * 0.7, x100 rpm) crossed 60 upward (re-armed below 52), at most every 0.3 s, up to 5th."""
+
+    def __init__(self, latency, max_gear=5):
+        self.D, self.max_gear = latency, max_gear
+        self.hist, self.armed, self.last = [], False, -9.0
+
+    def keys(self, car, clock):
+        k = Keys(accel=True)
+        if not clock.started or car.finished:
+            return k
+        t = clock.et()
+        seen = None
+        for tt, v in reversed(self.hist):
+            if tt <= t - self.D:
+                seen = v
+                break
+        if car.gear < 0:
+            if t >= self.D + 2.0 / 30.0:
+                k.up, self.last = True, t
+        elif seen is not None:
+            if seen < 52.0:
+                self.armed = True
+            if self.armed and seen >= 60.0 and car.gear < self.max_gear - 1 and t - self.last > 0.3:
+                k.up, self.last, self.armed = True, t, False
+        return k
+
+    def observe(self, car, clock):
+        if clock.started:
+            self.hist.append((clock.et(), (car.tach * 100.0 if car.gear >= 0 else car.rpm) * 0.7))
+
+
 def trace_row(c, clock):
     return [clock.et() if clock.started else -clock.countdown, c.gear, c.rpm, c.tach, c.cap, c.v, c.dist, c.lat,
             c.shift_t, c.friction, c.pitch]
@@ -520,19 +564,27 @@ def drag_run(cfg, dt=1.0 / 60.0, trace=False):
     car = Vehicle(cfg["mods"], cfg["accel"], cfg["time"], player=cfg.get("driver") == "script",
                   has_nitro=cfg.get("nitro", False), nitro_rate=cfg.get("nitro_rate", 0.0))
     clock = RaceClock()
+    finish = cfg.get("finish", FINISH_DIST)
+    dp = DrivePy(cfg["latency"]) if cfg.get("driver") == "drivepy" else None
+    if dp:
+        car.player = True
     rows, trap, et, jump = [], 0.0, None, False
     frame = 0
     while frame < int(round(40.0 / dt)):
         clock.tick(dt)
         car.begin_frame(dt)
-        if clock.started and car.dist >= FINISH_DIST and et is None:
+        if clock.started and car.dist >= finish and et is None:
             et = clock.et()
             car.finished = 1
-        if car.player:
+        if dp:
+            jump |= player_input(car, dp.keys(car, clock), clock.started)
+        elif car.player:
             jump |= player_input(car, script_keys(car, clock, frame), clock.started)
         else:
             ai_drive(car, clock.started, False, cfg.get("ai_nitro_allowed", True))
         car.update(clock.started, False, cfg.get("lane"))
+        if dp:
+            dp.observe(car, clock)
         if clock.started and et is None:
             trap = max(trap, abs(car.v) * MPH_PER_UNIT)
         if trace:
@@ -570,6 +622,8 @@ def golden_configs(rows):
                  "driver": "ai", "nitro": True, "nitro_rate": 30.0, "ai_nitro_allowed": True})
     cfgs.append({"name": "ai_t12_nitro", "mods": [mod_value(12.0)] * 7, "accel": grab_car_stats(rows, 12.0),
                  "time": 12.0, "driver": "ai", "nitro": True, "nitro_rate": 10.0, "ai_nitro_allowed": True})
+    cfgs.append({"name": "drivepy_car5_fps60", "mods": STOCK_MODS, "accel": grab_car_stats(rows, player_record_time(0.0)),
+                 "time": player_record_time(0.0), "driver": "drivepy", "latency": 0.61, "finish": TEST_TRACK_DIST})
     cfgs.append({"name": "player_script", "mods": [0.55, 0.6, 0.4, 0.5, 0.3, 0.2, 0.7], "accel": grab_car_stats(rows, 13.0),
                  "time": 13.0, "driver": "script", "nitro": True, "nitro_rate": 10.0, "lane": [1.5, 1.2]})
     return cfgs
@@ -585,6 +639,7 @@ def main():
     ap.add_argument("--json")
     ap.add_argument("--golden")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--wineref", action="store_true")
     a = ap.parse_args()
     rows = load_carstats()
     if a.selftest:
@@ -596,6 +651,17 @@ def main():
         r = drag_run({"mods": [0.0] * 7, "accel": grab_car_stats(rows, 21.95), "time": 21.95})
         assert r["et"] is not None and 20.0 < r["et"] < 26.0, r["et"]
         print("selftest ok")
+        return
+    if a.wineref:
+        # (run, capture fps, harness latency D from the needle drop, measured ET)
+        for name, fps, D, meas in (("fps60", 60, 0.61, 24.00), ("fps30", 30, 1.05, 25.01), ("fps30b", 30, 0.78, 24.41),
+                                   ("st02", 1200, 0.33, 25.41), ("st03", 1200, 1.05, 27.42), ("st05", 1200, 0.75, 27.63),
+                                   ("unc2", 1200, 1.04, 28.23)):
+            cfg = {"mods": STOCK_MODS, "accel": grab_car_stats(rows, player_record_time(0.0)), "time": 180.0,
+                   "driver": "drivepy", "latency": D, "finish": TEST_TRACK_DIST}
+            r60 = drag_run(cfg, 1.0 / 60.0)
+            rfps = drag_run(cfg, 1.0 / fps)
+            print(f"{name:7s} D={D:.2f} measured {meas:5.2f} | port 60 Hz {r60['et']:5.2f} | model at {fps} Hz {rfps['et']:5.2f}")
         return
     if a.golden:
         out = {"dt": a.dt, "finish": FINISH_DIST,

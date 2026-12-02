@@ -179,7 +179,7 @@ idx 0 (tab), idx 1 (voicetip); for i = 0..14 the part's element (part+0x70) at r
 
 ### frame (0044eae0)
 
-For i = 0..14, font +0xb8 (FUN_004565e0, small): part name (C string at part+0x1c) at `REF[5+2i] + (4,4)`;
+For i = 0..14, font +0xb8 (FUN_004565e0, small): part name (C string at part+0x1c) at `REF[5+2i] + (4,0)`;
 price line at `REF[5+2i] + (4,12)`: `Sold` if sold[i], else `$%d` of FUN_0045e080(part)
 = `trunc(max(part.+0x44 (u32 list price) * 0.55, 5.0))`. Money `$%d` at `REF[34] + (4,4)` font +0xb4.
 Then popups (FUN_00430f00).

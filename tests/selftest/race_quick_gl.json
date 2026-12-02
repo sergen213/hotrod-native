@@ -1,0 +1,16 @@
+{
+  "name": "race_quick_gl",
+  "renderer": "opengl",
+  "window": {"width": 1024, "height": 768, "hidden": true},
+  "steps": [
+    {"op": "race_start", "seed": 7},
+    {"op": "race_drive", "policy": "legal", "golden": true, "tolerance": 0.02, "expect_screen": 6,
+     "shots": [{"frame": 90, "path": "analysis/race_shots/race_flyover_{backend}.png"},
+               {"et": 0.5, "path": "analysis/race_shots/race_launch_{backend}.png"},
+               {"over_frames": 60, "path": "analysis/race_shots/race_endcam_{backend}.png"},
+               {"replay_frames": 400, "path": "analysis/race_shots/race_replay_{backend}.png"},
+               {"et": 3.0, "path": "analysis/race_shots/race_quick_{backend}.png"}]},
+    {"op": "render_frames", "n": 2},
+    {"op": "screenshot", "path": "analysis/race_shots/quickstats_{backend}.png"}
+  ]
+}

@@ -1,0 +1,270 @@
+{
+ "name": "career_hub_screens",
+ "renderer": "opengl",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "career_ui_set",
+   "seed": 7
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 9
+  },
+  {
+   "op": "ui_key",
+   "text": "HUBTEST"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 12
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.name",
+   "value": "Default Car Name"
+  },
+  {
+   "op": "ui_click",
+   "button": 1
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_parts"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_parts_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_events_{backend}.png"
+  },
+  {
+   "op": "ui_goto",
+   "screen": "shopper_hr"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_shopper_hr_{backend}.png"
+  },
+  {
+   "op": "ui_goto",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 27
+  },
+  {
+   "op": "ui_click",
+   "button": 48
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_calendar_next_month_{backend}.png"
+  },
+  {
+   "op": "career_ui_set",
+   "map_tier": 2
+  },
+  {
+   "op": "ui_goto",
+   "screen": "map"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_map_tier2_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 5
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Week 1 Day 1 Hour 1"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_racers_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_racers_challenge_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "career_ui_set",
+   "money": 0
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_racers_slips_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 0
+  },
+  {
+   "op": "ui_goto",
+   "screen": "career"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "HUBTEST"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "2 hours"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_career_{backend}.png"
+  },
+  {
+   "op": "ui_goto",
+   "screen": "stats"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_stats_{backend}.png"
+  }
+ ]
+}

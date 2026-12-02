@@ -4,6 +4,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "scene/camera.h"
@@ -15,7 +16,7 @@
 namespace hr::scene {
 
 struct ViewSpec {
-    std::string level; // "levels/TRACK_01.LVL" ("" = none: grey background, ShowRoom paint environment)
+    std::string level; // "levels/TRACK_01.LVL" ("" = none: garage look, grey background)
     std::string car;   // "CARA_01" ("" = none)
     std::string model; // any CMX; one with TIRE_FRONT_LEFT is assembled as a car
     std::string pkg;   // particle package emitting at the car / origin
@@ -26,7 +27,17 @@ struct ViewSpec {
     float yaw = 215.0f, pitch = 12.0f, dist = 0.0f; // orbit, degrees / units (0 = fit)
     float time = 0.0f;                              // seconds of animation to pre-run
     bool brake = false, flames = false, disks = false;
+    bool textureDetailLow = false; // Display > Texture Detail Low (D3DTSS_MAXMIPLEVEL 1)
+    // Exact placement (e.g. from an apitrace of the original): render-space camera node / world of the car body's
+    // first mesh node (the first car draw of a trace), see fromD3D(). Override camera / spawn. fovY in degrees (0 = camera default); near 0.05, far 10000 (D3D trace).
+    std::optional<glm::mat4> cameraWorld, carTransform;
+    float fovY = 0.0f;
+    glm::vec3 background{0.35f, 0.38f, 0.42f}; // clear colour without a level (the garage viewport is black)
 };
+
+// D3D8 row-vector matrix as printed by apitrace ({{r0}, {r1}, {r2}, {r3}}, 16 floats row-major) -> render space.
+// isView: the matrix is a D3DTS_VIEW (camera inverse); returns the camera's render-space world (Camera::fromNode).
+glm::mat4 fromD3D(const float (&m)[16], bool isView);
 
 class SceneView {
 public:
@@ -54,7 +65,6 @@ private:
     std::unique_ptr<ModelInstance> model_;
     std::unique_ptr<ParticlePackage> pkg_;
     Environment env_;
-    LevelLook look_;
     glm::vec3 target_{0.0f};
     float yaw_ = 0, pitch_ = 0, dist_ = 1, radius_ = 1;
     double seconds_ = 0;

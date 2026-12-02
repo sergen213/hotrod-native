@@ -18,6 +18,10 @@
 #include "core/paths.h"
 #include "audio/selftest_ops.h"
 #include "scene/selftest_ops.h"
+#include "race/race_mode.h"
+#include "career_ui/hub.h"
+#include "career_ui/garage.h"
+#include "net_ui/screens.h"
 #include "input/selftest_ops.h"
 #include "save/selftest_ops.h"
 #include "core/settings.h"
@@ -34,7 +38,13 @@ using hr::render::Backend;
 namespace {
 
 // Screens of other modules: each module's registration function is called here (additive, ui/registry.h).
-void registerModuleScreens() {}
+void registerModuleScreens()
+{
+    hr::race::registerScreens();
+    hr::career_ui::registerHubScreens();
+    hr::career_ui::registerGarageScreens();
+    hr::net_ui::registerScreens();
+}
 
 struct Cli {
     std::string renderer;               // empty => settings
@@ -303,6 +313,9 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
     hr::input::registerSelfTestOps();
     hr::ui::registerSelfTestOps();
     hr::save::registerSelfTestOps(); // also hr::game's career_* / expect ops
+    hr::race::registerSelfTestOps();
+    hr::career_ui::registerHubSelfTestOps();
+    hr::career_ui::registerGarageSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
