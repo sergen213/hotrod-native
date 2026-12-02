@@ -1,8 +1,10 @@
 # Architecture and shared contracts
 
 Native Linux reimplementation of *Hot Rod: American Street Drag* (Canopy Games / ValuSoft, 2003).
-The original runs on Canopy's in-house **Cine** engine (`CineCore`, `Cine3D`, `CineBSP`, `CinePhysics`,
-`CineSound`, `Cineplay`, `cpD3D8`, `cpmemory`, `dx.dll`) plus Cal3D, DevIL and MSVC6 runtimes.
+The original runs on Canopy's **Cine/CinePlay 2.3** layer (`CineCore`, `Cine3D`, `CineBSP`, `CinePhysics`,
+`CineSound`, `Cineplay`, `cpmemory`) on top of Hybrid Graphics' **SurRender 3D** runtime (`dx.dll`, D3D8 driver
+plugin `cpD3D8.dll`); physics is a statically linked **Ipion Virtual Physics** (the "Havok" connection), plus
+Cal3D, DevIL and MSVC6 runtimes. See `docs/research.md` and `docs/re/README.md`.
 
 ## Layout
 
@@ -20,6 +22,10 @@ The original runs on Canopy's in-house **Cine** engine (`CineCore`, `Cine3D`, `C
 | `src/physics` | `hr_physics` | vehicle drivetrain/tyre simulation reproducing CinePhysics/HotRod.exe behaviour |
 | `src/game` | `hr_game` | game data (cars, parts, racers, tracks), career, economy, race rules, AI |
 | `src/save` | `hr_save` | player profiles (`PlayerProfileNN.cfg` compatible), settings |
+| `src/scene` | `hr_scene` | CMX/LVL → renderer: texture cache, car assembly (paint, decals, parts), level scenes, cameras, particles, viewer support |
+| `src/race` | `hr_race` | race session (tree, staging, AI, timing, DQ), race cameras, HUD, quick race, results/quickstats, dragstrip screen |
+| `src/career_ui` | `hr_career_ui` | career screens: hub, calendar, map, magazine, racers, shopper pages, garage, part store, paint shop, last minute |
+| `src/net_ui` | `hr_net_ui` | multiplayer setup and lobby screens |
 | `src/ui` | `hr_ui` | original menu engine; screens register via `ui/registry.h` (`registerScreen(id, factory)`), app calls `registerModuleScreens()` |
 | `src/net` | `hr_net` | LAN multiplayer |
 | `src/devtools` | `hr_devtools` | `--self-test` runner + op registry, screenshot diffing, debug overlay |
