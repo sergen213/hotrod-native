@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core_test_util.h"
+#include "input/input_system.h"
 #include "launcher/model.h"
 #include "save/profile_io.h"
 
@@ -73,6 +74,23 @@ TEST_F(LauncherModel, ImportsSavesFromAWinePrefix)
     Model m(settings, paths);
     const std::string msg = m.importSaves(dir / "prefix");
     EXPECT_TRUE(fs::exists(paths.saveDir / "PlayerProfile00.cfg")) << msg;
+}
+
+// The launcher lists only what the game treats as a controller (no keyboard media-key pseudo joysticks).
+TEST(LauncherControllers, PseudoJoysticksAreFilteredOut)
+{
+    const auto dev = [](const char* name, bool gamepad, int axes, int buttons) {
+        input::DeviceInfo d;
+        d.name = name;
+        d.gamepad = gamepad;
+        d.axes = axes;
+        d.buttons = buttons;
+        return d;
+    };
+    EXPECT_FALSE(input::isDrivingController(dev("Keychron C2 Pro 8K System Control", false, 1, 0)));
+    EXPECT_FALSE(input::isDrivingController(dev("Consumer Control", false, 0, 32)));
+    EXPECT_TRUE(input::isDrivingController(dev("Logitech G29", false, 6, 25)));
+    EXPECT_TRUE(input::isDrivingController(dev("Xbox Controller", true, 6, 15)));
 }
 
 } // namespace

@@ -8,6 +8,7 @@
 
 #include "core/log.h"
 #include "core/paths.h"
+#include "input/input_system.h"
 #include "platform/platform.h"
 #include "render/canvas.h"
 
@@ -491,12 +492,13 @@ Result run(Model& model, platform::Window& window, render::IRenderer& renderer)
         model.setResolutions(std::move(modes));
     }
     std::vector<std::string> pads;
-    int n = 0;
-    if (SDL_JoystickID* ids = SDL_GetJoysticks(&n)) {
-        for (int i = 0; i < n; ++i)
-            if (const char* name = SDL_GetJoystickNameForID(ids[i])) pads.emplace_back(name);
-        SDL_free(ids);
+    {
+        input::InputSystem probe; // same device opening and pseudo-joystick filter as the game
+        probe.openAttachedDevices();
+        for (const auto& d : probe.devices())
+            if (input::isDrivingController(d)) pads.push_back(d.name);
     }
+    int n = 0;
     model.setControllers(std::move(pads));
     if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         std::vector<std::string> devs;

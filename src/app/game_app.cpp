@@ -123,7 +123,7 @@ void GameApp::pinAnyDeviceJoystickBindings()
     for (const auto& d : input_.devices()) {
         if (d.gamepad) continue;
         anyJoystick = true;
-        if (d.axes >= 2) {
+        if (input::isDrivingController(d)) {
             guid = d.guid;
             break;
         }

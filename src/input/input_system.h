@@ -70,6 +70,10 @@ struct DeviceInfo {
     int axes = 0, buttons = 0, hats = 0;
 };
 
+// False for pseudo joysticks SDL exposes (e.g. a keyboard's media-key / system-control interface): a usable
+// controller is a gamepad or a stick/wheel with at least two axes.
+inline bool isDrivingController(const DeviceInfo& d) { return d.gamepad || d.axes >= 2; }
+
 class InputSystem {
 public:
     explicit InputSystem(InputConfig cfg = InputConfig::defaults(), Tuning t = {});
