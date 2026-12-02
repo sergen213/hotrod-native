@@ -651,5 +651,129 @@
         "t_max_speed_s": 21.45
       }
     ]
+  },
+  "ai_runs": {
+    "description": "Opponent ETs in the original at a 60 fps cap (DXVK maxFrameRate=60), wkey timed driver; opponent ET = 0x4a07cc (oppET) and = AI z (race+0x318 vehicle +0x24) crossing start+157.48. Player car stock (180 hp).",
+    "script": "tools/wine-reference/airun.sh (street, profile STOCKE snapshot saves/s03_before_ai60) / manual MOISDNE flow (saves/s04_moisdne_tier4: respectMilestone patched to 4)",
+    "runs": [
+      {
+        "file": "analysis/reference/runs/ai60/speedy1.txt",
+        "opponent": "Speedy",
+        "racer_ini": "Racer02",
+        "time": 21.6,
+        "location": "Country Road",
+        "opp_et": 22.8833,
+        "ai_max_speed": 13.1,
+        "ai_first_motion_s": 1.2
+      },
+      {
+        "file": "analysis/reference/runs/ai60/speedy_opp1.txt",
+        "opponent": "Speedy",
+        "racer_ini": "Racer02",
+        "time": 21.6,
+        "location": "Country Road",
+        "opp_et": 22.8833,
+        "ai_max_speed": 13.09,
+        "ai_first_motion_s": 1.2
+      },
+      {
+        "file": "analysis/reference/runs/ai60/hp1.txt",
+        "opponent": "H.P.",
+        "racer_ini": "Racer06",
+        "time": 19.6,
+        "location": "Country Road",
+        "opp_et": 19.7167,
+        "ai_max_speed": 14.65,
+        "ai_first_motion_s": 0.333
+      },
+      {
+        "file": "analysis/reference/runs/ai60/fast_rocco1.txt",
+        "opponent": "Rocco",
+        "racer_ini": "Racer49",
+        "time": 8.9,
+        "location": "Lakefront",
+        "opp_et": 8.7333,
+        "ai_max_speed": 31.05,
+        "ai_first_motion_s": 0.3
+      },
+      {
+        "file": "analysis/reference/runs/ai60/fast_king1.txt",
+        "opponent": "King",
+        "racer_ini": "Racer50",
+        "time": 8.8,
+        "location": "Lakefront",
+        "opp_et": 8.8667,
+        "ai_max_speed": 31.13,
+        "ai_first_motion_s": 0.3
+      },
+      {
+        "file": "analysis/reference/runs/ai60/fast_drag_q11.txt",
+        "opponent": "drag sub-12 qualifying AI",
+        "target": 11.0,
+        "opp_et": 11.15,
+        "opp_et_source": "AI z crossing (type 6 writes no oppET)",
+        "ai_max_speed": 27.66,
+        "ai_first_motion_s": 0.35
+      },
+      {
+        "file": "analysis/reference/runs/ai60/fast_drag_s3_90.txt",
+        "opponent": "drag sub-12 stage 3 AI",
+        "target": 9.0,
+        "opp_et": 8.7,
+        "ai_z_crossing": 8.7167,
+        "ai_max_speed": 31.02,
+        "ai_first_motion_s": 0.3,
+        "note": "curStage 0x4a080c poked to 3 (memory write) on the dragstrip screen; target table untouched"
+      }
+    ]
+  },
+  "body_runs": {
+    "description": "Test Track, 60 fps cap, MOISDNE cheat cars (all 180 hp, traction Poor), upshifts at 3.0/8.6/13.1/18.6 s; runs with a lost 1st-gear tap launch late (not comparable)",
+    "runs": [
+      {
+        "file": "analysis/reference/runs/body60/cheatC_1.txt",
+        "car": "Cheat Car C",
+        "et": 23.3,
+        "clean": true,
+        "dz_3s": 3.304,
+        "max_speed": 13.411
+      },
+      {
+        "file": "analysis/reference/runs/body60/cheatC_2.txt",
+        "car": "Cheat Car C",
+        "et": 23.35,
+        "clean": false,
+        "note": "2nd gear re-tapped at 3.283"
+      },
+      {
+        "file": "analysis/reference/runs/body60/cheatC_3.txt",
+        "car": "Cheat Car C",
+        "et": 23.3333,
+        "clean": false,
+        "note": "1st gear at 0.267"
+      },
+      {
+        "file": "analysis/reference/runs/body60/cheatC_4.txt",
+        "car": "Cheat Car C",
+        "et": 23.3891,
+        "clean": false,
+        "note": "1st gear at 0.567"
+      },
+      {
+        "file": "analysis/reference/runs/body60/cheatD_1.txt",
+        "car": "Cheat Car D",
+        "et": 23.3333,
+        "clean": false,
+        "note": "1st gear at 0.267"
+      },
+      {
+        "file": "analysis/reference/runs/body60/cheatD_2.txt",
+        "car": "Cheat Car D",
+        "et": 23.2167,
+        "clean": true,
+        "dz_3s": 3.312,
+        "max_speed": 13.345
+      }
+    ]
   }
 }

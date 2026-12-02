@@ -22,10 +22,10 @@ $T/run.sh stop; $T/kwin.sh stop
 
 | script | purpose |
 |---|---|
-| `env.sh` | shared env: `WINEPREFIX=analysis/reference/wine`, `DISPLAY` of the private Xwayland, `HR_GAMEDIR`, DXVK path (`~/.config/heroic/tools/dxvk/$(cat latest_dxvk)` = dxvk-3.2), `winemenubuilder.exe=d` |
+| `env.sh` | shared env: `WINEPREFIX=analysis/reference/wine`, `DISPLAY` of the private Xwayland, `HR_GAMEDIR`, DXVK path (`~/.config/heroic/tools/dxvk/$(cat latest_dxvk)` = dxvk-3.2), `winemenubuilder.exe=d`; loads a PulseAudio null sink `hr_ref_null` (if missing) and exports `PULSE_SINK=hr_ref_null`, so game audio never reaches the user's speakers (record with `parec -d hr_ref_null.monitor`). PipeWire makes a newly loaded sink the default, so env.sh restores the exact `pactl get-default-sink` value read before loading. Unload when done: `pactl unload-module $(pactl list short modules \| awk '/sink_name=hr_ref_null/{print $1}')` |
 | `kwin.sh start\|stop` | `kwin_wayland --virtual --xwayland` 1280x1024, socket `hr-ref-private`, under `dbus-run-session` |
 | `setup-prefix.sh` | `wineboot`, runs `_orig/iso/Setup.exe` and clicks through it with `wkey btn`, copies DXVK x32 `d3d8.dll`/`d3d9.dll` to `syswow64`, sets `FULL_SCREEN 0`, `CONTROLLER 0`, WineBus off, `MouseSpeed 0` |
-| `run.sh [stop]` | starts the game inside a **Wine virtual desktop** `HotRodRef` (1024x768) with `taskset -c 0-3`. Env: `HR_D3D=dxvk\|wined3d`, `HR_APITRACE=<file.trace>`, `HR_RENDERDOC=<prefix>`, `DXVK_CONFIG` (e.g. `dxvk.maxFrameRate = 30`; DXVK 3.2 has no `DXVK_FRAME_RATE`), `DXVK_HUD` |
+| `run.sh [stop]` | starts the game inside a **Wine virtual desktop** `HotRodRef` (1024x768) with `taskset -c 0-3`. Env: `HR_D3D=dxvk\|wined3d`, `HR_APITRACE=<file.trace>`, `HR_RENDERDOC=<prefix>`, `DXVK_CONFIG` (e.g. `dxvk.maxFrameRate = 30`; DXVK 3.2 has no `DXVK_FRAME_RATE`), `DXVK_HUD`. `stop` = `wineserver -k` for this WINEPREFIX only (never pkill by name: other harness copies may run). Never run two drivers at once in one prefix: each restart kills the other's game |
 | `wkey.c` → `analysis/reference/bin/wkey.exe` (`build.sh`, i686-w64-mingw32) | input helper, see §4 |
 | `w.sh` | `wine wkey.exe …` |
 | `cap.sh <png> [title-regex]` | window screenshot via `ffmpeg -f x11grab -window_id` |
@@ -36,6 +36,9 @@ $T/run.sh stop; $T/kwin.sh stop
 | `rdc_trigger.py` | qrenderdoc `--python` script that triggers a capture in hooked Vulkan processes (§7) |
 | `d3d8_frame_summary.py` | per-draw D3D8 state table from `apitrace dump` output (§7.2) |
 | `memlog.c` → `analysis/reference/bin/memlog.exe`, `memlog_csv.py` | live vehicle field log via ReadProcessMemory + CSV/summary (§6.4) |
+| `timedrun.sh <fps> <row\|quick> <dir> <runs> <shifts\|tach:x> [brake <ms>]` | low-lag timed Test Track / Quick Race runs with `wkey timed` (§6.5) |
+| `airun.sh <fps> <saves> <row> "<pin>" <racer x\|template> <out> <shifts>` | street race vs one racer from a restored profile snapshot (§6.6) |
+| `wkey peek <hex> [f\|d\|i]`, `poke <hex> <u32>`, `racerslots` | read / write a HotRod.exe global, racers-screen slot dump (§6.6; every poke is documented) |
 
 ## 2. Real install layout and registry (from running the original Setup.exe)
 
@@ -280,18 +283,43 @@ same ET within ~0.1 s; [INFERENCE] the 30-vs-60 spread in §6.3 came from the pi
 falls between rows at 60 fps and kept the last-loaded STOCKE selected (garage screenshots show CAR5). Use row 4 (y 314).
 
 ### 6.6 AI opponent at 60 fps (`airun.sh`)
-`airun.sh <fps> <save-dir> <row> "<pin x y>" <racer x> <out-prefix> <shifts>` restores a profile snapshot
-(`analysis/reference/saves/s03_before_ai60` = STOCKE before these races), starts the game, goes Garage → RACE!! →
-location pin → racer → Race! → Last Minute Race! and runs `wkey timed`, which also logs the AI car
-(`race+0x318`: z and jeep speed, columns after `ai`) and prints `oppET` (0x4a07cc). A part blow-up of the player car
-(random, race.md §11) ends the race with both DNF, so attempts are repeated from the same snapshot.
-Country Road, week 1 day 1, player stock CAR5 (ET 23.33 in these races, gear 4 retried once):
+`airun.sh <fps> <save-dir> <row> "<pin x y>" <racer x|templates/racer_<Name>.png> <out-prefix> <shifts>` restores a
+profile snapshot (`analysis/reference/saves/s03_before_ai60` = STOCKE before these races), starts the game, goes
+Garage → RACE!! → location pin → racer → Race! → Last Minute Race! and runs `wkey timed`, which also logs the AI car
+(`race+0x318`, after `ai`: z, speed jeep+0x4c, gear +0x14c, cap +0x180, tach +0x2e0, body core speed[3]) and prints
+`oppET` (0x4a07cc). The street roster is re-rolled on every visit to the racers screen (also after restoring the
+same saves), so racers are matched by a name template (exit 2 = not on the street this visit). `wkey racerslots`
+prints the racers screen's track `+0x396`, slot values `+0x398[6]` (racer id = slot + track·10) and selected slot
+`+0x384`; display x positions 105/227/331/453/575/698 map to array slots 2/5/0/4/1/3. A part blow-up of the player car
+(random, race.md §11) ends the race with both DNF, so street attempts are repeated from the same snapshot.
 
-| racer (rumoured) | AI ET at 60 fps | AI first motion | AI max speed (t) |
-|---|---|---|---|
-| Speedy (21.60) | 22.8833 (`speedy1`) | 1.20 s | 13.10 (18.0 s) |
+Fast opponents: profile **MOISDNE** (cheat: $200000, respect 80, "Cheat Car A…" cars, all 180 hp stock). Only
+Country Road and Drag Strip are unlocked until `respectMilestone` (file 0x150, memory profile+0x158) rises, so the
+save was edited to 4 (`saves/s04_moisdne_tier4`, a fixture, not a played career). Drag strip: Calendar → REGISTER
+(Auto Shopper Upcoming Events: brackets 20-22 / 15-20 / 12-15 / sub-12 with fee; checkbox + REGISTER! + YES) →
+SKIP → YES → Dragstrip 0x0e (`screens/dragstrip.png`). The stage-3 run needed **one memory write** (`wkey poke`):
+curStage 0x4a080c = 3 and stageWon[0] 0x4a0814 = 1 on the dragstrip screen before Race!, since no 180 hp car
+qualifies sub-12; the bracket target table (11.0/9.8/9.0) was not touched.
 
-(uncapped cr01 earlier: Speedy 23.55.) The AI's ET equals its z crossing start + 157.48.
+| opponent (TIME in Racer##.ini / target) | location | AI ET at 60 fps | AI first motion | AI max speed (t) | file (`runs/ai60/`) |
+|---|---|---|---|---|---|
+| Speedy, Racer02 (21.6) | Country Road | 22.8833 ×2 | 1.20 s | 13.10 (18.0 s) | speedy1, speedy_opp1 |
+| H.P., Racer06 (19.6) | Country Road | 19.7167 | 0.33 s | 14.65 (15.4 s) | hp1 |
+| Rocco, Racer49 (8.9) | Lakefront | 8.7333 | 0.30 s | 31.05 | fast_rocco1 |
+| King, Racer50 (8.8) | Lakefront | 8.8667 | 0.30 s | 31.13 | fast_king1 |
+| drag sub-12 qualifying (11.0) | Drag strip | 11.15 (z crossing; type 6 writes no oppET) | 0.35 s | 27.66 | fast_drag_q11 |
+| drag sub-12 stage 3 (9.0, poked stage) | Drag strip | 8.70 (z crossing 8.7167) | 0.30 s | 31.02 | fast_drag_s3_90 |
+
+(uncapped cr01 earlier: Speedy 23.55.) The AI's ET equals its z crossing start + 157.48 (to one frame). The racers
+screen shows TIME as "rumored time" (Speedy 21.60, King 8.80); `Racers.ini` holds different values (Speedy 20.9)
+that this screen does not show.
+
+### 6.7 Body test (`runs/body60/`)
+MOISDNE cheat cars C and D (both 180 hp, traction Poor), Test Track, 60 fps, shifts at 3.0/8.6/13.1/18.6 s. Clean
+runs (no re-tapped gear): Cheat Car C 23.30 (dz 3 s 3.304, max 13.411), Cheat Car D 23.2167 (3.312, 13.345);
+stock CAR5 (Car01) 23.30 ×5. Runs whose 1st-gear tap was lost (gear 0 at 0.27–0.57 s) launch late and are listed
+in `reference_runs.json` `body_runs` with `clean: false`. Bodies differ by ≤ ~0.1 s, the size of one re-tap/frame
+jitter; no body/mass effect visible. Which `cfg/cars/*.ini` each cheat letter uses is UNKNOWN.
 
 ## 7. Render-state ground truth
 

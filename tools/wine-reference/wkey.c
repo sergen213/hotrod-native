@@ -305,6 +305,35 @@ static int run(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(cmd, "timed") && argc > 2) return timedRace(argc, argv);
+    if (!strcmp(cmd, "racerslots")) { /* street racers screen (vtable 0x479e84): u16 slot values +0x398[6], track +0x396;
+                                          racer id = slot + track*10 (racers.md). Prints "track s0..s5 sel <+0x384>" */
+        HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32 e = {sizeof e}; DWORD pid = 0;
+        for (BOOL ok = Process32First(s, &e); ok; ok = Process32Next(s, &e)) if (!_stricmp(e.szExeFile, "HotRod.exe")) pid = e.th32ProcessID;
+        CloseHandle(s);
+        if (!pid || !(g_proc = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, pid))) return 1;
+        static DWORD buf[1 << 14]; MEMORY_BASIC_INFORMATION mi;
+        for (DWORD a = 0x10000; a < 0x7fff0000 && VirtualQueryEx(g_proc, (void *)a, &mi, sizeof mi); a = (DWORD)mi.BaseAddress + mi.RegionSize) {
+            if (mi.State != MEM_COMMIT || !(mi.Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE)) || (mi.Protect & PAGE_GUARD)) continue;
+            for (DWORD q = (DWORD)mi.BaseAddress; q < (DWORD)mi.BaseAddress + mi.RegionSize; q += sizeof buf) {
+                SIZE_T n = 0, len = (DWORD)mi.BaseAddress + mi.RegionSize - q; if (len > sizeof buf) len = sizeof buf;
+                if (!ReadProcessMemory(g_proc, (void *)q, buf, len, &n)) continue;
+                for (SIZE_T i = 0; i < n / 4; i++) if (buf[i] == 0x479e84) {
+                    DWORD o = q + i * 4; WORD v[7] = {0}; ReadProcessMemory(g_proc, (void *)(o + 0x396), v, 14, 0);
+                    DWORD sel = 0; ReadProcessMemory(g_proc, (void *)(o + 0x384), &sel, 4, 0);
+                    printf("%u %u %u %u %u %u %u sel %ld\n", v[0], v[1], v[2], v[3], v[4], v[5], v[6], (long)sel);
+                }
+            }
+        }
+        return 0;
+    }
+    if (!strcmp(cmd, "poke") && argc > 3) { /* poke <hexaddr> <u32>: WRITE a HotRod.exe global (state setup only; document every use) */
+        HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32 e = {sizeof e}; DWORD pid = 0;
+        for (BOOL ok = Process32First(s, &e); ok; ok = Process32Next(s, &e)) if (!_stricmp(e.szExeFile, "HotRod.exe")) pid = e.th32ProcessID;
+        CloseHandle(s);
+        HANDLE h = pid ? OpenProcess(PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, pid) : 0;
+        DWORD v = strtoul(argv[3], 0, 0);
+        return h && WriteProcessMemory(h, (void *)strtoul(argv[2], 0, 16), &v, 4, 0) ? 0 : 1;
+    }
     if (!strcmp(cmd, "peek") && argc > 2) { /* peek <hexaddr> [f|d|i]: read a HotRod.exe global */
         HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32 e = {sizeof e}; DWORD pid = 0;
         for (BOOL ok = Process32First(s, &e); ok; ok = Process32Next(s, &e)) if (!_stricmp(e.szExeFile, "HotRod.exe")) pid = e.th32ProcessID;

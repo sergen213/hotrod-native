@@ -3,7 +3,7 @@
 # (HotRodRef, 1024x768 = the game window size) so X focus changes never deactivate it (it freezes when inactive). Log: $HR_REF/logs/game.log
 #   run.sh [stop]     env: HR_D3D=dxvk|wined3d, HR_APITRACE=<file>, HR_CPUS (taskset list, default 0-3), HR_WINEDEBUG, HR_RENDERDOC=<out prefix> to capture with renderdoccmd
 H=$(dirname "$0"); . "$H/env.sh"
-if [ "${1:-}" = stop ]; then pkill -f 'HotRod.exe'; wineserver -k; exit 0; fi
+if [ "${1:-}" = stop ]; then wineserver -k; exit 0; fi  # only this WINEPREFIX (other harness copies may run)
 [ -n "$DISPLAY" ] || { echo "run kwin.sh start first"; exit 1; }
 cd "$HR_GAMEDIR"
 # HR_D3D=dxvk (default: d3d8->d3d9->Vulkan) or wined3d (Wine builtin d3d8 -> OpenGL)
