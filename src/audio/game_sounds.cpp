@@ -68,15 +68,19 @@ void GameSounds::play(GameSound id)
 {
     if (!voiceTips_ && isVoiceTip(id)) return;
     sys_.play(handle(id)); // stop + start == restart
+    log('P', static_cast<int>(id));
 }
 
 void GameSounds::playIfIdle(GameSound id)
 {
-    if (!isPlaying(id)) sys_.play(handle(id));
+    log('I', static_cast<int>(id)); // the request: whether it starts depends on real audio time
+    if (isPlaying(id)) return;
+    sys_.play(handle(id));
 }
 
 void GameSounds::stop(GameSound id)
 {
+    if (isPlaying(id)) log('S', static_cast<int>(id));
     sys_.stop(handle(id));
 }
 
@@ -87,12 +91,21 @@ bool GameSounds::isPlaying(GameSound id) const
 
 void GameSounds::startMenuAmbience()
 {
-    if (!sys_.isPlaying(ambience_)) sys_.play(ambience_);
+    if (sys_.isPlaying(ambience_)) return;
+    sys_.play(ambience_);
+    log('P', kAmbienceEvent);
 }
 
 void GameSounds::stopMenuAmbience()
 {
+    if (sys_.isPlaying(ambience_)) log('S', kAmbienceEvent);
     sys_.stop(ambience_);
+}
+
+void GameSounds::log(char op, int id)
+{
+    if (events_.size() >= 4096) events_.erase(events_.begin(), events_.begin() + 2048);
+    events_.push_back({op, id});
 }
 
 void GameSounds::setMenuAmbienceReduced(bool reduced)

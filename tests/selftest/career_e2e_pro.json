@@ -3101,8 +3101,15 @@
    "op": "career_ui_race_running"
   },
   {
+   "op": "render_frames",
+   "count": 1,
+   "note": "a fully built car with an expert driver (shift at 75 % tach, nitro at ET 1.5 s): ~7.93 s vs King ~8.03 s"
+  },
+  {
    "op": "race_drive",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
@@ -3113,22 +3120,39 @@
    "screen": "stats"
   },
   {
-   "op": "render_frames",
-   "count": 1,
-   "note": "King outcome depends on the AI pace (see report); only the stake bookkeeping is asserted"
+   "op": "ui_text_contains",
+   "text": "$500 (Cur: $167825)"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "+2 (Cur: 127)"
   },
   {
    "op": "career_ui_expect",
    "path": "money",
    "delta_from": "king",
-   "min": -500,
-   "max": 500
+   "value": 500
   },
   {
    "op": "career_ui_expect",
    "path": "hours",
    "delta_from": "king",
    "value": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "racer_wins.49",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 86
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "best_et",
+   "max": 8.0
   },
   {
    "op": "ui_key",
@@ -3248,7 +3272,7 @@
   {
    "op": "render_frames",
    "count": 1,
-   "note": "qualify (< 12 s) and stage 1 (target 11.0) legal; stages 2/3 jump-started so the place is fixed: s1 only -> 4th"
+   "note": "qualify (< 12 s) and win stages 1-3 (targets 11.0 / 9.8 / 9.0) -> 1st, prize table(3,1) = $2550, +8 h"
   },
   {
    "op": "ui_click",
@@ -3259,16 +3283,13 @@
   },
   {
    "op": "race_drive",
-   "policy": "legal",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_click",
@@ -3279,16 +3300,13 @@
   },
   {
    "op": "race_drive",
-   "policy": "legal",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_click",
@@ -3299,16 +3317,13 @@
   },
   {
    "op": "race_drive",
-   "policy": "jump",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_click",
@@ -3319,20 +3334,21 @@
   },
   {
    "op": "race_drive",
-   "policy": "jump",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_text_contains",
    "text": "Done"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$2550"
   },
   {
    "op": "career_ui_snapshot",
@@ -3353,13 +3369,13 @@
   {
    "op": "career_ui_expect",
    "path": "events.4.place",
-   "value": 4
+   "value": 1
   },
   {
    "op": "career_ui_expect",
    "path": "place_counts",
    "value": [
-    0,
+    1,
     0,
     0
    ]
@@ -3368,7 +3384,13 @@
    "op": "career_ui_expect",
    "path": "money",
    "delta_from": "ev8done",
-   "value": 0
+   "value": 2550
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lifetime_earnings",
+   "delta_from": "ev8done",
+   "value": 2550
   },
   {
    "op": "career_ui_expect",
@@ -3527,6 +3549,10 @@
    "text": "$5000"
   },
   {
+   "op": "ui_text_contains",
+   "text": "$1000"
+  },
+  {
    "op": "ui_click",
    "button": 11
   },
@@ -3555,6 +3581,11 @@
    "value": -500
   },
   {
+   "op": "render_frames",
+   "count": 1,
+   "note": "Back on race day with the tour registered goes straight to the dragstrip (FUN_00451660 with 0x15 own +0x388)"
+  },
+  {
    "op": "ui_click",
    "button": 10
   },
@@ -3567,24 +3598,9 @@
    "count": 2
   },
   {
-   "op": "ui_click",
-   "button": 14
-  },
-  {
-   "op": "career_ui_race_running"
-  },
-  {
-   "op": "race_drive",
-   "policy": "legal",
-   "max_seconds": 120
-  },
-  {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 1,
+   "note": "qualify (< 10 s), win stages 1-3 (9.1 / 8.8 / 8.5) in the tour week -> HUD hidden, cover shot, Magazine 0x1e"
   },
   {
    "op": "ui_click",
@@ -3595,16 +3611,13 @@
   },
   {
    "op": "race_drive",
-   "policy": "jump",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_click",
@@ -3615,16 +3628,13 @@
   },
   {
    "op": "race_drive",
-   "policy": "jump",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "render_frames",
-   "count": 1
+   "count": 3
   },
   {
    "op": "ui_click",
@@ -3635,79 +3645,81 @@
   },
   {
    "op": "race_drive",
-   "policy": "jump",
-   "max_seconds": 120
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 2
+   "count": 3
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120,
+   "shift_at": 75,
+   "nitro_at": 1.5
   },
   {
    "op": "render_frames",
-   "count": 1
+   "count": 3
+  },
+  {
+   "op": "render_frames",
+   "count": 5
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "magazine"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_pro_cover_{backend}.png"
   },
   {
    "op": "render_frames",
    "count": 1,
-   "note": "tour qualified (< 10 s), stages jump-started: 6th, no prize, no cover"
-  },
-  {
-   "op": "ui_text_contains",
-   "text": "Done"
-  },
-  {
-   "op": "career_ui_snapshot",
-   "name": "tourdone"
-  },
-  {
-   "op": "ui_click",
-   "button": 16
-  },
-  {
-   "op": "ui_expect_screen",
-   "screen": "garage"
-  },
-  {
-   "op": "render_frames",
-   "count": 2
-  },
-  {
-   "op": "career_ui_expect",
-   "path": "events.7.place",
-   "value": 6
+   "note": "original quirk: the tour winner skips the dragstrip payout: no prize, no place, no +8 h; the profile is saved"
   },
   {
    "op": "career_ui_expect",
    "path": "covers",
-   "value": 0
+   "value": 1
   },
   {
    "op": "career_ui_expect",
    "path": "money",
-   "delta_from": "tourdone",
+   "delta_from": "tour",
+   "value": -500
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.7.place",
    "value": 0
   },
   {
    "op": "career_ui_expect",
+   "path": "place_counts",
+   "value": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "career_ui_expect",
    "path": "hours",
-   "value": 756
-  },
-  {
-   "op": "render_frames",
-   "count": 1,
-   "note": "career / awards screen (calendar AWARDS): raced events with class, place and winnings"
+   "value": 748
   },
   {
    "op": "ui_click",
-   "button": 46
-  },
-  {
-   "op": "ui_expect_screen",
-   "screen": "calendar"
-  },
-  {
-   "op": "ui_click",
-   "button": 51
+   "button": 2
   },
   {
    "op": "ui_expect_screen",
@@ -3716,6 +3728,11 @@
   {
    "op": "render_frames",
    "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "career / awards screen: the sub-12 win and the covers thumbnail"
   },
   {
    "op": "ui_text_contains",
@@ -3727,11 +3744,11 @@
   },
   {
    "op": "ui_text_contains",
-   "text": "4th"
+   "text": "1st"
   },
   {
    "op": "ui_text_contains",
-   "text": "6th"
+   "text": "$2550"
   },
   {
    "op": "screenshot",
@@ -3739,12 +3756,19 @@
   },
   {
    "op": "ui_click",
-   "x": 683,
-   "y": 368
+   "button": 20
   },
   {
    "op": "render_frames",
-   "count": 1
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "magazine"
+  },
+  {
+   "op": "ui_click",
+   "button": 2
   },
   {
    "op": "ui_expect_screen",
@@ -3827,6 +3851,11 @@
    "op": "career_ui_expect",
    "path": "",
    "snapshot": "final"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "covers",
+   "value": 1
   }
  ]
 }

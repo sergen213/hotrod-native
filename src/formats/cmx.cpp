@@ -539,9 +539,14 @@ std::optional<Scene> buildScene(const File& file, std::string& error)
             m.animLength = c.animLength;
             MaterialKey prev{0, m.diffuse, m.opacity};
             for (const auto& k : c.keys) {
+                // A key without Diffuse/Opacity (HUD_BlackFade_01 t=30) is not a sample of those channels: the
+                // original interpolates 20 -> 40 straight through it (race start video, docs/FIDELITY.md).
+                const auto* d = k.params.find("Diffuse");
+                const auto* o = k.params.find("Opacity");
+                if (!d && !o) continue;
                 prev.time = k.time;
-                if (auto* f = k.params.find("Diffuse")) prev.diffuse = f->asVec4();
-                if (auto* f = k.params.find("Opacity")) prev.opacity = f->asDouble();
+                if (d) prev.diffuse = d->asVec4();
+                if (o) prev.opacity = o->asDouble();
                 m.keys.push_back(prev);
             }
         } else if (int xi = lookup(meshIdx, c.id); xi >= 0) {

@@ -2,7 +2,7 @@
 //   race_start {seed, type:"quick"|"showroom"|"testtrack", current_car} seeds the career rng, prepares the race,
 //                                             starts it via the menus
 //   race_drive {policy, shot/shots:[{et|frame|over_frames|replay_frames, path}], expect_state, expect_et, golden,
-//               tolerance, max_seconds, expect_screen}
+//               tolerance, max_seconds, expect_screen, watch_flyover, showroom_action ("SteerLeft"; showroom stick)}
 //       drives the live race (injected actions, one sim step per frame) to the menus again, optionally saving a
 //       mid-race screenshot (kept as the run's final frame for compare_backends), then checks the result against a
 //       headless RaceSession run of the same setup and policy (the physics golden).
@@ -34,8 +34,13 @@ struct Drive {
 };
 
 // A competent driver: hold Brake, shift into first, launch at green, upshift at 85 % tach in every gear, nitro at
-// ET 5 s. (physics_test_util.h scriptKeys shifts 3rd->4th at 45 % on purpose to provoke a bog.)
-Drive policyKeys(const RaceSession& s, Policy p, bool skipEdge)
+// ET 5 s (race_drive "shift_at" / "nitro_at" override both). (physics_test_util.h scriptKeys shifts 3rd->4th at 45 %
+// on purpose to provoke a bog.)
+struct DriverTune {
+    double shiftAt = 85.0, nitroAt = 5.0;
+};
+
+Drive policyKeys(const RaceSession& s, Policy p, bool skipEdge, const DriverTune& tune = {})
 {
     Drive d;
     auto& k = d.keys;
@@ -54,8 +59,8 @@ Drive policyKeys(const RaceSession& s, Policy p, bool skipEdge)
     }
     const double et = clock.et();
     if (car.gear() >= 0 && car.shiftTimer() <= 0.0)
-        k.shiftUp = car.tachFraction() * 100.0 > 85.0; // a good shift (> 74 %) in every gear
-    k.nitro = s.setup().player.nitroLevel > 0 && 5.0 <= et && et < 5.1;
+        k.shiftUp = car.tachFraction() * 100.0 > tune.shiftAt; // a good shift (> 74 %) in every gear
+    k.nitro = s.setup().player.nitroLevel > 0 && tune.nitroAt <= et && et < tune.nitroAt + 0.1;
     k.right = p == Policy::Lane && 1.0 <= et && et < 4.0;
     return d;
 }
@@ -124,9 +129,12 @@ void registerSelfTestOps()
         auto setupPtr = std::static_pointer_cast<RaceSetup>(c.scratch["race_setup"]);
         if (!in || !m || !setupPtr || !activeRace()) return StepResult::fail("no running race (race_start first)");
         const Policy policy = policyOf(a);
+        const DriverTune tune{a.value("shift_at", 85.0), a.value("nitro_at", 5.0)};
         const TrackFacts track = activeRace()->session().track();
         const int maxFrames = static_cast<int>(a.value("max_seconds", 90.0) * 60.0);
         const bool watchFlyover = a.value("watch_flyover", false);
+        const auto showroomAction = input::actionFromName(a.value("showroom_action", std::string("SteerLeft")));
+        if (!showroomAction) return StepResult::fail("unknown showroom_action");
         // shots: [{et | frame | over_frames, path}] (or one "shot"); the last one taken stays the run's final frame.
         json shots = a.value("shots", json::array());
         if (a.contains("shot")) shots.push_back(a["shot"]);
@@ -174,13 +182,13 @@ void registerSelfTestOps()
                 taken[static_cast<std::size_t>(due)] = true;
                 return StepResult::pass();
             };
-            if (s.setup().type == RaceType::Showroom) { // orbit, then Esc
-                in->inject(frames >= a.value("leave_frames", 120) ? Action::Escape : Action::SteerLeft, 1.0f, 1);
+            if (s.setup().type == RaceType::Showroom) { // orbit (stick action "showroom_action"), then Esc
+                in->inject(frames >= a.value("leave_frames", 120) ? Action::Escape : *showroomAction, 1.0f, 1);
                 if (auto r = draw(due >= 0); !r.ok) return r;
                 if (auto r = shoot(); !r.ok) return r;
                 continue;
             }
-            const Drive d = policyKeys(s, policy, edge);
+            const Drive d = policyKeys(s, policy, edge, tune);
             auto put = [&](Action act, bool on) {
                 if (on) in->inject(act, 1.0f, 1);
             };

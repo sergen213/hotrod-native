@@ -4,6 +4,7 @@
 
 #include <array>
 #include <string>
+#include <vector>
 
 #include "audio/sound_system.h"
 
@@ -45,11 +46,24 @@ public:
 
     SoundSystem::Handle handle(GameSound id) const { return handles_[static_cast<int>(id)]; }
 
+    // Audible-event log for self-tests: 'P' play/restart, 'I' play-if-idle request, 'S' stop of a playing
+    // sound. id = GameSound value, or kAmbienceEvent for the menu ambience loop. Bounded (oldest dropped).
+    static constexpr int kAmbienceEvent = -1;
+    struct Event {
+        char op;
+        int id;
+    };
+    const std::vector<Event>& events() const { return events_; }
+    void clearEvents() { events_.clear(); }
+
 private:
+    void log(char op, int id);
+
     SoundSystem& sys_;
     std::array<SoundSystem::Handle, 31> handles_{};
     SoundSystem::Handle ambience_ = 0;
     bool voiceTips_ = true;
+    std::vector<Event> events_;
 };
 
 } // namespace hr::audio

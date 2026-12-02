@@ -1,0 +1,144 @@
+{
+  "name": "audio_triggers",
+  "renderer": "opengl",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": []
+    },
+    {
+      "op": "ui_title",
+      "frames": 30
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "I15"
+      ],
+      "note": "Title.ogg with the video (FUN_00456e40)"
+    },
+    {
+      "op": "ui_key",
+      "key": "Escape",
+      "frames": 10
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "S15",
+        "PA",
+        "P19"
+      ],
+      "note": "video skipped: Title.ogg stopped, ambience, welcome tip once titleCounter > 3 (FUN_00440560)"
+    },
+    {
+      "op": "ui_click",
+      "x": 200,
+      "y": 250,
+      "frames": 10
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "P3",
+        "I1",
+        "S19",
+        "P26"
+      ],
+      "note": "Play Game: hover, click, welcome tip stopped (00440910), profile tip on first entry (0044d090, once DAT_004a0db4)"
+    },
+    {
+      "op": "ui_key",
+      "key": "Escape",
+      "frames": 10
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "S26",
+        "P3"
+      ],
+      "note": "Esc: profile tip stopped (0044c2b0), hover on main"
+    },
+    {
+      "op": "ui_click",
+      "x": 200,
+      "y": 250,
+      "frames": 10
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "I1"
+      ],
+      "note": "second visits: no tips (once per session)"
+    },
+    {
+      "op": "race_start",
+      "type": "quick",
+      "seed": 7
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "SA"
+      ],
+      "note": "race start stops the menu ambience"
+    },
+    {
+      "op": "race_drive",
+      "policy": "legal",
+      "max_seconds": 120
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "I5",
+        "I10",
+        "I9",
+        "I8",
+        "I11",
+        "I7"
+      ],
+      "note": "quick race won: Revs (type != 1), tree Start_3/2/1/GO (00427820), Win_Race when the AI finishes second (ev 2)"
+    },
+    {
+      "op": "race_start",
+      "type": "quick",
+      "seed": 3
+    },
+    {
+      "op": "race_drive",
+      "policy": "jump",
+      "max_seconds": 120
+    },
+    {
+      "op": "audio_events",
+      "exact": true,
+      "expect": [
+        "PA",
+        "SA",
+        "I5",
+        "I10",
+        "I9",
+        "I6",
+        "I8",
+        "I11"
+      ],
+      "note": "race leave restarts ambience; jump start: Lose_Race at the DQ (ev 4), tree keeps counting"
+    }
+  ]
+}

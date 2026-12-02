@@ -113,7 +113,7 @@ private:
     game::RaceResult result_;
     bool applied_ = false, done_ = false, paused_ = false, quit_ = false, coverChecked_ = false;
     int cover_ = 0; // race scene +0x0c: 10 when the Hot Rod Tour final is won, counts down per frame, shot at 1
-    double acc_ = 0, bullet_ = 0, orbit_ = 0, spin_ = 1.0; // showroom azimuth (deg) and spin (FUN_0041dce0)
+    double acc_ = 0, bullet_ = 0, orbit_ = 0, spin_ = 1.0, polar_ = 60.0; // showroom azimuth, spin, polar (FUN_0041dce0)
 };
 
 // Registers QuickStats (0x06) and Dragstrip (0x0e) with ui::registerScreen.

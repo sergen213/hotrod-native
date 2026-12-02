@@ -146,7 +146,11 @@ void RaceMode::simTick()
         orbit_ += spin_ * dt * 5.5;
         if (orbit_ >= 360.0) orbit_ -= 360.0;
         else if (orbit_ < 0) orbit_ += 360.0;
-        view_->setOrbit(orbit_);
+        // Stick Y tilts the camera: polar _DAT_004896d8 += 2 * lY * dt, clamped to [40, 80] deg (0x478818, 0x4796e8).
+        // The port's stick Y is the analog MenuDown - MenuUp pair (lY positive = down), scaled to the lY range.
+        polar_ += 2.0 * (st.value(Action::MenuDown) - st.value(Action::MenuUp)) * 1000.0 * dt;
+        polar_ = std::clamp(polar_, 40.0, 80.0);
+        view_->setOrbit(orbit_, polar_);
         view_->tick(*session_, dt);
         return;
     }
@@ -257,7 +261,7 @@ void RaceMode::render(int w, int h, double alpha)
     }
     if (!r.beginFrame(view_->clearColor())) return;
     view_->draw(r, {0, 0, w, h}, *session_, alpha);
-    if (session_->setup().type != RaceType::Showroom && cover_ <= 1) hud_->draw(r, fit4x3(w, h), *session_);
+    if (session_->setup().type != RaceType::Showroom && cover_ == 0) hud_->draw(r, fit4x3(w, h), *session_);
     r.endFrame();
     if (cover_ > 1) {
         --cover_;

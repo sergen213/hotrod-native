@@ -1,5 +1,6 @@
 #include "ui/selftest_ops.h"
 
+#include <algorithm>
 #include <cctype>
 #include <format>
 
@@ -14,6 +15,7 @@
 #include "save/settings_cfg.h"
 #include "ui/loading.h"
 #include "ui/menu.h"
+#include "audio/game_sounds.h"
 
 namespace hr::ui {
 
@@ -197,6 +199,35 @@ void registerSelfTestOps()
         LoadingScreen(m->painter()).draw(a.value("percent", 10), c.lastWidth, c.lastHeight);
         if (!c.renderer->readback(c.lastFrame, c.lastWidth, c.lastHeight)) return StepResult::fail("readback failed");
         return StepResult::pass();
+    });
+    // {"op":"audio_events", "expect":["P19","I1"], "forbid":["P3"], "exact":false, "clear":true}
+    // Checks the cpGameSounds audible-event log since the last clear: op letter P (play/restart), I (play-if-idle
+    // request), S (stop of a playing sound) + GameSound id in decimal ("A" = menu ambience). `expect` must
+    // appear in order (as a subsequence, or the whole log with exact); `forbid` must not appear at all.
+    devtools::registerOp("audio_events", [](devtools::Context& c, const json& a) {
+        NEED_MENU;
+        auto* gs = m->services().sounds;
+        if (!gs) return StepResult::fail("no game sounds in this run");
+        std::vector<std::string> log;
+        for (const auto& e : gs->events())
+            log.push_back(e.id == audio::GameSounds::kAmbienceEvent ? std::format("{}A", e.op)
+                                                                     : std::format("{}{}", e.op, e.id));
+        std::string all;
+        for (const auto& s : log) all += (all.empty() ? "" : " ") + s;
+        if (a.value("clear", true)) gs->clearEvents();
+        const auto expect = a.value("expect", std::vector<std::string>{});
+        if (a.value("exact", false)) {
+            if (log != expect) return StepResult::fail(std::format("sound events [{}] != expected", all));
+        } else {
+            std::size_t i = 0;
+            for (const auto& s : log)
+                if (i < expect.size() && s == expect[i]) ++i;
+            if (i < expect.size()) return StepResult::fail(std::format("missing {} in sound events [{}]", expect[i], all));
+        }
+        for (const auto& f : a.value("forbid", std::vector<std::string>{}))
+            if (std::ranges::find(log, f) != log.end())
+                return StepResult::fail(std::format("forbidden {} in sound events [{}]", f, all));
+        return StepResult::pass(std::format("sounds [{}]", all));
     });
     devtools::registerOp("ui_compare_reference", [](devtools::Context& c, const json& a) {
         if (!c.renderer) return StepResult::fail("needs a renderer");

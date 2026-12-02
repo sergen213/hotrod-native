@@ -121,8 +121,35 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 - Best times: finished non-quick races were never inserted into the high-score table (reference shows both test
   track runs). `src/race/race_mode.{h,cpp}` (`RaceServices::recordHiScore`), `src/app/game_app.cpp`.
 - Reference `race_loading.png` was a frame of the previous stats screen; replaced with the loading screen frame.
-- Self-test ops for the audit: `ui_title`, `ui_loading` (`src/ui/selftest_ops.cpp`), `race_drive.watch_flyover`
+- Showroom camera tilt: stick Y (port: analog MenuDown − MenuUp, ×1000 = DirectInput lY range) moves the polar
+  angle by 2·lY·dt, clamped 40..80° (`FUN_0041dce0`). `src/race/race_mode.{h,cpp}`.
+- Race-start loading fade timing (see Sounds and transitions). `src/formats/cmx.cpp`.
+- Self-test ops for the audit: `audio_events` (`src/ui/selftest_ops.cpp`, event log in `src/audio/game_sounds.{h,cpp}`),
+  `race_drive.showroom_action`, `ui_title`, `ui_loading` (`src/ui/selftest_ops.cpp`), `race_drive.watch_flyover`
   (`src/race/selftest_ops.cpp`).
+
+## Sounds and transitions
+
+Every `cpGameSounds` call site in HotRod.exe (103 `call` sites of play 0x416820 / play-if-idle 0x4167b0 /
+stop 0x416900 / ambience 0x457da0 / 0x457430, found by disassembly because several functions are missing from the
+Ghidra dump) was matched to its port counterpart:
+
+| Trigger (original) | Port | Status |
+|---|---|---|
+| ButtonClick (1) on a registered click, MouseOver (3) on hover change, KeyHit (2) typing (garage name, MP chat) | ui/menu.cpp, career_ui/garage.cpp, net_ui | match |
+| Title.ogg (0x0f) with the title video, stopped on skip/end; ambience not started during the video | ui/menu.cpp | match |
+| Voice tips auto-played once per session on first entry (flag + not during menu init): main 0x13 (titleCounter > 3), profile 0x1a, garage 0x14, parts 0x19, paint 0x18, shopper *parts* page 0x1c, calendar 0x1b, racers 0x17, map 0x1e, last minute 0x16 | per-screen code | match (flow log) |
+| Voice-tip buttons replay their tip; navigation buttons stop it (calendar also stops 0x1d/0x1b, racers too) | per-screen code | match |
+| RubberStamp 0x0c (events + Hot Rod shopper), Work_On_It 0x0d (garage), Start_1 beep 8 (MP setup) | career_ui, net_ui | match |
+| Race: Revs 5 at start unless test track, tree Start_3/2/1/GO (10/9/8/11), Win 7 / Lose 6 per result event, Engine_Damage 0x0e on breakdown, bullet time 0x10–0x12; menu ambience stopped at race start, restarted on leave | race/session.cpp, race_mode.cpp | match |
+
+Regression test: `tests/selftest/audio_triggers.json` (op `audio_events` reads the new `GameSounds` event log:
+title, skip, welcome tip, profile tip once per session, stops, race start/finish, jump-start DQ).
+
+Transitions: menu screen changes are instantaneous in the original (ui.md) and the port. The race-start loading
+fade (HUD_BlackFade_01) was wrong: the port held the picture opaque until t 30 because a key without material
+fields was treated as a sample; the original interpolates 20 → 40 through it (race start video
+`runs/qr01/run.mkv`, slow-then-fast fade). Fixed in `src/formats/cmx.cpp`.
 
 ## Remaining known differences
 
@@ -130,6 +157,7 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 |---|---|---|
 | Profile → Save Profile | port shows "PROFILE SAVED." until dismissed; original shows nothing 2 s after the click | RE of `FUN_00431190` shows the popup; why it is gone in the capture is unexplained (popup may be dismissed by the same click). Needs a timed Wine capture. |
 | Garage RACE!! with a blown part | port shows "Hey! Your car is up on blocks!"; reference only flashes the red X | same OK-popup pattern as above; RE (garage.md) says the popup is raised. |
+| Both OK popups above | — | Both are kind-0 popups closed by FUN_00431190 on any pending DIK (keyboard poll 0x46d8c2 sets "pending" on a key-down edge, clears it on release) or the menu left-click edge (+0x50, cleared every frame by FUN_00456720). No reference capture shows any kind-0 popup, while Yes/No popups do appear; static RE gives no reason for an immediate close, so a harness input artefact is suspected. Port keeps the RE behaviour until the timed Wine captures (requested from WineRef) decide. |
 | Race ETs | port ≈ 24 s on the test track for every stock car, original 28–30 s | physics tuning (physics owner). |
 | Race flyover / tree phase | camera position at the same wall-clock time differs by ~0.5–1 s | reference times are measured from a video, HUD-appear detection lag. |
 | Multiplayer Next | port hosts the lobby; Wine returns to the main menu | DirectPlay unavailable under Wine. |
