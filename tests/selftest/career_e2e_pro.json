@@ -3103,7 +3103,7 @@
   {
    "op": "render_frames",
    "count": 1,
-   "note": "a fully built car with an expert driver (shift at 75 % tach, nitro at ET 1.5 s): ~7.93 s vs King ~8.03 s"
+   "note": "a fully built car with an expert driver (shift at 75 % tach, nitro at ET 1.5 s): ~8.37 s vs King ~8.83 s; the default driver (8.88 s) loses"
   },
   {
    "op": "race_drive",
@@ -3152,7 +3152,7 @@
   {
    "op": "career_ui_expect",
    "path": "best_et",
-   "max": 8.0
+   "max": 8.5
   },
   {
    "op": "ui_key",

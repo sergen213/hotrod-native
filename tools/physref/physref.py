@@ -50,6 +50,14 @@ G = 9.81                      # cpPhyEnvironment::postLoad 0x10007910
 LIMIT_SLOPE = 2.69            # measured: H.P. (torque 3.27) settles at 13.50, stock (2.5) and Speedy (2.2) at 11.43
 LIMIT_TORQUE0 = 2.5
 LIMIT_TRIGGER = 1.6           # measured: stock falls at 13.33, Speedy at 13.10, H.P. turns at 14.65
+# Torque off (shift timer, throttle released) above the wheels' reach: the car brakes at the traction rate down to
+# COAST_FLOOR. shortcut: measured, mechanism unknown (physics.md section 6 "Coasting above the wheel speed"):
+# WineRef ai60/fast_rocco1 13.03 -> 10.44 (double shift), 21.43 -> 19.35 (0.125 s shift); stock shifts below it.
+COAST_FLOOR = 10.44
+# Launch wheelie: while the binary's nudge window is open (peel flag, 0x1a8 < 1.5 s after launch, gear < 2,
+# 0x46a1a7) the car accelerates at WHEELIE_ACCEL at most. shortcut: measured, mechanism unknown (physics.md
+# section 6 "Launch wheelie"): fast_rocco1 (mods 1, no peel) 7.2 u/s^2 until 1.55 s, then full grip.
+WHEELIE_ACCEL = 7.2
 PSI = 1.0 / 66.0              # IVP delta_PSI_time: double 0x3f8f07c1f07c1f08 pushed at 0x1001e00f (set_delta_PSI_time
                               # 0x1001e4a0); WineRef timed60 memlog: a 2-PSI frame every 10 frames at 60 fps
 BODY_MASS = 1.0               # props+0x7c
@@ -193,6 +201,7 @@ class Vehicle:
         self.v = 0.0                      # IVP body forward speed
         self.v_obs = 0.0                  # jeep+0x4c: IVP speed read by update_actions before the clamp
         self.psi_acc = 0.0                # IVP time not yet simulated
+        self.wheelie = False              # launch nudge window open (measured traction loss, see psi_step)
         self.limited = False              # fell back to the wheel-spin speed limit (measured, see psi_step)
         self.dist = 0.0                   # along the spawn forward axis
         self.lat = 0.0                    # left of the spawn line
@@ -220,17 +229,20 @@ class Vehicle:
 
     def psi_step(self, h):
         a_max = self.friction * GROUND_FRICTION * G_EFF
+        a_drive = min(a_max, WHEELIE_ACCEL) if self.wheelie else a_max
         if not self.torque_on:
             self.limited = False                         # wheels drop back to rolling speed
         if self.jeep_hb:
             self.v = max(0.0, self.v - a_max * h)
         elif self.torque_on and self.limited:
             lim = self.speed_limit()
-            self.v = max(self.v - a_max * h, lim) if self.v > lim else min(self.v + a_max * h, lim)
+            self.v = max(self.v - a_max * h, lim) if self.v > lim else min(self.v + a_drive * h, lim)
         elif self.torque_on:
-            self.v += a_max * h
+            self.v += a_drive * h
             if self.v >= self.speed_limit() + LIMIT_TRIGGER:
                 self.limited = True
+        elif self.v > COAST_FLOOR:
+            self.v = max(COAST_FLOOR, self.v - a_max * h)
         if self.angle != 0.0 and self.v > 0.0:
             yaw = self.v * math.tan(-self.angle) / WHEELBASE   # IVP angle = steer * -0.25; + steer = left
             lim = a_max / self.v
@@ -253,17 +265,17 @@ class Vehicle:
         target = clamp(abs((max(abs(self.v_obs), lo) - lo) / (hi - lo)), 0.0, 1.0)
         old = self.tach
         if self.tach < 0.0:
-            self.tach = target
-        if target > self.tach:
-            self.tach += self.dt * 0.25
+            self.tach = f32(target)
+        if target > self.tach:                       # +0x2e0 is a float: every update is rounded
+            self.tach = f32(self.tach + self.dt * 0.25)
         elif target < self.tach:
-            self.tach -= self.dt * 0.5
+            self.tach = f32(self.tach - self.dt * 0.5)
         d = self.tach - old
         if self.thr_flag2 and -0.03 < d < 0.0:
             self.tach = old
         self.tach = clamp(self.tach, 0.0, 1.0)
         if self.tach < 0.1:
-            self.tach = 0.1
+            self.tach = f32(0.1)
         return self.tach * 100.0
 
     def throttle(self, amount=1.0):       # FUN_004693d0
@@ -423,7 +435,8 @@ class Vehicle:
         # launch "nudge": upward impulse at +0.5 forward -> wheelie, limited by the pitch (cosmetic)
         L = (self.hp * 0.75 + self.wt * 0.25 + self.st * 0.25) * 0.4
         s = math.sin(self.pitch)
-        if L > 0.0 and self.peel_on and self.peel_t < 1.5 and s <= L and self.gear < 2:
+        self.wheelie = L > 0.0 and self.peel_on and self.peel_t < 1.5 and self.gear < 2
+        if self.wheelie and s <= L:
             j = (L - abs(s)) / L * dt * 15.0
             self.pitch_rate += j * 0.5 / PITCH_INERTIA
         # cpPhyJeep::update_actions

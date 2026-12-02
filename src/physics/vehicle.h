@@ -124,6 +124,7 @@ private:
     bool torqueOn_ = false, jeepHb_ = false;
     double v_ = 0, vObs_ = 0, psiAcc_ = 0, dist_ = 0, lat_ = 0, heading_ = 0, pitch_ = 0, pitchRate_ = 0;
     bool limited_ = false;
+    bool wheelie_ = false; // launch nudge window open (measured traction loss, psiStep)
     void psiStep(double h);
 };
 

@@ -67,15 +67,15 @@ TEST(PhysicsStats, CarStatsParseAndGrab)
 
 // The developers' getModValue table is their own ET calibration: an AI car built for time t should run ~t. Slow
 // cars run slower than their table time in the original too (wheel-spin speed limit, physics.md §6: Speedy, rumoured
-// 21.60, runs 22.88 at 60 fps), hence the one-sided allowance.
+// 21.60, runs 22.88 at 60 fps), hence the allowance for the slowest checkpoint.
 TEST(PhysicsCalibration, EtTracksModValueTable)
 {
     double prevEt = 0.0;
     for (const float t : {21.95f, 20.16f, 18.06f, 16.31f, 14.49f, 13.53f, 12.65f, 11.84f, 10.99f, 10.42f, 10.0f, 9.1f}) {
         const auto r = test::dragRun(aiCar(t));
         ASSERT_TRUE(r.et) << t;
-        EXPECT_GT(*r.et, t - 1.0) << t;
-        EXPECT_LT(*r.et, t + 1.6) << t;
+        EXPECT_GT(*r.et, t - 0.6) << t; // all checkpoints within 0.55 s, except the slowest (+1.47)
+        EXPECT_LT(*r.et, t + (t > 21.0f ? 1.6 : 0.6)) << t;
         if (prevEt > 0.0) {
             EXPECT_LT(*r.et, prevEt + 1e-9) << t;
         }
@@ -286,4 +286,18 @@ TEST(PhysicsReference, AiOpponentsMatchOriginal)
         ASSERT_TRUE(r.et) << t;
         EXPECT_NEAR(*r.et, measured, 0.25) << t;
     }
+}
+
+// Class A street racer Rocco (TIME 8.9: all mods 1, no peel) vs the original at 60 fps (WineRef ai60/fast_rocco1,
+// 8.73). Launch wheelie and coasting above the wheel speed (physics.md §6) cost it 0.8 s; the AI's 2nd->3rd->4th
+// double shift there depends on frame-time jitter (tach exactly at the threshold), hence the tolerance.
+TEST(PhysicsReference, FastAiOpponentMatchesOriginal)
+{
+    auto c = aiCar(8.9f);
+    c.finish = test::kTestTrackFinish;
+    c.nitro = true;
+    c.nitroRate = 30.0; // location 4: (4 - 1) * 10 (FUN_00401370)
+    const auto r = test::dragRun(c);
+    ASSERT_TRUE(r.et);
+    EXPECT_NEAR(*r.et, 8.73, 0.2);
 }

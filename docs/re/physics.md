@@ -24,6 +24,25 @@ Status tags: **VERIFIED** = read directly from code/data; **APPROX** = our subst
   `fill_in_vehicle_properties` 0x1000dc60.
 * `cpPhyHarley` and `cpPhyGolem` are unused by HotRod (no imports).
 
+### Per-car inputs
+
+The only car-specific input to the physics is the model: `cpVehiclePhysics` (HotRod.exe 0x4688xx, caller of
+`cpPhyJeep::setup_vehicle` 0x1000ded0) reads the TIRE_FRONT_LEFT/FRONT_RIGHT/BACK_LEFT/BACK_RIGHT node
+locations of the car's CMX and passes them as the four wheel positions (props+0x4c..0x78). Mass, inertia,
+radius, friction and torque come from `fill_in_vehicle_properties` and the mods and are the same for every
+body. `cfg/cars/CarNN.ini` holds only CAR_YEAR, CAR_MODEL, CAR_CMX and CAR_PIC (data.md §2.2). So two bodies
+with the same parts differ only through IVP's response to the wheel positions, which the point-mass port
+ignores (equal ETs by design; to be checked against WineRef's CAR1/CAR5 run).
+
+### How the target ET reaches an AI car
+
+There is no governor, dial-in or derate. The racer's TIME (street) or the drawn bracket time (drag:
+`target + 0.1 − (rand()%50)·0.01`) sets all seven mods to getModValue(T) (race.md §10), the free-rev table
+from carstats.ini (§3), and m_time = T − (rand()%6)·0.1, which picks the shift rule: tach > 78 for
+m_time ≥ 10, else 1st at once and tach > clamp(95 − (10 − m_time)·30, 65, 95); nitro from 3rd (m_time ≥ 10)
+or in 5th (race.md §13). Every T ≤ 9.1 gives the same car (mods 1, threshold 65), so the King (8.8) and the
+sub-10 brackets run the same ET (port 8.85; original Rocco, T 8.9, 8.73).
+
 ### HotRod.exe uses the jeep only as an actuator
 
 * HotRod.exe imports exactly these: `setup_vehicle`, `update_actions`, `setMaxSpd`, `nudge`,
@@ -190,6 +209,8 @@ This is the value shown before the race, while `game+0x298 == 0`, and in neutral
 ### In-race tach `FUN_004695e0`
 
 Used while racing and gear ≥ 0 (otherwise it returns the free-rev rpm). It returns `this+0x2e0·100`.
+`+0x2e0` is a float, so each smoothing step is rounded to float (the port does the same); the AI's
+`tach > threshold` test is exact at 65 and depends on it.
 
 1. Band:
    * lo = 0 for 1st, gearMax(0) for 2nd, gearMax(g−2) otherwise.
@@ -312,6 +333,27 @@ The IVP integration itself happens in the **next** frame's `cpPhyEnvironment::si
   0.9× that = 93.31. The wheel inverse inertia about the axle is ≈ 4165 (front) / 2777 (rear), so the torque
   spins a wheel past the limit within one PSI. The car speed is therefore independent of wheel spin; the
   point mass is the right abstraction. With torque off (shifts) the wheels fall to rolling speed v/r.
+
+### Launch wheelie (measured; mechanism UNKNOWN)
+
+The launch nudge (below) runs while the peel flag is set, `0x1a8` (seconds since launch, `FUN_0046acc0`, double)
+is below 1.5, and gear < 2 (asm 0x46a1a7..0x46a2c5). For a car whose peel (3 − 2w − s seconds) ends before that,
+the original still accelerates at only **7.2 u/s²** until the window closes, then at full traction (17.2):
+Rocco (mods 1, peel 0 s) goes 0.8 → 8.7 u/s between 0.40 and 1.50 s and jumps to the cap at 1.55–1.73 s
+(`ai60/fast_rocco1`). Cars with mods ≤ 0.5 have a peel of ≥ 1.5 s, so the window lies inside the peel and
+nothing changes (quick60's mods-0.50 car reaches its cap at 2.05 s, as the port does). Port: `wheelie_`
+(`VehicleSim::update`) caps the drive acceleration at kWheelieAccel in `psiStep`, marked `shortcut: measured`.
+The nudge lifts the nose up to the pitch L = 0.4·(0.75hp + 0.25w + 0.25s) (0.5 for mods 1); that the traction
+loss comes from the wheelie is [INFERENCE].
+
+### Coasting above the wheel speed (measured; mechanism UNKNOWN)
+
+With the torque off (shift timer, released throttle) the original's car brakes at about the traction rate while
+its speed is above **10.44**: Rocco 13.03 → 10.44 in 0.2 s (then flat until the torque returns), 21.43 → 19.35
+in the 0.125 s 4th→5th shift (`ai60/fast_rocco1`). Below it the shift costs only the ~0.33 u/s wheel spin-down
+(stock car, every shift below 10.4). The wheels cannot follow the car above ~11.4 u/s (the anomaly clamp,
+§Traction), which fits [INFERENCE]. Port: `psiStep` brakes at aMax down to kCoastFloor when the torque is off,
+marked `shortcut: measured`.
 
 ### Wheel-spin speed limit (measured; mechanism UNKNOWN)
 
@@ -450,14 +492,16 @@ Commands:
 | target t (table) | ET | trap |
 |---|---|---|
 | 21.95 (mods 0) | 23.42 | 78.2 |
-| 18.06 (0.2) | 17.68 | 102.5 |
-| 13.53 (0.5) | 13.35 | 139.8 |
-| 10.99 (0.8) | 10.90 | 168.7 |
-| 9.10 (1.0) | 8.25 | 188.5 |
-| Class A 17 / B 15 / C 13 / D 10 | 16.48 / 14.72 / 12.82 / 9.85 | |
+| 18.06 (0.2) | 17.70 | 102.5 |
+| 13.53 (0.5) | 13.40 | 139.8 |
+| 10.99 (0.8) | 11.00 | 168.9 |
+| 9.10 (1.0) | 8.98 | 188.3 |
+| Class A 17 / B 15 / C 13 / D 10 | 16.48 / 14.75 / 12.85 / 10.03 | |
 
-* Every getModValue checkpoint is within 0.9 s of its table time except the slowest (21.95 → 23.42), which
-  the wheel-spin speed limit slows as it does Speedy in the original (`PhysicsCalibration`: −1.0/+1.6 s).
+* Every getModValue checkpoint is within 0.55 s of its table time (fast ones within 0.15 s) except the slowest
+  (21.95 → 23.42), which the wheel-spin speed limit slows as it does Speedy in the original
+  (`PhysicsCalibration`: ±0.6 s, +1.6 s for the slowest). Before the launch-wheelie and coasting rules (§6) the
+  fast end ran 0.8 s under the table (9.1 → 8.25).
 
 ### Comparison with Wine reference runs (WineRef, `tests/data/re/reference_runs.json` `fps_runs`)
 
@@ -570,7 +614,13 @@ Physref `Timed` / C++ `test::Timed` twin it; `PhysicsReference.TimedStockCarTrac
 | Speedy (21.60) | 22.88 | 21.97 | **22.87** |
 | H.P. (19.60) | 19.72 | 18.85 | **19.58** |
 
-C++ test `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s). The earlier uncapped references (cr01
+| Rocco, class A (8.90: mods 1, no peel) | 8.73 (`fast_rocco1`) | 8.03 | **8.85** (8.75 with 0.01 % longer frames) |
+
+C++ tests `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s) and `FastAiOpponentMatchesOriginal` (±0.2 s).
+Rocco's trace in the original: launch 7.2 u/s² until 1.55 s, then full grip to the 2nd-gear cap; a
+2nd→3rd→4th double shift at 3.60/3.62 (the sooper threshold is 65 and the tach after the first shift reads
+exactly 0.650 − one down-step, so frame-time jitter decides it; the port at exactly 1/60 s shifts once);
+speed 13.03 → 10.44 during that shift and 21.43 → 19.35 during the 4th→5th shift; top 31.0. The earlier uncapped references (cr01
 Speedy 23.55, qr01 19.17) are ~1200 fps runs, which the original runs several seconds slower (§10b), so they
 are not comparable with the 60 Hz port.
 
@@ -585,7 +635,9 @@ the IVP anomaly limit (§6).
    maxSpd/torque) and of the body orientation and wheel contacts around the fall.
 2. **Ground friction and IVP friction combination.** Measure the launch: time to 1 unit and to 10
    units for a stock car and for a car with wTrac = sTrac = 1 (no peel).
-3. Coasting while shifting: measured (§6), not modelled.
+3. **Launch wheelie and coasting above the wheel speed** (§6): one fast racer measured (Rocco, mods 1). Whether
+   the 7.2 u/s² depends on L or on the car body (wheel positions) and why the coast floor is 10.44 is open.
+   Needed: a mods-0.6–0.9 racer and the same racer in another body (WineRef has a CAR1/CAR5 run queued).
 4. Wheelbase / IVP lateral tyre model for steering (port uses a kinematic bicycle, wheelbase 1.2).
 5. Wear/damage. No physics read of durability or damage was found: part blow-ups only stop the car
    (breakdown = hand brake every frame, `FUN_0046bdf0`). Whether part damage lowers the summed mods

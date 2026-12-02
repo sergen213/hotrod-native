@@ -32,6 +32,12 @@ constexpr double kWheelSurfaceSpeed = 0.9 * (std::numbers::pi / 2.0) / kPsi * kW
 // shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Wheel-spin speed limit"): limit grows with the
 // drive torque; a car that gets kLimitTrigger above it falls back to it until the torque is cut.
 constexpr double kLimitSlope = 2.69, kLimitTorque0 = 2.5, kLimitTrigger = 1.6;
+// shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Coasting above the wheel speed"): with the torque
+// off the car brakes at the traction rate down to this speed (WineRef ai60/fast_rocco1).
+constexpr double kCoastFloor = 10.44;
+// shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Launch wheelie"): while the nudge window is open
+// (0x1a8 < 1.5 s after launch, gear < 2; asm 0x46a1a7) the car accelerates at this rate at most.
+constexpr double kWheelieAccel = 7.2;
 
 constexpr float kLaneTable[6][2]{{1.0f, 1.5f}, {1.0f, 1.2f}, {1.0f, 1.85f}, {1.0f, 1.7f}, {1.0f, 1.7f}, {1.5f, 1.2f}};
 } // namespace
@@ -62,15 +68,18 @@ double VehicleSim::speedLimit() const
 void VehicleSim::psiStep(double h)
 {
     const double aMax = friction_ * kGroundFriction * kGEff;
+    const double aDrive = wheelie_ ? std::min(aMax, kWheelieAccel) : aMax;
     if (!torqueOn_) limited_ = false; // wheels drop back to rolling speed
     if (jeepHb_) {
         v_ = std::max(0.0, v_ - aMax * h);
     } else if (torqueOn_ && limited_) {
         const double lim = speedLimit();
-        v_ = v_ > lim ? std::max(v_ - aMax * h, lim) : std::min(v_ + aMax * h, lim);
+        v_ = v_ > lim ? std::max(v_ - aMax * h, lim) : std::min(v_ + aDrive * h, lim);
     } else if (torqueOn_) {
-        v_ += aMax * h;
+        v_ += aDrive * h;
         if (v_ >= speedLimit() + kLimitTrigger) limited_ = true;
+    } else if (v_ > kCoastFloor) {
+        v_ = std::max(kCoastFloor, v_ - aMax * h);
     }
     if (angle_ != 0.0 && v_ > 0.0) {
         const double lim = aMax / v_;
@@ -95,15 +104,16 @@ double VehicleSim::tachCall(bool started)
     const double hi = gearTopSpeed(g);
     const double target = std::clamp(std::abs((std::max(std::abs(vObs_), lo) - lo) / (hi - lo)), 0.0, 1.0);
     const double old = tach_;
-    if (tach_ < 0.0) tach_ = target;
+    // +0x2e0 is a float: every update is rounded
+    if (tach_ < 0.0) tach_ = static_cast<float>(target);
     if (target > tach_)
-        tach_ += dt_ * 0.25;
+        tach_ = static_cast<float>(tach_ + dt_ * 0.25);
     else if (target < tach_)
-        tach_ -= dt_ * 0.5;
+        tach_ = static_cast<float>(tach_ - dt_ * 0.5);
     const double d = tach_ - old;
     if (thrFlag2_ && -0.03 < d && d < 0.0) tach_ = old;
     tach_ = std::clamp(tach_, 0.0, 1.0);
-    if (tach_ < 0.1) tach_ = 0.1;
+    if (tach_ < 0.1) tach_ = static_cast<float>(0.1);
     return tach_ * 100.0;
 }
 
@@ -279,7 +289,8 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
     // launch nudge: upward impulse 0.5 ahead of the centre, limited by the body pitch -> wheelie
     const double L = (double(m_.hp) * 0.75 + double(m_.wTrac) * 0.25 + double(m_.sTrac) * 0.25) * 0.4;
     const double s = std::sin(pitch_);
-    if (L > 0.0 && peelOn_ && peelT_ < 1.5 && s <= L && gear_ < 2)
+    wheelie_ = L > 0.0 && peelOn_ && peelT_ < 1.5 && gear_ < 2;
+    if (wheelie_ && s <= L)
         pitchRate_ += (L - std::abs(s)) / L * dt * 15.0 * 0.5 / kPitchInertia;
     // cpPhyJeep::update_actions
     vObs_ = v_; // jeep+0x4c = -get_body_speed(z), read before the clamp
