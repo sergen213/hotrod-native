@@ -12,6 +12,7 @@
 #include "core/image.h"
 #include "core/log.h"
 #include "career_ui/garage_internal.h"
+#include "career_ui/hub_internal.h"
 #include "devtools/selftest.h"
 #include "render/canvas.h"
 #include "race/race_mode.h"
@@ -191,19 +192,21 @@ void registerGarageSelfTestOps()
     // (MOISDNE-style: constructCar + buildRandomParts level 1, same rng seed for every body): garage screen render +
     // asset check, a live test-track race (race_start/race_drive: finish, finite physics, ET range, golden), then
     // the most expensive part in every slot plus a deluxe paint job with the first decal: garage render + check.
-    // Any log warning/error while a car is processed fails it. Screenshots per car: stock and top garage, race at ET 3.
+    // Any log warning/error while a car is processed fails it. Screenshots per car: stock and top garage, test track and drag strip at ET 3.
     devtools::registerOp("roster_sweep", [](devtools::Context& c, const json& a) {
         auto* m = c.get<ui::MenuSystem>();
         auto* k = m ? m->services().career : nullptr;
         const auto* vfs = m ? m->services().vfs : nullptr;
         const auto* start = devtools::findOp("race_start");
         const auto* drive = devtools::findOp("race_drive");
-        if (!k || !vfs || !c.renderer || !start || !drive)
-            return StepResult::fail("roster_sweep needs the menus, a career, a renderer and the race ops");
+        const auto* click = devtools::findOp("ui_click");
+        if (!k || !vfs || !c.renderer || !start || !drive || !click)
+            return StepResult::fail("roster_sweep needs the menus, a career, a renderer and the race/ui ops");
         const auto& d = k->data();
         const unsigned seed = a.value("seed", 7u);
         const auto etRange = a.value("expect_et", std::array<double, 2>{23.0, 23.6});
         const std::string pathT = a.value("path", std::string("roster/{backend}/{car}_{variant}.png"));
+        const auto dragRange = a.value("expect_drag_et", std::array<double, 2>{23.0, 23.5});
         auto warnings = [] { return core::log::count(core::log::Level::Warn) + core::log::count(core::log::Level::Error); };
         auto cur = [&]() -> game::Car& { return *k->profile().currentCar(); };
         std::string table, failures;
@@ -217,6 +220,10 @@ void registerGarageSelfTestOps()
             game::Car car;
             k->constructCar(car);
             k->buildRandomParts(car, 1);
+            // New stock parts: buildRandomParts leaves random durability, and once the car has a time <= 90 s the
+            // drag race's career wear (FUN_00408850) blows a worn part mid-run (Outcome::Breakdown, no ET).
+            for (auto& p : car.parts)
+                if (const auto* pd = p.info(d)) p.cur = pd->dura;
             car.bestET = 100.0;
             game::setStr(car.ini, gc.ini);
             game::setStr(car.name, gc.cmx);
@@ -252,6 +259,30 @@ void registerGarageSelfTestOps()
                 bad += " race: " + r2.message + ";";
             else
                 et = race::lastRace().result.playerET;
+            // Drag strip (TRACK_DRAG_01, location 5) through the real event flow: race-day registration in the 20-22 s
+            // class, the hub's startDragEvent into the dragstrip ladder 0x0e and its RACE button (rid 14 ->
+            // dragRaceSetup: the qualify run beside an AI car, started by the christmas tree).
+            double dragEt = std::numeric_limits<double>::quiet_NaN();
+            k->skipToRaceDay();
+            const int ev = k->eventIndexForWeek(game::calendarOf(k->profile().hours).week);
+            if (ev < 0 || k->registerEvent(ev, 0) != game::Status::Ok) {
+                bad += " no drag event to register;";
+            } else {
+                startDragEvent(*m, 0);
+                const auto* rr = (*click)(c, json{{"button", 14}}).ok ? race::activeRace() : nullptr;
+                if (!rr || rr->session().setup().location != 5) {
+                    bad += " dragstrip RACE did not start a drag strip race;";
+                } else {
+                    c.scratch["race_setup"] = std::make_shared<race::RaceSetup>(rr->session().setup()); // for the golden
+                    if (auto r = (*drive)(c, json{{"policy", "timed"}, {"golden", true},
+                                                  {"expect_screen", ui::screen_id::Dragstrip}, {"expect_et", dragRange},
+                                                  {"shot", {{"et", 3.0}, {"path", fill(fill(pathT, "{car}", gc.cmx), "{variant}", "drag")}}}});
+                        !r.ok)
+                        bad += " drag race: " + r.message + ";";
+                    else
+                        dragEt = race::lastRace().result.playerET;
+                }
+            }
             for (int s = 0; s < static_cast<int>(d.slots.size()); ++s) { // top parts (paint/decal slots: paintCar)
                 const auto& sl = d.slots[static_cast<std::size_t>(s)];
                 if (sl.id == "BODY_00" || sl.id == "BODY_04" || sl.parts.empty()) continue;
@@ -267,8 +298,8 @@ void registerGarageSelfTestOps()
                 bad += " paint job refused;";
             look("top", true);
             if (const auto w = warnings() - w0) bad += std::format(" {} log warnings/errors;", w);
-            const std::string row = std::format("{} {} ET {:.3f} size {:.2f}x{:.2f}x{:.2f} render {}", gc.cmx, gc.ini, et,
-                                                ext.x, ext.y, ext.z, bad.empty() ? "ok" : "FAIL");
+            const std::string row = std::format("{} {} test-track ET {:.3f} drag-strip ET {:.3f} size {:.2f}x{:.2f}x{:.2f} render {}",
+                                                gc.cmx, gc.ini, et, dragEt, ext.x, ext.y, ext.z, bad.empty() ? "ok" : "FAIL");
             core::log::info("roster: {}{}", row, bad);
             table += row + "; ";
             if (!bad.empty()) failures += gc.ini + ":" + bad + " ";

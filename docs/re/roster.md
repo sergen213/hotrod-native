@@ -99,4 +99,10 @@ becomes a MOISDNE-style stock car (`constructCar` + `buildRandomParts(1)`, same 
 - A live Test Track race with the timed60 driver (`race_drive` policy `timed`: 1st at green, upshifts at
   3.0/8.6/13.1/18.6 s): it must finish with finite physics state every frame, match the headless golden and land in
   23.1–23.5 s. All 24 bodies run 23.350 s, matching the original's body_runs (23.22–23.35 s, reference_runs.json).
-- Screenshots: `roster/<backend>/<CMX>_{stock,top,race}.png`. GL and Vulkan agree (PSNR > 53 dB).
+- A drag strip race (TRACK_DRAG_01) through the real event flow: race-day registration in the 20–22 s class, the
+  dragstrip ladder's RACE button (qualify run beside an AI car on the christmas tree), same driver and checks, back on
+  the ladder. No stock-car drag strip reference exists; the expected ET is the Test Track one minus the 0.393-unit
+  shorter run (levels.md §6, ~0.034 s at ~11.4 units/s): every body runs 23.317 s (window 23.1–23.5 s). The car gets
+  new parts first: with buildRandomParts' random durability the drag race's career wear (FUN_00408850) blows a worn
+  part mid-run once the car has a time.
+- Screenshots: `roster/<backend>/<CMX>_{stock,top,race,drag}.png`. GL and Vulkan agree (PSNR > 53 dB).

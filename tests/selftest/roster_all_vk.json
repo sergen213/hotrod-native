@@ -3,6 +3,6 @@
   "renderer": "vulkan",
   "window": {"width": 800, "height": 600, "hidden": true},
   "steps": [
-    {"op": "roster_sweep", "seed": 7, "expect_et": [23.1, 23.5], "path": "roster/{backend}/{car}_{variant}.png"}
+    {"op": "roster_sweep", "seed": 7, "expect_et": [23.1, 23.5], "expect_drag_et": [23.1, 23.5], "path": "roster/{backend}/{car}_{variant}.png"}
   ]
 }
