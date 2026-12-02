@@ -41,8 +41,12 @@ Rules:
 
 - `_orig/iso/` — CD image contents (InstallShield 6 cabs).
 - `_orig/install/` — `unshield` output by component.
-- `_orig/game/` — **simulated install directory** (symlinks): `HotRod.exe`, `resource.rod`, DLLs,
-  `configs/`, `ogg/`, `Paint_Shop/`, `Candycoats/`, `covers/`, `videos/`, `modding/`.
+- `_orig/game/` — **simulated install directory** (symlinks) matching the REAL InstallShield layout
+  (verified by GameRE from data1.hdr and WineRef by running Setup.exe under Wine):
+  `HotRod.exe`, `resource.rod`, DLLs, `cfg/` (gameoptions.ini, cars/*.ini), `Images/` (Candycoats TGAs),
+  `paintshop/` (paint/decal jobs), `menu/magazine/`, `ogg/`, `videos/`, `modding/`, `Manual/`.
+  Original resolution: resource.rod (zip) FIRST, then disk dirs added via addPath
+  (`cfg, sounds, ogg, images, pkg, cmx, levels`, case-insensitive). See docs/re/data.md.
   This is the default `--game-dir` for development and tests (`HR_GAME_DIR` env overrides).
 - `_orig/rod/` — `resource.rod` unzipped for browsing (never used at runtime).
 - `analysis/decomp/<Binary>/{functions.tsv,strings.tsv,imports.tsv,exports.tsv,decomp.c}` — Ghidra 12
