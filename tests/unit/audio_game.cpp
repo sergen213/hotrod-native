@@ -1,5 +1,5 @@
 // Tests against the original game data (skipped when absent): every sound decodes, the cpGameSounds table and the
-// engine model resolve, and an offline engine sweep follows the tach like FUN_0042aee0.
+// engine model resolve, and an offline engine sweep follows the tach like cpJeep::updateEngineSound (0x42aee0).
 #include <cmath>
 #include <optional>
 #include <vector>

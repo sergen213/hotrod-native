@@ -17,7 +17,7 @@ $N click 200 $((239 + (row - 1) * 25)) "profile row $row"; $N wait 1
 $N click 731 539 "Next"; $N wait 1.5
 $N click 325 279 "YES (save current profile) if the popup is shown"; $N wait 2
 mkdir -p "$out"
-if [ -n "$HR_MEMLOG" ]; then # per-poll vehicle log (vtable 0x479824 = player vehicle) + raw object dumps
+if [ -n "$HR_MEMLOG" ]; then # per-poll vehicle log (vtable vt_PlayerVehicle 0x479824 = player vehicle) + raw object dumps
   MEMLOG_RAW="Z:$(realpath "$out")/memlog.bin" timeout 150 wine "$HR_REF/bin/memlog.exe" 479824 1 140 $HR_MEMLOG > "$out/memlog.txt" 2>&1 &
 fi
 $N click 617 581 "TEST TRACK"; $N wait 2

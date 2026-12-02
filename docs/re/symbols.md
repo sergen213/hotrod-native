@@ -31,7 +31,7 @@ targets) and gives the default name back when a row is changed to `?`. To rename
 
 | Binary | named / cited | functions | globals | constants, strings, vtables | cited but unnamed |
 |---|---|---|---|---|---|
-| HotRod.exe | 846 / 1015 | 475 | 240 | 131 | 169 (mostly addresses inside a function) |
+| HotRod.exe | 847 / 1016 | 476 | 240 | 131 | 169 (mostly addresses inside a function) |
 | CineSound.dll | 14 / 14 | 13 | 1 | 0 | 0 |
 | dx.dll | 13 / 16 | 13 | 0 | 0 | 3 |
 | Cineplay.dll | 5 / 6 | 5 | 0 | 0 | 1 |

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Reference model of Hot Rod: American Street Drag drag-race vehicle physics.
 
-Mirrors the decoded HotRod.exe cpVehiclePhysics (0x467df0..0x46c100), cpAiVehicle brain (FUN_00401dc0)
-and player input (FUN_004214f0) logic, plus the cpPhyJeep hooks it drives. The IVP rigid-body step is
+Mirrors the decoded HotRod.exe cpVehiclePhysics (0x467df0..0x46c100), cpAiVehicle brain (cpAiVehicle::brain (0x401dc0))
+and player input (Race_UpdatePlayerInput (0x4214f0)) logic, plus the cpPhyJeep hooks it drives. The IVP rigid-body step is
 replaced by a traction-limited point mass (APPROX in docs/re/physics.md). The C++ port (src/physics) is
 a line-by-line twin of this file; tests/unit/physics_golden.cpp compares both per tick.
 
-Per frame order (FUN_0041d3a0): race clock += dt, countdown/green, physics integrate (IVP simulate_until),
-finish trigger, player input, player update (FUN_00469930), AI brain + update (FUN_00401340).
+Per frame order (Race_UpdateFrame (0x41d3a0)): race clock += dt, countdown/green, physics integrate (IVP simulate_until),
+finish trigger, player input, player update (Car_Update (0x469930)), AI brain + update (cpAiVehicle::update (0x401340)).
 
 usage:
   physref.py                       # every class + every getModValue checkpoint (AI cars)
-  physref.py --time 13.0           # AI car generated for target time (FUN_00418fb0)
+  physref.py --time 13.0           # AI car generated for target time (Race_SetCarRecordTimeAndMods (0x418fb0))
   physref.py --mods MS HP GL GH WT ST CL [--time T]
   physref.py --parts P_BlockK.ini P_TiresE.ini ...   (player-built mods, driven by the AI brain)
   physref.py --golden tests/data/re/physics_golden.json   # per-tick traces for the C++ golden test
@@ -23,23 +23,23 @@ import argparse, json, math, os, struct
 ROD = os.path.join(os.path.dirname(__file__), "../../_orig/rod")
 
 # --- HotRod.exe constants ----------------------------------------------------------
-GEAR_SPD = [3.0, 7.0, 10.0, 14.0, 20.0]          # FUN_004698b0 writes this+0x16c..0x17c
-NEUTRAL_MAXSPD = 10000.0                          # FUN_00469810, gear -1 (DAT_00479fb8)
+GEAR_SPD = [3.0, 7.0, 10.0, 14.0, 20.0]          # Car_LoadAccelTable (0x4698b0) writes this+0x16c..0x17c
+NEUTRAL_MAXSPD = 10000.0                          # Car_GetGearTopSpeed (0x469810), gear -1 (k_NeutralMaxSpeed (0x479fb8))
 FINISH_DIST = 157.087                             # TRACK_DRAG_01 spawn z -> finish clip plane (LevelRE)
 TEST_TRACK_DIST = 157.480                         # TRACK_TEST_00 (Test Track, WineRef reference runs)
-STOCK_MODS = [0.05, 0.0, 0.0, 0.0, 0.0, 0.05, 0.1]  # level-1 lot car: part 0 of every Needed slot (FUN_00407cc0)
-MPH_PER_UNIT = 3.33 * 1.8                         # 0x427462 (DAT_004797e0) * 0x427679 (DAT_004797d8)
+STOCK_MODS = [0.05, 0.0, 0.0, 0.0, 0.0, 0.05, 0.1]  # level-1 lot car: part 0 of every Needed slot (Car_BuildRandomParts (0x407cc0))
+MPH_PER_UNIT = 3.33 * 1.8                         # Hud_Update+0x6a2 0x427462 (k_SpeedoVelocityScale (0x4797e0)) * Hud_Update+0x8b9 0x427679 (k_SpeedoDisplayScale (0x4797d8))
 MOD_TABLE = [(21.95, 0.0), (20.16, 0.1), (18.06, 0.2), (16.31, 0.3), (14.49, 0.4), (13.53, 0.5),
              (12.65, 0.6), (11.84, 0.7), (10.99, 0.8), (10.42, 0.9), (10.0, 0.95), (9.1, 1.0)]
 CLASS_TIMES = {"CLASS_A": 17.0, "CLASS_B": 15.0, "CLASS_C": 13.0, "CLASS_D": 10.0}  # cfg/Cars.ini
-CARSTATS_TIMES = (17.0, 15.0, 13.0, 10.0, 7.0)    # FUN_0046c460 0x46c5d1..0x46c5ed
-BOG_K20 = 0.004000000189989805                    # [0x479fe0] f32 0.004
-BOG_K30 = 0.008333333767950535                    # [0x479fd8] f32 1/120
-NITRO_TIME = 2.0                                  # [0x477288]
-PEEL_TIME = 2.5                                   # [0x4797b8] FUN_0046acc0
+CARSTATS_TIMES = (17.0, 15.0, 13.0, 10.0, 7.0)    # cpVehicleStats::load (0x46c460) 0x46c5d1..0x46c5ed
+BOG_K20 = 0.004000000189989805                    # k_BogK20 [0x479fe0] f32 0.004
+BOG_K30 = 0.008333333767950535                    # k_BogK30 [0x479fd8] f32 1/120
+NITRO_TIME = 2.0                                  # k_NitroTime2 [0x477288]
+PEEL_TIME = 2.5                                   # k_PeelTime [0x4797b8] Physics_UpdatePeelOut (0x46acc0)
 STEER_MAX = 2.5                                   # this+0xc0 = 0x40200000
-COUNTDOWN = 7.0                                   # FUN_004238e0
-RACE_TIMEOUT = 30.0                               # [0x477270]
+COUNTDOWN = 7.0                                   # Race_Reset (0x4238e0)
+RACE_TIMEOUT = 30.0                               # k_RaceTimeout30 [0x477270]
 
 # --- CinePhysics (cpPhyJeep::fill_in_vehicle_properties 0x1000dc60) --------------------
 G = 9.81                      # cpPhyEnvironment::postLoad 0x10007910
@@ -55,7 +55,7 @@ LIMIT_TRIGGER = 1.6           # measured: stock falls at 13.33, Speedy at 13.10,
 # WineRef ai60/fast_rocco1 13.03 -> 10.44 (double shift), 21.43 -> 19.35 (0.125 s shift); stock shifts below it.
 COAST_FLOOR = 10.44
 # Launch wheelie: while the binary's nudge window is open (peel flag, 0x1a8 < 1.5 s after launch, gear < 2,
-# 0x46a1a7) the traction is scaled by a factor falling linearly with the nudge pitch L from 1 (L = 0) to
+# Car_Update+0x877 0x46a1a7) the traction is scaled by a factor falling linearly with the nudge pitch L from 1 (L = 0) to
 # WHEELIE_FACTOR (L >= WHEELIE_L_FULL). shortcut: measured, mechanism unknown (physics.md
 # section 6 "Launch wheelie"): fast_rocco1 7.2 u/s^2 at friction 1.65, fast_drag_q11 ~1.25 in the peel ramp and
 # ~6.3 after it, i.e. ~0.38 of the traction (WineRef ai60).
@@ -72,8 +72,8 @@ FRICTION_REAR0 = 1.8          # props+0x164
 FRICTION_LAUNCHED = 1.5       # update_actions: both axle materials after the peel ramp
 GROUND_FRICTION = 1.0         # APPROX: level material friction unknown, product rule assumed
 WHEELBASE = 1.2               # APPROX: props+0xa4; jeep wheel layout not decoded
-HALF_WIDTH = 0.45             # FUN_0046b690 [0x47a008] (FUN_0046b7e0: 0.9 * 0.5)
-HALF_LENGTH = 0.775           # FUN_0046b690 [0x47a000] (FUN_0046b7e0: 1.55 * 0.5)
+HALF_WIDTH = 0.45             # Physics_PointInCarBox (0x46b690) k_CarHalfWidth [0x47a008] (Physics_CarCornersHitBox (0x46b7e0): 0.9 * 0.5)
+HALF_LENGTH = 0.775           # Physics_PointInCarBox (0x46b690) k_CarHalfLength [0x47a000] (Physics_CarCornersHitBox (0x46b7e0): 1.55 * 0.5)
 PITCH_INERTIA = BODY_MASS * (1.55 ** 2 + 0.5 ** 2) / 12.0   # APPROX box
 PITCH_STIFFNESS = 72.0        # APPROX: 2 axles x spring 100 (props+0x174) x arm 0.6^2
 PITCH_DAMPING = 4.0           # APPROX: ~half critical
@@ -90,7 +90,7 @@ def clamp(x, lo, hi):
 
 
 def mod_value(t):
-    """FUN_00419170 getModValue(time) -> mod level in [0,1]."""
+    """0x419170 getModValue(time) -> mod level in [0,1]."""
     if t >= 21.95:
         return 0.0
     if t <= 9.1:
@@ -123,8 +123,8 @@ def find_part(name):
 
 
 def player_record_time(hp):
-    """FUN_00408b20 stores FUN_00406360 = 700*hp + 180 (garage horsepower) at record +0, which the race reads as
-    the player's 'quarter time' (0x4a06d8) for grabCarStats -> always clamped to 17 (CLASS_A accel row)."""
+    """Car_BuildRaceCarRecord (0x408b20) stores cpCarStats::getGarageHorsepower (0x406360) = 700*hp + 180 (garage horsepower) at record +0, which the race reads as
+    the player's 'quarter time' (g_PlayerCarQuarterTime 0x4a06d8) for grabCarStats -> always clamped to 17 (CLASS_A accel row)."""
     return 700.0 * hp + 180.0
 
 
@@ -141,7 +141,7 @@ def mods_from_parts(names, tweaks=(0.0, 0.0, 0.0), engine_complete=True):
 
 
 def load_carstats():
-    """cfg/carstats.ini via FUN_0046c460: accel[6] per class row (Gear0..5)."""
+    """cfg/carstats.ini via cpVehicleStats::load (0x46c460): accel[6] per class row (Gear0..5)."""
     rows = []
     with open(os.path.join(ROD, "cfg", "carstats.ini"), encoding="latin-1") as f:
         for line in f:
@@ -153,7 +153,7 @@ def load_carstats():
 
 
 def grab_car_stats(rows, t):
-    """FUN_0046c630 grabCarStats: clamp t to [7,17], interpolate rows."""
+    """0x46c630 grabCarStats: clamp t to [7,17], interpolate rows."""
     t = clamp(t, 7.0, 17.0)
     i = next((k for k in range(5) if CARSTATS_TIMES[k] <= t), 5)
     if i == 0:
@@ -258,12 +258,12 @@ class Vehicle:
         self.dist += self.v * math.cos(self.heading) * h
         self.lat += self.v * math.sin(self.heading) * h
 
-    def gear_max(self, g):                # FUN_00469810
+    def gear_max(self, g):                # Car_GetGearTopSpeed (0x469810)
         if g == -1:
             return NEUTRAL_MAXSPD
         return self.hp * 3.0 + (self.ms * 0.65 + 0.75) * GEAR_SPD[g]
 
-    def tach_call(self, started):         # FUN_004695e0, percent
+    def tach_call(self, started):         # Car_UpdateTach (0x4695e0), percent
         if self.gear < 0 or not started:
             return self.rpm
         g = self.gear
@@ -285,7 +285,7 @@ class Vehicle:
             self.tach = f32(0.1)
         return self.tach * 100.0
 
-    def throttle(self, amount=1.0):       # FUN_004693d0
+    def throttle(self, amount=1.0):       # cpVehiclePhysics::throttle (0x4693d0)
         if self.shift_t > 0.0:
             self.release()
             return
@@ -298,7 +298,7 @@ class Vehicle:
         if self.rpm >= 100.0:
             self.rpm = 98.0
 
-    def release(self):                    # FUN_004694d0
+    def release(self):                    # Car_ReleaseThrottle (0x4694d0)
         self.thr_flag2 = 0
         self.thr_flag = 0
         self.rpm -= self.dt * 60.0
@@ -312,7 +312,7 @@ class Vehicle:
                 self.rpm = max(self.rpm, abs(self.v_obs) * 100.0 / GEAR_SPD[self.gear])
             self.rpm = clamp(self.rpm, 0.0, 100.0)
 
-    def shift_up(self, started):          # FUN_00469160
+    def shift_up(self, started):          # cpVehiclePhysics::shiftUp (0x469160)
         if self.gear > 3:
             return False
         if self.gear >= 0:
@@ -331,7 +331,7 @@ class Vehicle:
         self.ev.add("up")
         return True
 
-    def shift_down(self):                 # FUN_00469340
+    def shift_down(self):                 # cpVehiclePhysics::shiftDown (0x469340)
         if self.gear < 0:
             return False
         self.gear -= 1
@@ -340,10 +340,10 @@ class Vehicle:
         self.ev.add("down")
         return True
 
-    def handbrake(self):                  # FUN_00468f80
+    def handbrake(self):                  # cpVehiclePhysics::handbrake (0x468f80)
         self.hb = 1
 
-    def steer_input(self, direction):     # FUN_00468d60 (only the sign of the input matters)
+    def steer_input(self, direction):     # cpVehiclePhysics::steer (0x468d60) (only the sign of the input matters)
         self.steering = 1
         if direction > 0 and self.steer < 0.0:
             self.steer = 0.0
@@ -355,7 +355,7 @@ class Vehicle:
         self.steer += sgn * self.dt * 0.5 * (STEER_MAX - abs(self.steer))
         self.steer = clamp(self.steer, -STEER_MAX, STEER_MAX)
 
-    def launch(self):                     # FUN_0046a7d0 (peel)
+    def launch(self):                     # Car_Launch (0x46a7d0) (peel)
         self.peel_t = 0.0
         self.peel_on = 1
         self.jeep_peel_t = 0.0
@@ -365,11 +365,11 @@ class Vehicle:
     def nitro_available(self):
         return self.has_nitro and not self.nitro_on and self.nitro_t < NITRO_TIME
 
-    def activate_nitro(self):             # FUN_0046a5a0
+    def activate_nitro(self):             # Car_ActivateNitro (0x46a5a0)
         self.nitro_on = 1
         self.ev.add("nitro")
 
-    def update(self, started, race_over, lane_limits=None):   # FUN_00469930
+    def update(self, started, race_over, lane_limits=None):   # Car_Update (0x469930)
         dt = self.dt
         speed = abs(self.v_obs)
         if lane_limits and not race_over and self.player and not self.finished:
@@ -377,13 +377,13 @@ class Vehicle:
             if (self.lat > 0.0 and abs(self.lat) > pos) or (self.lat < 0.0 and abs(self.lat) > neg):
                 self.handbrake()
                 self.ev.add("lane")
-        # FUN_00468f10
+        # cpVehiclePhysics::updateShiftTimer (0x468f10)
         if self.shift_t > 0.0:
             self.shift_t -= dt
             if self.shift_t < 0.0:
                 self.shift_t = 0.0
         self.thr = -0.75 if (self.thr_flag and self.gear >= 0) else 0.0
-        # FUN_00468e40
+        # cpVehiclePhysics::centerSteering (0x468e40)
         if self.steer != 0.0:
             if not self.steering:
                 d = dt * 5.0
@@ -392,28 +392,28 @@ class Vehicle:
                     self.steer = 0.0
             else:
                 self.thr *= min(1.0, 1.0 - abs(self.steer) * 0.4 + 0.7)
-        # vtable+0x2c: player engine sound FUN_0042aee0 reads the tach (AI slot 0x402270 is empty)
+        # vtable+0x2c: player engine sound cpJeep::updateEngineSound (0x42aee0) reads the tach (AI slot cpAiVehicle::engineSoundNop 0x402270 is empty)
         if self.player:
             self.tach_call(started)
             if self.gear > 3:
                 self.tach_call(started)
-        # FUN_0046a610 nitro burn
+        # Car_UpdateNitro (0x46a610) nitro burn
         if self.has_nitro and self.nitro_on:
             self.nitro_t += dt
             if self.nitro_t >= NITRO_TIME:
                 self.nitro_on = 0
                 self.nitro_t = NITRO_TIME     # one shot per race
                 self.ev.add("nitro_off")
-        # FUN_0046acc0 peel timer
+        # Physics_UpdatePeelOut (0x46acc0) peel timer
         if self.peel_on:
             self.peel_t += dt
             if self.peel_t >= PEEL_TIME:
                 self.peel_on = 0
                 self.peel_t = 0.0
-        # FUN_0046bdf0 broken down: handbrake every frame
+        # Physics_UpdateBrokenDown (0x46bdf0) broken down: handbrake every frame
         if self.broken:
             self.handbrake()
-        # FUN_00469880
+        # Car_UpdateThrottleValue (0x469880)
         if self.hb or not self.thr_flag:
             self.thr = 0.0
         # speed cap
@@ -461,11 +461,11 @@ class Vehicle:
                 f = (self.jeep_peel_t / self.jeep_peel_T) * 0.5
                 self.friction = 0.0 if f < 0.2 else f
         self.jeep_hb = self.hb
-        # FUN_00468a80
+        # cpVehiclePhysics::resetFrameInputs (0x468a80)
         self.hb = 0
         self.thr_flag = 0
         self.steering = 0
-        # HUD FUN_00426dc0 reads the player tach once per rendered frame
+        # HUD Hud_Update (0x426dc0) reads the player tach once per rendered frame
         if self.player:
             self.tach_call(started)
 
@@ -476,7 +476,7 @@ def ai_shift_threshold(t):
 
 
 def ai_drive(car, started, race_over, nitro_allowed):
-    """cpAiVehicle brain FUN_00401dc0 (live, not replay)."""
+    """cpAiVehicle brain cpAiVehicle::brain (0x401dc0) (live, not replay)."""
     if car.finished or race_over or car.hit:
         car.release()
         car.handbrake()
@@ -517,7 +517,7 @@ class Keys:
 
 
 def player_input(car, k, started):
-    """FUN_004214f0 (live). Returns True on a jump start (FUN_00423080(race, 4))."""
+    """Race_UpdatePlayerInput (0x4214f0) (live). Returns True on a jump start (Race_EndRace (0x423080)(race, 4))."""
     jump = False
     if not k.accel or car.finished:
         car.release()
@@ -549,7 +549,7 @@ def player_input(car, k, started):
 
 
 class RaceClock:
-    """FUN_0041d3a0 clocks + FUN_00427820 christmas tree + FUN_00422980 green."""
+    """Race_UpdateFrame (0x41d3a0) clocks + Hud_UpdateCountdownLights (0x427820) christmas tree + Race_OnGreenLight (0x422980) green."""
 
     def __init__(self):
         self.clock = 0.0                  # race+0x278

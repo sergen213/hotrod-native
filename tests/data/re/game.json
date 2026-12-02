@@ -72,7 +72,7 @@
   "Street Rod Spectacular"
  ],
  "respect_level": {
-  "fn": "FUN_004605c0",
+  "fn": "Profile_UpdateRespectLevel (0x4605c0)",
   "lt": [
    20,
    35,
@@ -81,7 +81,7 @@
   ]
  },
  "map_tier": {
-  "fn": "FUN_00463e90",
+  "fn": "Profile_AddRespect (0x463e90)",
   "gt": [
    20,
    40,

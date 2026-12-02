@@ -490,6 +490,7 @@ address,name,kind,signature,source,note
 0x00457da0,cpMenuSystem::create,func,"void __thiscall cpMenuSystem::create(void *this, int startup)",docs/FIDELITY.md:162,
 0x00459d97,?,code,,docs/re/screens/career.md:114,
 0x00459da8,?,code,,docs/re/strings.md:22,
+0x00459e20,CareerScreen_OnClick,func,,tests/data/re/save_layout.json:27,
 0x0045a3a0,Parts_LoadSlots,func,,docs/re/data.md:160,
 0x0045ab80,Parts_PickSlot,func,"int __thiscall Parts_PickSlot(void* this, short cat)",docs/re/economy.md:288,
 0x0045aba9,?,code,,docs/re/race.md:417,in Parts_PickSlot

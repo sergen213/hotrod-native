@@ -112,7 +112,7 @@ TEST(GameRace, DragTargetsAndOpponentTimes)
     }
 }
 
-// Event generation (FUN_004623a0): gap rand()%3+1, title rand()%13+1, tour inserted 7 weeks after weeks 13/19 mod 48.
+// Event generation (Career_GenerateEvent (0x4623a0)): gap rand()%3+1, title rand()%13+1, tour inserted 7 weeks after weeks 13/19 mod 48.
 TEST(GameCalendar, EventGeneration)
 {
     GameData empty;

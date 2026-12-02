@@ -87,7 +87,7 @@ TEST(PhysicsReference, TimedStockCarTracksOriginalMemory)
 }
 
 // Every AI opponent WineRef timed in the original at 60 fps (tests/data/re/reference_runs.json ai_runs): street
-// racers by TIME, drag AIs by bracket target. All seven mods = getModValue(T) (FUN_00418fb0/FUN_00418670).
+// racers by TIME, drag AIs by bracket target. All seven mods = getModValue(T) (Race_SetCarRecordTimeAndMods (0x418fb0)/cpGameStats::buildDragOpponent (0x418670)).
 // Tolerances: one frame plus the PSI phase (0.1 s), except mods-1 cars (T <= 9.1, sooper threshold 65): there the
 // tach right after the 2nd->3rd shift sits exactly at the threshold and frame-time jitter decides whether the AI
 // shifts again at once; the same car ran 8.867 (King, single) and 8.733 (Rocco, double), so 0.2 s.
@@ -100,10 +100,10 @@ TEST(PhysicsReference, AiOpponentsMatchOriginal)
     for (const auto& run : doc["ai_runs"]["runs"]) {
         const std::string who = run["opponent"];
         test::DragConfig c;
-        double nitroRate = 0.0; // street locations 0..1 never fire nitro (FUN_00401dc0)
+        double nitroRate = 0.0; // street locations 0..1 never fire nitro (cpAiVehicle::brain (0x401dc0))
         if (run.contains("time")) {
             c.time = run["time"].get<float>();
-            if (run["location"] == "Lakefront") nitroRate = 30.0; // location 4: (4 - 1) * 10 (FUN_00401370)
+            if (run["location"] == "Lakefront") nitroRate = 30.0; // location 4: (4 - 1) * 10 (cpAiVehicle::assemble (0x401370))
         } else {
             // drag: T = target + 0.1 - (rand() % 50) * 0.01. The qualifier's T comes from its logged 1st-gear cap
             // 6.1518 = 4.95 m + 2.25 -> mod 0.788 -> T 11.09; every stage-3 draw (<= 9.1) gives mods 1.

@@ -126,8 +126,8 @@ static double rdd(DWORD a) { double v = 0; ReadProcessMemory(g_proc, (void *)a, 
  * below 3.0 s (before green, legal with Brake held), release Brake <release-ms> after green.
  * Times are compared with the GAME race clock (race+0x278 − greenTime +0x268), so they are frame-quantised but
  * independent of the driver's polling lag. Prints one line per game frame after green and a final "result" line.
- * Addresses: race object DAT_004bd0ac (race.md §1), vehicle race+0x310, jeep vehicle+0xd4, playerET 0x4a07d0,
- * topSpeed (double, displayed units) 0x4a07e0. */
+ * Addresses: race object g_RaceGame (0x4bd0ac) (race.md §1), vehicle race+0x310, jeep vehicle+0xd4, playerET g_PlayerET 0x4a07d0,
+ * topSpeed (double, displayed units) g_RaceTopSpeed 0x4a07e0. */
 #include <tlhelp32.h>
 /* the game samples the keyboard once per frame: a tap must outlast one frame (30 ms was missed at 30 fps) */
 static DWORD g_eDown; /* non-blocking: released by the poll loop, so no frame is skipped in the log */

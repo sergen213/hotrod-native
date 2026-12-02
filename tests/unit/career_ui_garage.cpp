@@ -1,5 +1,5 @@
 // Garage-family helpers: paint shop decal list (incl. user-made decals per modding/Decal_Modding.pdf) and the
-// paint shop HSV conversions (FUN_004484c0 / FUN_004486e0).
+// paint shop HSV conversions (Paint_HsvToRgb (0x4484c0) / Paint_RgbToHsv (0x4486e0)).
 #include <filesystem>
 #include <format>
 #include <fstream>

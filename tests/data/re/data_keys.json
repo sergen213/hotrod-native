@@ -491,7 +491,7 @@
   {
    "file": "rod/cfg/Slot_Desc.ini",
    "status": "read",
-   "reader": "FUN_0045a3a0",
+   "reader": "Parts_LoadSlots (0x45a3a0)",
    "lines": [
     "BODY_00",
     "BODY_00",
@@ -691,7 +691,7 @@
   {
    "file": "rod/cfg/Slots_Body.ini",
    "status": "read",
-   "reader": "FUN_0045a3a0",
+   "reader": "Parts_LoadSlots (0x45a3a0)",
    "lines": [
     "BODY_00",
     "BODY_01",
@@ -706,7 +706,7 @@
   {
    "file": "rod/cfg/Slots_Chassis.ini",
    "status": "read",
-   "reader": "FUN_0045a3a0",
+   "reader": "Parts_LoadSlots (0x45a3a0)",
    "lines": [
     "CHASSIS_00",
     "CHASSIS_01",
@@ -728,7 +728,7 @@
   {
    "file": "rod/cfg/Slots_Engine.ini",
    "status": "read",
-   "reader": "FUN_0045a3a0",
+   "reader": "Parts_LoadSlots (0x45a3a0)",
    "lines": [
     "ENGINE_00",
     "ENGINE_01",
@@ -755,7 +755,7 @@
   {
    "file": "rod/cfg/Specularity.ini",
    "status": "read",
-   "reader": "FUN_0046d380,FUN_00424cf0",
+   "reader": "Race_LoadRace (0x46d380),Level_GetSpecularityRow (0x424cf0)",
    "lines": [
     "ShowRoom.LVL",
     "TRACK_01.LVL",
@@ -772,7 +772,7 @@
   {
    "file": "rod/cfg/Tires.ini",
    "status": "read",
-   "reader": "FUN_00408b20,FUN_0046b4c0",
+   "reader": "Car_BuildRaceCarRecord (0x408b20),Car_GetWheelModelName (0x46b4c0)",
    "lines": [
     "Stock_B",
     "Hub_01",
@@ -812,7 +812,7 @@
   {
    "file": "rod/cfg/ambients.ini",
    "status": "read",
-   "reader": "FUN_0041f540,FUN_0041fdf0",
+   "reader": "Level_LoadShowroom (0x41f540),Level_LoadRace (0x41fdf0)",
    "lines": [
     "ShowRoom.LVL",
     "TRACK_01.LVL",
@@ -858,7 +858,7 @@
   {
    "file": "rod/cfg/carstats.ini",
    "status": "read",
-   "reader": "FUN_0046c460",
+   "reader": "cpVehicleStats::load (0x46c460)",
    "lines": [
     "CLASS_A",
     "CLASS_B",
@@ -908,7 +908,7 @@
   {
    "file": "rod/cfg/body/B_Audio.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_Audio_00",
     "B_Audio_01",
@@ -920,7 +920,7 @@
   {
    "file": "rod/cfg/body/B_Chrome.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_Chrome_00"
    ],
@@ -930,7 +930,7 @@
   {
    "file": "rod/cfg/body/B_Decal.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_Decal_00"
    ],
@@ -940,7 +940,7 @@
   {
    "file": "rod/cfg/body/B_FogLight.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_FogLight_00",
     "B_FogLight_01"
@@ -951,7 +951,7 @@
   {
    "file": "rod/cfg/body/B_HeadLight.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_HeadLight_00",
     "B_HeadLight_01"
@@ -962,7 +962,7 @@
   {
    "file": "rod/cfg/body/B_Paint.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_Paint_00",
     "B_Paint_01",
@@ -974,7 +974,7 @@
   {
    "file": "rod/cfg/body/B_Scoops.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_Scoops_00",
     "B_Scoops_01",
@@ -986,7 +986,7 @@
   {
    "file": "rod/cfg/body/B_TailLight.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "B_TailLight_00",
     "B_TailLight_01"
@@ -997,7 +997,7 @@
   {
    "file": "rod/cfg/body/P_AudioA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1029,7 +1029,7 @@
   {
    "file": "rod/cfg/body/P_AudioB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1061,7 +1061,7 @@
   {
    "file": "rod/cfg/body/P_AudioC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1093,7 +1093,7 @@
   {
    "file": "rod/cfg/body/P_ChromeA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1125,7 +1125,7 @@
   {
    "file": "rod/cfg/body/P_DecalA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1157,7 +1157,7 @@
   {
    "file": "rod/cfg/body/P_DecalB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1189,7 +1189,7 @@
   {
    "file": "rod/cfg/body/P_DecalC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1221,7 +1221,7 @@
   {
    "file": "rod/cfg/body/P_FogLightA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1253,7 +1253,7 @@
   {
    "file": "rod/cfg/body/P_FogLightB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1285,7 +1285,7 @@
   {
    "file": "rod/cfg/body/P_HeadLightA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1317,7 +1317,7 @@
   {
    "file": "rod/cfg/body/P_HeadLightB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1349,7 +1349,7 @@
   {
    "file": "rod/cfg/body/P_PaintA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1381,7 +1381,7 @@
   {
    "file": "rod/cfg/body/P_PaintB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1413,7 +1413,7 @@
   {
    "file": "rod/cfg/body/P_PaintC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1445,7 +1445,7 @@
   {
    "file": "rod/cfg/body/P_ScoopsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1477,7 +1477,7 @@
   {
    "file": "rod/cfg/body/P_ScoopsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1509,7 +1509,7 @@
   {
    "file": "rod/cfg/body/P_ScoopsC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1541,7 +1541,7 @@
   {
    "file": "rod/cfg/body/P_TailLightA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1573,7 +1573,7 @@
   {
    "file": "rod/cfg/body/P_TailLightB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1605,7 +1605,7 @@
   {
    "file": "rod/cfg/chassis/C_Catalytic.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Catalytic_00",
     "C_Catalytic_01"
@@ -1616,7 +1616,7 @@
   {
    "file": "rod/cfg/chassis/C_DriveShaft.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_DriveShaft_00",
     "C_DriveShaft_01"
@@ -1627,7 +1627,7 @@
   {
    "file": "rod/cfg/chassis/C_Exhaust.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Exhaust_00",
     "C_Exhaust_01"
@@ -1638,7 +1638,7 @@
   {
    "file": "rod/cfg/chassis/C_Gears.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Gears_00",
     "C_Gears_01"
@@ -1649,7 +1649,7 @@
   {
    "file": "rod/cfg/chassis/C_Header.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Header_00",
     "C_Header_01",
@@ -1661,7 +1661,7 @@
   {
    "file": "rod/cfg/chassis/C_Rims.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Rims_00",
     "C_Rims_01",
@@ -1678,7 +1678,7 @@
   {
    "file": "rod/cfg/chassis/C_Rotors.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Rotors_00",
     "C_Rotors_01"
@@ -1689,7 +1689,7 @@
   {
    "file": "rod/cfg/chassis/C_Shocks.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Shocks_00",
     "C_Shocks_01",
@@ -1701,7 +1701,7 @@
   {
    "file": "rod/cfg/chassis/C_Springs.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Springs_00",
     "C_Springs_01",
@@ -1713,7 +1713,7 @@
   {
    "file": "rod/cfg/chassis/C_SwayBars.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_SwayBars_00",
     "C_SwayBars_01"
@@ -1724,7 +1724,7 @@
   {
    "file": "rod/cfg/chassis/C_Tires.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_TIRES_00",
     "C_TIRES_01",
@@ -1738,7 +1738,7 @@
   {
    "file": "rod/cfg/chassis/C_TractionBars.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_TractionBars_00",
     "C_TractionBars_01"
@@ -1749,7 +1749,7 @@
   {
    "file": "rod/cfg/chassis/C_Transmission.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "C_Transmission_00",
     "C_Transmission_01",
@@ -1761,7 +1761,7 @@
   {
    "file": "rod/cfg/chassis/P_CatalyticA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1793,7 +1793,7 @@
   {
    "file": "rod/cfg/chassis/P_CatalyticB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1825,7 +1825,7 @@
   {
    "file": "rod/cfg/chassis/P_DriveShaftA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1857,7 +1857,7 @@
   {
    "file": "rod/cfg/chassis/P_DriveShaftB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1889,7 +1889,7 @@
   {
    "file": "rod/cfg/chassis/P_ExhaustA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1921,7 +1921,7 @@
   {
    "file": "rod/cfg/chassis/P_ExhaustB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1953,7 +1953,7 @@
   {
    "file": "rod/cfg/chassis/P_GearsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -1985,7 +1985,7 @@
   {
    "file": "rod/cfg/chassis/P_GearsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2017,7 +2017,7 @@
   {
    "file": "rod/cfg/chassis/P_HeaderA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2049,7 +2049,7 @@
   {
    "file": "rod/cfg/chassis/P_HeaderB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2081,7 +2081,7 @@
   {
    "file": "rod/cfg/chassis/P_HeaderC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2113,7 +2113,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2145,7 +2145,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2177,7 +2177,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2209,7 +2209,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsD.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2241,7 +2241,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsE.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2273,7 +2273,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsF.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2305,7 +2305,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsG.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2337,7 +2337,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsH.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2369,7 +2369,7 @@
   {
    "file": "rod/cfg/chassis/P_RimsI.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2401,7 +2401,7 @@
   {
    "file": "rod/cfg/chassis/P_RotorsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2433,7 +2433,7 @@
   {
    "file": "rod/cfg/chassis/P_RotorsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2465,7 +2465,7 @@
   {
    "file": "rod/cfg/chassis/P_ShocksA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2497,7 +2497,7 @@
   {
    "file": "rod/cfg/chassis/P_ShocksB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2529,7 +2529,7 @@
   {
    "file": "rod/cfg/chassis/P_ShocksC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2561,7 +2561,7 @@
   {
    "file": "rod/cfg/chassis/P_SpringsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2593,7 +2593,7 @@
   {
    "file": "rod/cfg/chassis/P_SpringsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2625,7 +2625,7 @@
   {
    "file": "rod/cfg/chassis/P_SpringsC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2657,7 +2657,7 @@
   {
    "file": "rod/cfg/chassis/P_SwayBarsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2689,7 +2689,7 @@
   {
    "file": "rod/cfg/chassis/P_SwayBarsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2721,7 +2721,7 @@
   {
    "file": "rod/cfg/chassis/P_TiresA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2753,7 +2753,7 @@
   {
    "file": "rod/cfg/chassis/P_TiresB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2785,7 +2785,7 @@
   {
    "file": "rod/cfg/chassis/P_TiresC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2817,7 +2817,7 @@
   {
    "file": "rod/cfg/chassis/P_TiresD.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2849,7 +2849,7 @@
   {
    "file": "rod/cfg/chassis/P_TiresE.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2881,7 +2881,7 @@
   {
    "file": "rod/cfg/chassis/P_TractionBarsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2913,7 +2913,7 @@
   {
    "file": "rod/cfg/chassis/P_TractionBarsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2945,7 +2945,7 @@
   {
    "file": "rod/cfg/chassis/P_TransmissionA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -2977,7 +2977,7 @@
   {
    "file": "rod/cfg/chassis/P_TransmissionB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3009,7 +3009,7 @@
   {
    "file": "rod/cfg/chassis/P_TransmissionC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3041,7 +3041,7 @@
   {
    "file": "rod/cfg/engine/E_AirFilter.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_AirFilter_00",
     "E_AirFilter_01"
@@ -3052,7 +3052,7 @@
   {
    "file": "rod/cfg/engine/E_Blocks.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_BLOCK_00",
     "E_BLOCK_01",
@@ -3072,7 +3072,7 @@
   {
    "file": "rod/cfg/engine/E_CamShaft.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Camshaft_00",
     "E_Camshaft_01",
@@ -3084,7 +3084,7 @@
   {
    "file": "rod/cfg/engine/E_CylinderHeads.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_CylinderHead_00",
     "E_CylinderHead_01"
@@ -3095,7 +3095,7 @@
   {
    "file": "rod/cfg/engine/E_Distributer.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Distributer_00",
     "E_Distributer_01"
@@ -3106,7 +3106,7 @@
   {
    "file": "rod/cfg/engine/E_FI_CARB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_FI_CARB_00",
     "E_FI_CARB_01",
@@ -3119,7 +3119,7 @@
   {
    "file": "rod/cfg/engine/E_FuelFilter.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_FuelFilter_00",
     "E_FuelFilter_01"
@@ -3130,7 +3130,7 @@
   {
    "file": "rod/cfg/engine/E_FuelPump.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_FuelPump_00",
     "E_FuelPump_01"
@@ -3141,7 +3141,7 @@
   {
    "file": "rod/cfg/engine/E_FuelRail.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_FuelRail_00",
     "E_FuelRail_01"
@@ -3152,7 +3152,7 @@
   {
    "file": "rod/cfg/engine/E_Ignition.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Ignition_00",
     "E_Ignition_01"
@@ -3163,7 +3163,7 @@
   {
    "file": "rod/cfg/engine/E_Intake.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Intake_00",
     "E_Intake_01"
@@ -3174,7 +3174,7 @@
   {
    "file": "rod/cfg/engine/E_IntakeMan.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_IntakeMan_00",
     "E_IntakeMan_01"
@@ -3185,7 +3185,7 @@
   {
    "file": "rod/cfg/engine/E_N20.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_N20_00",
     "E_N20_01",
@@ -3197,7 +3197,7 @@
   {
    "file": "rod/cfg/engine/E_Oil.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_OIL_00",
     "E_OIL_01",
@@ -3209,7 +3209,7 @@
   {
    "file": "rod/cfg/engine/E_Oilcooler.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_OILCOOLER_00",
     "E_OILCOOLER_01"
@@ -3220,7 +3220,7 @@
   {
    "file": "rod/cfg/engine/E_Plugs.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_PLUGS_00",
     "E_PLUGS_01",
@@ -3232,7 +3232,7 @@
   {
    "file": "rod/cfg/engine/E_Radiator.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Radiator_00",
     "E_Radiator_01"
@@ -3243,7 +3243,7 @@
   {
    "file": "rod/cfg/engine/E_Turbo.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part list)",
+   "reader": "cpParts::load (0x45c0f0) (part list)",
    "lines": [
     "E_Turbo_00",
     "E_Turbo_01",
@@ -3258,7 +3258,7 @@
   {
    "file": "rod/cfg/engine/P_AirFilterA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3290,7 +3290,7 @@
   {
    "file": "rod/cfg/engine/P_AirFilterB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3322,7 +3322,7 @@
   {
    "file": "rod/cfg/engine/P_BlockA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3354,7 +3354,7 @@
   {
    "file": "rod/cfg/engine/P_BlockB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3386,7 +3386,7 @@
   {
    "file": "rod/cfg/engine/P_BlockC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3418,7 +3418,7 @@
   {
    "file": "rod/cfg/engine/P_BlockD.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3450,7 +3450,7 @@
   {
    "file": "rod/cfg/engine/P_BlockE.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3482,7 +3482,7 @@
   {
    "file": "rod/cfg/engine/P_BlockF.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3514,7 +3514,7 @@
   {
    "file": "rod/cfg/engine/P_BlockG.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3546,7 +3546,7 @@
   {
    "file": "rod/cfg/engine/P_BlockH.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3578,7 +3578,7 @@
   {
    "file": "rod/cfg/engine/P_BlockI.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3610,7 +3610,7 @@
   {
    "file": "rod/cfg/engine/P_BlockJ.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3642,7 +3642,7 @@
   {
    "file": "rod/cfg/engine/P_BlockK.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3674,7 +3674,7 @@
   {
    "file": "rod/cfg/engine/P_CamShaftA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3706,7 +3706,7 @@
   {
    "file": "rod/cfg/engine/P_CamShaftB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3738,7 +3738,7 @@
   {
    "file": "rod/cfg/engine/P_CamShaftC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3770,7 +3770,7 @@
   {
    "file": "rod/cfg/engine/P_CylinderHeadsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3802,7 +3802,7 @@
   {
    "file": "rod/cfg/engine/P_CylinderHeadsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3834,7 +3834,7 @@
   {
    "file": "rod/cfg/engine/P_DistributerA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3866,7 +3866,7 @@
   {
    "file": "rod/cfg/engine/P_DistributerB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3898,7 +3898,7 @@
   {
    "file": "rod/cfg/engine/P_FI_CARBA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3930,7 +3930,7 @@
   {
    "file": "rod/cfg/engine/P_FI_CARBB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3962,7 +3962,7 @@
   {
    "file": "rod/cfg/engine/P_FI_CARBC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -3994,7 +3994,7 @@
   {
    "file": "rod/cfg/engine/P_FI_CARBD.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4026,7 +4026,7 @@
   {
    "file": "rod/cfg/engine/P_FuelFilterA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4058,7 +4058,7 @@
   {
    "file": "rod/cfg/engine/P_FuelFilterB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4090,7 +4090,7 @@
   {
    "file": "rod/cfg/engine/P_FuelPumpA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4122,7 +4122,7 @@
   {
    "file": "rod/cfg/engine/P_FuelPumpB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4154,7 +4154,7 @@
   {
    "file": "rod/cfg/engine/P_FuelRailA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4186,7 +4186,7 @@
   {
    "file": "rod/cfg/engine/P_FuelRailB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4218,7 +4218,7 @@
   {
    "file": "rod/cfg/engine/P_IgnitionA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4250,7 +4250,7 @@
   {
    "file": "rod/cfg/engine/P_IgnitionB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4282,7 +4282,7 @@
   {
    "file": "rod/cfg/engine/P_IntakeA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4314,7 +4314,7 @@
   {
    "file": "rod/cfg/engine/P_IntakeB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4346,7 +4346,7 @@
   {
    "file": "rod/cfg/engine/P_IntakeManA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4378,7 +4378,7 @@
   {
    "file": "rod/cfg/engine/P_IntakeManB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4410,7 +4410,7 @@
   {
    "file": "rod/cfg/engine/P_N20A.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4442,7 +4442,7 @@
   {
    "file": "rod/cfg/engine/P_N20B.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4474,7 +4474,7 @@
   {
    "file": "rod/cfg/engine/P_N20C.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4506,7 +4506,7 @@
   {
    "file": "rod/cfg/engine/P_OilA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4538,7 +4538,7 @@
   {
    "file": "rod/cfg/engine/P_OilB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4570,7 +4570,7 @@
   {
    "file": "rod/cfg/engine/P_OilC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4602,7 +4602,7 @@
   {
    "file": "rod/cfg/engine/P_OilcoolerA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4634,7 +4634,7 @@
   {
    "file": "rod/cfg/engine/P_OilcoolerB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4666,7 +4666,7 @@
   {
    "file": "rod/cfg/engine/P_PlugsA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4698,7 +4698,7 @@
   {
    "file": "rod/cfg/engine/P_PlugsB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4730,7 +4730,7 @@
   {
    "file": "rod/cfg/engine/P_PlugsC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4762,7 +4762,7 @@
   {
    "file": "rod/cfg/engine/P_RadiatorA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4794,7 +4794,7 @@
   {
    "file": "rod/cfg/engine/P_RadiatorB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4826,7 +4826,7 @@
   {
    "file": "rod/cfg/engine/P_TurboA.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4858,7 +4858,7 @@
   {
    "file": "rod/cfg/engine/P_TurboB.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4890,7 +4890,7 @@
   {
    "file": "rod/cfg/engine/P_TurboC.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4922,7 +4922,7 @@
   {
    "file": "rod/cfg/engine/P_TurboD.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4954,7 +4954,7 @@
   {
    "file": "rod/cfg/engine/P_TurboE.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -4986,7 +4986,7 @@
   {
    "file": "rod/cfg/engine/P_TurboF.ini",
    "status": "read",
-   "reader": "FUN_0045c0f0 (part ini, by line position)",
+   "reader": "cpParts::load (0x45c0f0) (part ini, by line position)",
    "lines": [
     "PART_NAME",
     "PART_TYPE",
@@ -5018,7 +5018,7 @@
   {
    "file": "rod/cfg/racers/Racer01.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5048,7 +5048,7 @@
   {
    "file": "rod/cfg/racers/Racer02.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5078,7 +5078,7 @@
   {
    "file": "rod/cfg/racers/Racer03.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5108,7 +5108,7 @@
   {
    "file": "rod/cfg/racers/Racer04.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5138,7 +5138,7 @@
   {
    "file": "rod/cfg/racers/Racer05.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5168,7 +5168,7 @@
   {
    "file": "rod/cfg/racers/Racer06.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5198,7 +5198,7 @@
   {
    "file": "rod/cfg/racers/Racer07.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5228,7 +5228,7 @@
   {
    "file": "rod/cfg/racers/Racer08.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5258,7 +5258,7 @@
   {
    "file": "rod/cfg/racers/Racer09.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5288,7 +5288,7 @@
   {
    "file": "rod/cfg/racers/Racer10.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5318,7 +5318,7 @@
   {
    "file": "rod/cfg/racers/Racer11.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5348,7 +5348,7 @@
   {
    "file": "rod/cfg/racers/Racer12.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5378,7 +5378,7 @@
   {
    "file": "rod/cfg/racers/Racer13.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5408,7 +5408,7 @@
   {
    "file": "rod/cfg/racers/Racer14.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5438,7 +5438,7 @@
   {
    "file": "rod/cfg/racers/Racer15.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5468,7 +5468,7 @@
   {
    "file": "rod/cfg/racers/Racer16.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5498,7 +5498,7 @@
   {
    "file": "rod/cfg/racers/Racer17.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5528,7 +5528,7 @@
   {
    "file": "rod/cfg/racers/Racer18.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5558,7 +5558,7 @@
   {
    "file": "rod/cfg/racers/Racer19.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5588,7 +5588,7 @@
   {
    "file": "rod/cfg/racers/Racer20.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5618,7 +5618,7 @@
   {
    "file": "rod/cfg/racers/Racer21.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5648,7 +5648,7 @@
   {
    "file": "rod/cfg/racers/Racer22.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5678,7 +5678,7 @@
   {
    "file": "rod/cfg/racers/Racer23.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5708,7 +5708,7 @@
   {
    "file": "rod/cfg/racers/Racer24.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5738,7 +5738,7 @@
   {
    "file": "rod/cfg/racers/Racer25.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5768,7 +5768,7 @@
   {
    "file": "rod/cfg/racers/Racer26.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5798,7 +5798,7 @@
   {
    "file": "rod/cfg/racers/Racer27.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5828,7 +5828,7 @@
   {
    "file": "rod/cfg/racers/Racer28.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5858,7 +5858,7 @@
   {
    "file": "rod/cfg/racers/Racer29.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5888,7 +5888,7 @@
   {
    "file": "rod/cfg/racers/Racer30.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5918,7 +5918,7 @@
   {
    "file": "rod/cfg/racers/Racer31.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5948,7 +5948,7 @@
   {
    "file": "rod/cfg/racers/Racer32.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -5978,7 +5978,7 @@
   {
    "file": "rod/cfg/racers/Racer33.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6008,7 +6008,7 @@
   {
    "file": "rod/cfg/racers/Racer34.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6038,7 +6038,7 @@
   {
    "file": "rod/cfg/racers/Racer35.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6068,7 +6068,7 @@
   {
    "file": "rod/cfg/racers/Racer36.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6098,7 +6098,7 @@
   {
    "file": "rod/cfg/racers/Racer37.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6128,7 +6128,7 @@
   {
    "file": "rod/cfg/racers/Racer38.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6158,7 +6158,7 @@
   {
    "file": "rod/cfg/racers/Racer39.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6188,7 +6188,7 @@
   {
    "file": "rod/cfg/racers/Racer40.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6218,7 +6218,7 @@
   {
    "file": "rod/cfg/racers/Racer41.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6248,7 +6248,7 @@
   {
    "file": "rod/cfg/racers/Racer42.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6278,7 +6278,7 @@
   {
    "file": "rod/cfg/racers/Racer43.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6308,7 +6308,7 @@
   {
    "file": "rod/cfg/racers/Racer44.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6338,7 +6338,7 @@
   {
    "file": "rod/cfg/racers/Racer45.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6368,7 +6368,7 @@
   {
    "file": "rod/cfg/racers/Racer46.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6398,7 +6398,7 @@
   {
    "file": "rod/cfg/racers/Racer47.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6428,7 +6428,7 @@
   {
    "file": "rod/cfg/racers/Racer48.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6458,7 +6458,7 @@
   {
    "file": "rod/cfg/racers/Racer49.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6488,7 +6488,7 @@
   {
    "file": "rod/cfg/racers/Racer50.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS",
     "NAME",
@@ -6518,7 +6518,7 @@
   {
    "file": "rod/cfg/racers/Racers.ini",
    "status": "read",
-   "reader": "FUN_00465940",
+   "reader": "Racers_LoadDatabase (0x465940)",
    "lines": [
     "CLASS_E",
     "CLASS_E",
@@ -6577,7 +6577,7 @@
   {
    "file": "game/cfg/gameoptions.ini (installer component configs)",
    "status": "read",
-   "reader": "startup FUN_0046de10",
+   "reader": "startup Game_Main (0x46de10)",
    "lines": [
     "FULL_SCREEN",
     "DATAFILE",
@@ -6594,7 +6594,7 @@
   {
    "file": "game/cfg/cars/Car01.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6607,7 +6607,7 @@
   {
    "file": "game/cfg/cars/Car02.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6620,7 +6620,7 @@
   {
    "file": "game/cfg/cars/Car03.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6633,7 +6633,7 @@
   {
    "file": "game/cfg/cars/Car04.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6646,7 +6646,7 @@
   {
    "file": "game/cfg/cars/Car05.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6659,7 +6659,7 @@
   {
    "file": "game/cfg/cars/Car06.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6672,7 +6672,7 @@
   {
    "file": "game/cfg/cars/Car07.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6685,7 +6685,7 @@
   {
    "file": "game/cfg/cars/Car08.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6698,7 +6698,7 @@
   {
    "file": "game/cfg/cars/Car09.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6711,7 +6711,7 @@
   {
    "file": "game/cfg/cars/Car10.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6724,7 +6724,7 @@
   {
    "file": "game/cfg/cars/Car11.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6737,7 +6737,7 @@
   {
    "file": "game/cfg/cars/Car12.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6750,7 +6750,7 @@
   {
    "file": "game/cfg/cars/Car13.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6763,7 +6763,7 @@
   {
    "file": "game/cfg/cars/Car14.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6776,7 +6776,7 @@
   {
    "file": "game/cfg/cars/Car15.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6789,7 +6789,7 @@
   {
    "file": "game/cfg/cars/Car16.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6802,7 +6802,7 @@
   {
    "file": "game/cfg/cars/Car17.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6815,7 +6815,7 @@
   {
    "file": "game/cfg/cars/Car18.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6828,7 +6828,7 @@
   {
    "file": "game/cfg/cars/Car19.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6841,7 +6841,7 @@
   {
    "file": "game/cfg/cars/Car20.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6854,7 +6854,7 @@
   {
    "file": "game/cfg/cars/CarB.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6867,7 +6867,7 @@
   {
    "file": "game/cfg/cars/CarI.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6880,7 +6880,7 @@
   {
    "file": "game/cfg/cars/CarR.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",
@@ -6893,7 +6893,7 @@
   {
    "file": "game/cfg/cars/CarS.ini",
    "status": "read",
-   "reader": "FUN_00405990 FindFirstFileA cfg\\cars\\*.ini",
+   "reader": "Data_LoadCarInis (0x405990) FindFirstFileA cfg\\cars\\*.ini",
    "lines": [
     "CAR_YEAR",
     "CAR_MODEL",

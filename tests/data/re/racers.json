@@ -1,5 +1,5 @@
 {
- "_source": "cfg/racers/Racers.ini + RacerNN.ini via FUN_00465940 line map; perf_mod = FUN_00419170(TIME) piecewise-linear (interpolation form [INFERENCE] linear between listed points)",
+ "_source": "cfg/racers/Racers.ini + RacerNN.ini via Racers_LoadDatabase (0x465940) line map; perf_mod = getModValue (0x419170)(TIME) piecewise-linear (interpolation form [INFERENCE] linear between listed points)",
  "getModVal_points": [
   [
    21.95,

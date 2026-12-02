@@ -653,7 +653,7 @@
     ]
   },
   "ai_runs": {
-    "description": "Opponent ETs in the original at a 60 fps cap (DXVK maxFrameRate=60), wkey timed driver; opponent ET = 0x4a07cc (oppET) and = AI z (race+0x318 vehicle +0x24) crossing start+157.48. Player car stock (180 hp).",
+    "description": "Opponent ETs in the original at a 60 fps cap (DXVK maxFrameRate=60), wkey timed driver; opponent ET = g_OpponentET 0x4a07cc (oppET) and = AI z (race+0x318 vehicle +0x24) crossing start+157.48. Player car stock (180 hp).",
     "script": "tools/wine-reference/airun.sh (street, profile STOCKE snapshot saves/s03_before_ai60) / manual MOISDNE flow (saves/s04_moisdne_tier4: respectMilestone patched to 4)",
     "runs": [
       {
@@ -723,7 +723,7 @@
         "ai_z_crossing": 8.7167,
         "ai_max_speed": 31.02,
         "ai_first_motion_s": 0.3,
-        "note": "curStage 0x4a080c poked to 3 (memory write) on the dragstrip screen; target table untouched"
+        "note": "curStage g_DragCurStage 0x4a080c poked to 3 (memory write) on the dragstrip screen; target table untouched"
       }
     ]
   },
