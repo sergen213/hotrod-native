@@ -11,6 +11,7 @@
 #include "core/image.h"
 #include "core/log.h"
 #include "core/paths.h"
+#include "audio/selftest_ops.h"
 #include "core/settings.h"
 #include "core/vfs.h"
 #include "devtools/selftest.h"
@@ -275,6 +276,7 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const hr::core::Vfs& v
 int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs)
 {
     hr::devtools::registerBuiltinOps();
+    hr::audio::registerSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;

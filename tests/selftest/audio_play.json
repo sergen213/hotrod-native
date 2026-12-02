@@ -1,0 +1,9 @@
+{
+  "name": "audio_play",
+  "renderer": "none",
+  "steps": [
+    {"op": "audio_play", "path": "ButtonClick.WAV", "ms": 300, "driver": "dummy"},
+    {"op": "audio_play", "path": "CARSND_TURBO_IDLE.WAV", "ms": 300, "driver": "dummy"},
+    {"op": "audio_play", "path": "Title.ogg", "ms": 500, "driver": "dummy"}
+  ]
+}

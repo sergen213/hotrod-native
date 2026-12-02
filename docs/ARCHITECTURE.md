@@ -15,6 +15,7 @@ The original runs on Canopy's in-house **Cine** engine (`CineCore`, `Cine3D`, `C
 | `src/render_vk` | `hr_render_vk` | Vulkan 1.3 backend (`vk_renderer.h`: `hr::render::vk::createRenderer`) |
 | `src/platform` | `hr_platform` | SDL3 window, display modes, event pump, fixed-timestep loop, clocks |
 | `src/audio` | `hr_audio` | SDL3 audio device, mixer, WAV/OGG decode, 3D-ish engine sound |
+| `src/media` | `hr_media` | FFmpeg video decode (title.avi, MS-MPEG4 v2) streamed into renderer textures |
 | `src/input` | `hr_input` | keyboard/mouse/gamepad/wheel/pedals, bindings, calibration, dead zones |
 | `src/physics` | `hr_physics` | vehicle drivetrain/tyre simulation reproducing CinePhysics/HotRod.exe behaviour |
 | `src/game` | `hr_game` | game data (cars, parts, racers, tracks), career, economy, race rules, AI |
