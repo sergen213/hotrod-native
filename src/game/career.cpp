@@ -106,14 +106,15 @@ int respectLevelFor(int t)
 
 int dragPlacement(int cur, const std::array<int, 4>& w)
 {
+    if (cur == 0) return 1; // qualifying not run yet: 1st, before the qualified check (dragstrip reference)
     if (!w[0]) return -1;
     const bool s1 = w[1] != 0, s2 = w[2] != 0, s3 = w[3] != 0;
     switch (cur) {
-    case 0:
     case 1: return 1;
     case 2: return s1 ? 1 : 3;
     case 3: return (s1 && s2) ? 1 : ((s1 || s2) ? 3 : 5);
-    default: return (s1 && s2) ? (s3 ? 1 : 2) : ((s1 || s2) ? 4 - s3 : 6 - s3);
+    case 4: return (s1 && s2) ? (s3 ? 1 : 2) : ((s1 || s2) ? 4 - s3 : 6 - s3);
+    default: return 0;
     }
 }
 

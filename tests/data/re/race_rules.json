@@ -68,7 +68,8 @@
   "drag_placement": {
     "function": "0x4193f0",
     "cases": [
-      {"qualified": false, "place": -1},
+      {"qualified": false, "cur": 0, "place": 1}, {"qualified": false, "cur": 1, "place": -1},
+      {"qualified": false, "cur": 4, "place": -1}, {"cur": 5, "place": 0},
       {"cur": 2, "s1": true, "place": 1}, {"cur": 2, "s1": false, "place": 3},
       {"cur": 3, "s1": true, "s2": true, "place": 1}, {"cur": 3, "s1": true, "s2": false, "place": 3},
       {"cur": 3, "s1": false, "s2": true, "place": 3}, {"cur": 3, "s1": false, "s2": false, "place": 5},

@@ -108,7 +108,7 @@ Both at (212,194).
 
 ## 9. Sound
 
-0x19 Parts_Store.ogg once per session on enter (flag `DAT_004a0dd0`, not during pre-load); voicetip button; stopped by Back/Esc.
+0x19 Parts_Store.ogg once per profile (flag in profile +0x15c, save.md) on enter (flag `DAT_004a0dd0`, not during pre-load); voicetip button; stopped by Back/Esc.
 
 ## 10. UNKNOWN
 

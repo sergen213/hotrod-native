@@ -141,7 +141,7 @@ Buy FUN_00448870: re-checks cost ≤ cash (else returns 0); cash −= cost; cloc
 
 ## 9. Sound
 
-0x18 Paint_Car_Screen.ogg once per session on enter (flag `DAT_004a0dcc`, not during pre-load); voicetip button; stopped by Esc (not by Back).
+0x18 Paint_Car_Screen.ogg once per profile (flag in profile +0x15c, save.md) on enter (flag `DAT_004a0dcc`, not during pre-load); voicetip button; stopped by Esc (not by Back).
 
 ## 10. UNKNOWN
 

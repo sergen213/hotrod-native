@@ -15,7 +15,6 @@ namespace {
 
 int g_entering = -1;   // DAT_0048d5e4: row being named (-1 = not entering)
 int g_selected = 0;    // DAT_004a0b08
-bool g_tipPlayed = false; // DAT_004a0db4
 
 constexpr std::uint8_t kRowKeys[8] = {0xd0, 0xc8, 0xc0, 0xb8, 0xb0, 0xa8, 0xa0, 0x98};
 
@@ -57,8 +56,7 @@ public:
         rebuild();
         if (auto* pm = menu_.services().profiles) g_selected = pm->currentIndex();
         askNext_ = askBack_ = savePopup_ = savedPopup_ = selectPopup_ = pleasePopup_ = loadReq_ = false;
-        if (!menu_.initialising() && !g_tipPlayed) {
-            g_tipPlayed = true;
+        if (menu_.claimVoiceTip(10)) { // DAT_004a0db4
             menu_.playSound(0x1a);
         }
     }

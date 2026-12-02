@@ -227,8 +227,7 @@ public:
         addRollover("menu\\shopper_parts\\shopper_parts_autodeals_roll.jpg", 0, 0xff000000);
         addRollover("menu\\shopper_parts\\shopper_parts_events_roll.jpg", 2, 0xf8000000);
         addRollover("menu\\shopper_parts\\shopper_parts_back_roll.jpg", 0x23, 0xb8000000);
-        if (!menu_.initialising() && !hub().tipShopper) {
-            hub().tipShopper = true;
+        if (menu_.claimVoiceTip(19)) { // DAT_004a0dd8
             menu_.playSound(snd::ShopperTip);
         }
     }

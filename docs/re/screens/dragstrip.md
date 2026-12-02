@@ -19,7 +19,7 @@ else `won[stage] = 1`, stage++. Type 7: `time[stage] = DAT_004a07d0`, `won[stage
 Both: stage = 4 if the car fails FUN_00406130 (part broken). Then switch 0x0e, except type 7 when stage == 4, all four
 won and `week % 48 == 20` → magazine 0x1e (week = date / 36, FUN_00462000).
 
-Placing FUN_004193f0 (r1..r3 = stage wins): stage 0 or 1 → 1; not qualified → -1 (DQ); stage 2 → r1 ? 1 : 3;
+Placing FUN_004193f0 (r1..r3 = stage wins): stage 0 → 1 (checked first: an unrun qualifying shows "1st", dragstrip reference); not qualified → -1 (DQ); stage 1 → 1; stage 2 → r1 ? 1 : 3;
 stage 3 → r1&&r2: 1, exactly one: 3, none: 5; stage 4 → r1&&r2: 2-r3, exactly one: 4-r3, none: 6-r3; other → 0.
 
 ## Entry

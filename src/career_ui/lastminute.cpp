@@ -54,8 +54,7 @@ public:
         } else {
             v_ = {0.0, 0.5, 0.0};
         }
-        if (!garageTips().lastMinute) {
-            garageTips().lastMinute = true;
+        if (menu_.claimVoiceTip(13)) { // DAT_004a0dc0
             menu_.playSound(gsnd::LastMinuteTip);
         }
     }

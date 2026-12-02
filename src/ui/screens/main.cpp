@@ -9,7 +9,6 @@ namespace hr::ui {
 
 namespace {
 
-bool g_welcomePlayed = false; // DAT_004a0d8c: auto voice tip once per process
 
 class MainScreen final : public Screen {
 public:
@@ -95,8 +94,7 @@ public:
 
     void frame(std::uint32_t) override // 00440560
     {
-        if (!menu_.initialising() && menu_.titleCounter() > 3 && !g_welcomePlayed) {
-            g_welcomePlayed = true;
+        if (menu_.titleCounter() > 3 && menu_.claimVoiceTip(0)) { // DAT_004a0d8c
             menu_.playSound(0x13);
         }
         if (mpPending_) {

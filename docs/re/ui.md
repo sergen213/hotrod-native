@@ -253,7 +253,7 @@ play-if-idle FUN_004167b0, stop FUN_00416900. Files are in `sounds/` (rod) / `og
 
 The `ogg/*_Screen.ogg` etc. (10–27 s) are Dave McClelland voice tips, not music. Menu music is the
 `LONG_MENU_AMBIENT.OGG` loop. Each screen with a voice tip plays it from its voicetip button
-(`generic\voicetip.jpg`/`voicetip_roll.jpg`, 55x55) and some auto-play it once per session guarded by
+(`generic\voicetip.jpg`/`voicetip_roll.jpg`, 55x55) and some auto-play it once per profile (flag in profile +0x15c, save.md) guarded by
 global flags (e.g. main menu FUN_00440560: id 0x13 once `DAT_004a0d8c`; last-minute enter FUN_0043ffb0:
 id 0x16 once `DAT_004a0dc0`); navigation buttons stop the screen's tip (FUN_00416900). Exact triggers
 per screen: see the screen docs.

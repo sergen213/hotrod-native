@@ -204,7 +204,7 @@ shelf), sold[selected] = 1; YES or NO → selected = -1. No popup: Esc (1) press
 
 ### Sound
 
-Voice tip 0x1c auto-plays once per session on enter (`DAT_004a0dd8` once-flag; not during preload).
+Voice tip 0x1c auto-plays once per profile (flag in profile +0x15c, save.md) on enter (`DAT_004a0dd8` once-flag; not during preload).
 
 ---
 

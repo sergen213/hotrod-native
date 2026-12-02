@@ -11,6 +11,7 @@
 #include "core/log.h"
 #include "core/settings.h"
 #include "core/vfs.h"
+#include "game/career.h"
 #include "input/input_system.h"
 #include "render/canvas.h"
 #include "save/settings_cfg.h"
@@ -497,6 +498,16 @@ void MenuSystem::updateMenuInput()
     const bool back = st.down(Action::MenuBack);
     if (back && !padBack_) keyboard_.inject(dik::Escape);
     padBack_ = back;
+}
+
+bool MenuSystem::claimVoiceTip(int index)
+{
+    if (initialising_) return false;
+    auto& flags = services_.career ? services_.career->profile().voiceTipPlayed : voiceTips_;
+    auto& f = flags.at(static_cast<std::size_t>(index));
+    if (f) return false;
+    f = 1;
+    return true;
 }
 
 void MenuSystem::playSound(int id)

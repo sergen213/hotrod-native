@@ -196,7 +196,7 @@ All at (212,194), 400x110.
 
 ## 9. Sound
 
-- 0x14 Garage_Screen.ogg: auto once per session on enter (flag `DAT_004a0dbc`, not during pre-load); voicetip button; stopped by every navigation button and Esc.
+- 0x14 Garage_Screen.ogg: auto once per profile (flag in profile +0x15c, save.md) on enter (flag `DAT_004a0dbc`, not during pre-load); voicetip button; stopped by every navigation button and Esc.
 - 0x0d Work_On_It.WAV (play-if-idle) on install/uninstall; 2 KeyHit.WAV per clock hour ticked; 1/3 generic click/hover.
 
 ## 10. UNKNOWN

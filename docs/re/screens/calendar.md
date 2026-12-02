@@ -219,7 +219,7 @@ FUN_00431190 returns `(popupIndex+1, yes)`:
 
 ## Sounds / voice tips
 
-0x1b Racing_Events.ogg (auto once per session on enter, flag `DAT_004a0dc8`; rid 0 button),
+0x1b Racing_Events.ogg (auto once per profile (flag in profile +0x15c, save.md) on enter, flag `DAT_004a0dc8`; rid 0 button),
 0x1d Skip_to_Race_Day.ogg (rid 38 button). Navigation buttons and Skip/Register stop both.
 
 ## UNKNOWN

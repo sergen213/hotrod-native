@@ -95,7 +95,7 @@ Reader then clamps `penaltyTier` to ≤ `respectLevel` and sets `currentProfile 
 | 0x124 | 0x12c | char[40] | coversDir | e.g. `covers\TESTER`; copied with full-length `strcpy`, bytes after NUL are stale | see above |
 | 0x14c | 0x154 | i32 | magazineCovers | covers earned, capped at 10 (0x0041cca0) | 0 |
 | 0x150 | 0x158 | u32 | respectMilestone | highest total-respect milestone announced: >20→1, >40→2, >60→3, >80→4 (FUN_00463e90); race map unlocks `milestone+1` areas (FUN_00441c10) | 0 |
-| 0x154 | 0x15c | i32[50] | voiceTipPlayed | per-screen “tip already played” flags; seen indices 0 main menu (FUN_00440560), 9 race map (FUN_00441c10), 13 last-minute tweaks (FUN_0043ffb0), 17 parts store (FUN_0044a090); others UNKNOWN | 0 |
+| 0x154 | 0x15c | i32[50] | voiceTipPlayed | per-screen “tip already played” flags; indices 0 main menu (FUN_00440560), 9 race map, 10 profile, 11 racers, 12 garage, 13 last-minute tweaks, 15 calendar, 16 paint shop, 17 parts store, 19 shopper parts page (globals 0x4a0d8c + 4·i); others unused. Persisted with the profile, so a reloaded profile does not replay its tips (Wine audio capture, FIDELITY.md) | 0 |
 
 Every header byte is covered; no padding.
 

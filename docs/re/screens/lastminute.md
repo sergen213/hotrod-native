@@ -86,7 +86,7 @@ None.
 
 ## 9. Sound
 
-0x16 Last_Minute_Tweaks.ogg auto-played once per session on enter (flag `DAT_004a0dc0`, not during pre-load `DAT_004a0a9c`); voicetip button; stopped by Back/Race.
+0x16 Last_Minute_Tweaks.ogg auto-played once per profile (flag in profile +0x15c, save.md) on enter (flag `DAT_004a0dc0`, not during pre-load `DAT_004a0a9c`); voicetip button; stopped by Back/Race.
 
 ## 10. UNKNOWN
 

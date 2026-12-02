@@ -24,10 +24,6 @@ inline constexpr int KeyHit = 2, WorkOnIt = 0x0d, GarageTip = 0x14, LastMinuteTi
 
 // Once-per-session voice tips: DAT_004a0dbc garage, DAT_004a0dd0 parts store, DAT_004a0dcc paint shop,
 // DAT_004a0dc0 last minute.
-struct GarageTips {
-    bool garage = false, parts = false, paint = false, lastMinute = false;
-};
-GarageTips& garageTips();
 
 // Performance read-outs of a car (cpCarStats getters with the car's own tweaks, race.md §12).
 struct CarReadout {

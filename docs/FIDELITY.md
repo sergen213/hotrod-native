@@ -29,28 +29,30 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 
 | Screen | RMSE GL | RMSE VK | Status |
 |---|---:|---:|---|
-| apitrace_garage | 29.5 | 29.5 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| apitrace_race | 50.5 | 50.5 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
+| apitrace_garage | 22.6 | 22.5 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| apitrace_race | 51.2 | 51.2 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | awards | 4.5 | 4.5 | match |
 | calendar | 5.0 | 5.0 | match |
 | calendar_event | 9.9 | 9.9 | match |
+| calendar_skip_popup | 4.6 | 4.6 | match (new reference); event week random |
 | controls | 7.8 | 7.8 | match |
 | credits | 1.3 | 1.3 | match |
 | display | 7.3 | 7.3 | match; resolution list is the port's own mode list |
+| dragstrip | 20.7 | 20.7 | fixed (placing showed D.Q. before qualifying); event name random |
 | garage | 25.6 | 25.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| garage_after_blown | 24.4 | 24.4 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| garage_after_blown | 24.5 | 24.5 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_after_paint | 17.7 | 17.7 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_after_testtrack | 23.6 | 23.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| garage_after_tt02 | 23.1 | 23.1 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| garage_blown_part_selected | 23.0 | 23.0 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| garage_after_tt02 | 23.2 | 23.2 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| garage_blown_part_selected | 20.5 | 20.5 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_body | 20.6 | 20.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_chassis | 22.2 | 22.2 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_part_selected | 24.9 | 24.9 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| garage_race_blocked_blown | 43.2 | 43.2 | known diff: port shows the on-blocks popup (garage.md, +0x40c); reference only flashes the red X |
-| garage_reloaded | 24.1 | 24.1 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| garage_sellcar_popup | 23.2 | 23.2 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| garage_race_blocked_blown | 20.4 | 20.4 | fixed reference: the on-blocks popup stays until a key/click (`fa_garage_race_blocked.mkv`); port matches; car random |
+| garage_reloaded | 24.2 | 24.2 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| garage_sellcar_popup | 23.3 | 23.3 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | garage_viewcar | 53.6 | 53.6 | fixed (orbit camera/FOV); remaining = random car model/colour |
-| hiscores | 7.1 | 7.1 | fixed (best times recorded); port ETs differ (physics) |
+| hiscores | 7.4 | 7.4 | fixed (best times recorded); port ETs differ (physics) |
 | intro_title_logo | 3.0 | 3.0 | match (video decode/scaling noise) |
 | intro_title_video | 61.6 | 61.6 | match; fast camera move, ±1 video frame alignment dominates RMSE |
 | intro_valusoft_video | 16.1 | 16.1 | match (video decode/scaling noise) |
@@ -58,6 +60,18 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 | lastminute | 1.5 | 1.5 | match |
 | main_menu | 1.6 | 1.6 | match |
 | map | 1.0 | 1.0 | match |
+| moisdne_created | - | - | match |
+| moisdne_garage | - | - | match |
+| moisdne_map | - | - | match |
+| moisdne_map_tier4 | - | - | match |
+| moisdne_racers_lake | - | - | match |
+| moisdne_registered | - | - | match |
+| moisdne_shopper_events | - | - | match |
+| moisdne_skip_popup | - | - | match |
+| moisdne_typing | - | - | match |
+| mp_host | 3.7 | 3.7 | match (new reference) |
+| mp_internet | 2.0 | 2.0 | match (new reference) |
+| mp_lan | 1.0 | 1.0 | match (new reference) |
 | multiplayer | 3.7 | 3.7 | match |
 | multiplayer_next_returns_main | 106.3 | 106.3 | env difference: port hosts the lobby; under Wine DirectPlay fails and Next returns to the main menu |
 | options | 1.1 | 1.1 | match |
@@ -71,7 +85,7 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 | profile_from_garage | 5.1 | 5.1 | match |
 | profile_new_popup | 2.1 | 2.1 | match |
 | profile_save_popup | 7.0 | 7.0 | match |
-| profile_saved | 30.6 | 30.6 | known diff: port shows "PROFILE SAVED." popup, original shows none 2 s after the click (pending Wine timing capture) |
+| profile_saved | 17.4 | 17.4 | fixed reference: the popup stays until a key/click (Wine video `analysis/reference/audio/fa_profile_saved_popup.mkv`); port matches; profile rows differ (save state) |
 | profile_typing_name | 2.9 | 2.9 | match |
 | quickstats_dnf | 5.6 | 5.6 | match |
 | quickstats_lost | 20.1 | 20.1 | layout match; ETs/opponent from physics + RNG |
@@ -79,14 +93,14 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 | race_flyover_quick | 41.4 | 41.4 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | race_flyover_testtrack | 45.8 | 45.8 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | race_in_progress_country | 46.0 | 46.0 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
-| race_in_progress_quick | 53.6 | 53.6 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
+| race_in_progress_quick | 53.2 | 53.2 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | race_in_progress_testtrack | 31.0 | 31.0 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | race_loading | 3.7 | 3.7 | match |
 | race_tree_country | 41.0 | 41.0 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
 | race_tree_quick | 42.3 | 42.3 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
-| race_tree_testtrack | 30.7 | 30.7 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
-| racers | 14.5 | 14.5 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| racers_selected | 10.1 | 10.1 | match |
+| race_tree_testtrack | 31.6 | 31.6 | HUD fixed (tach needle); remaining = random cars/opponent, physics ET, flyover/tree phase |
+| racers | 14.6 | 14.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| racers_selected | 10.3 | 10.3 | match |
 | shopper_cars | 34.2 | 34.2 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | shopper_cars_buy | 30.3 | 30.3 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | shopper_cars_namecar | 30.3 | 30.3 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
@@ -98,18 +112,30 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 | shopper_parts | 31.7 | 31.8 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | sound | 1.2 | 1.2 | match |
 | splash_when_no_title_video | 1.2 | 1.2 | match |
-| stats_career_blew_part | 34.4 | 34.4 | layout match; ETs/opponent from physics + RNG |
-| stock_STOCKB_garage | 23.9 | 23.9 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| stats_career_blew_part | 34.1 | 34.1 | layout match; ETs/opponent from physics + RNG |
+| stock_STOCKB_garage | 18.0 | 18.0 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | stock_STOCKB_profile | 6.9 | 6.9 | match |
-| stock_STOCKB_shopper | 34.6 | 34.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| stock_STOCKC_garage | 19.6 | 19.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| stock_STOCKC_profile | 8.6 | 8.6 | match |
+| stock_STOCKB_shopper | 32.4 | 32.4 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| stock_STOCKC_garage | 25.0 | 25.0 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| stock_STOCKC_profile | 8.7 | 8.7 | match |
 | stock_STOCKC_shopper | 32.6 | 32.6 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
-| stock_STOCKE_garage | 22.4 | 22.4 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
+| stock_STOCKE_garage | 24.4 | 24.4 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 | stock_STOCKE_profile | 10.0 | 10.0 | match |
 | stock_STOCKE_shopper | 33.4 | 33.4 | layout match; random content (srand(time): car, colour, deals, parts, racers, event week) |
 
 ## Fixed in this audit
+
+- OK popups ("PROFILE SAVED.", garage "up on blocks"): settled with timed Wine captures (own harness copy,
+  `analysis/reference/audio/fa_*.mkv`): both stay until a key or click, exactly as the port does. The old
+  references were taken before the click had registered; both were retaken (manifest `# fidelity-audit` rows).
+- Voice tips were "once per process" in the port; the original keeps the once-flags in the **profile**
+  (`voiceTipPlayed`, profile +0x15c, e.g. DAT_004a0d8c = [0] main menu, saved with it). Wine audio capture:
+  a profile that had heard the welcome/profile tips got neither after a restart, while its first garage visit
+  still played the garage tip. All ten screens now use `MenuSystem::claimVoiceTip(index)` on the loaded profile
+  (`src/ui/menu.{h,cpp}`, `src/ui/screens/{main,profile}.cpp`, `src/career_ui/{garage,lastminute,paintshop,
+  partstore,hub_calendar,hub_map,hub_racers,hub_shopper}.cpp`, removed `GarageTips`/`HubState` flags).
+- Drag strip CURRENT STANDING showed "D.Q." before qualifying; FUN_004193f0 returns 1st for stage 0 before the
+  qualified check (`src/game/career.cpp`, `tests/data/re/race_rules.json`, `tests/unit/game_rules.cpp`).
 
 - Race HUD: the tach needle was never visible (drawn in the same pass before the cluster quad). The cluster now
   draws in its own pass, and the needle material (srShader 0x80c533, SRC_ALPHA/ONE + alpha test) maps to an
@@ -138,13 +164,19 @@ Ghidra dump) was matched to its port counterpart:
 |---|---|---|
 | ButtonClick (1) on a registered click, MouseOver (3) on hover change, KeyHit (2) typing (garage name, MP chat) | ui/menu.cpp, career_ui/garage.cpp, net_ui | match |
 | Title.ogg (0x0f) with the title video, stopped on skip/end; ambience not started during the video | ui/menu.cpp | match |
-| Voice tips auto-played once per session on first entry (flag + not during menu init): main 0x13 (titleCounter > 3), profile 0x1a, garage 0x14, parts 0x19, paint 0x18, shopper *parts* page 0x1c, calendar 0x1b, racers 0x17, map 0x1e, last minute 0x16 | per-screen code | match (flow log) |
+| Voice tips auto-played once per **profile** on first entry (profile voiceTipPlayed flag + not during menu init): main 0x13 (titleCounter > 3), profile 0x1a, garage 0x14, parts 0x19, paint 0x18, shopper *parts* page 0x1c, calendar 0x1b, racers 0x17, map 0x1e, last minute 0x16 | MenuSystem::claimVoiceTip | fixed (was once per process) |
 | Voice-tip buttons replay their tip; navigation buttons stop it (calendar also stops 0x1d/0x1b, racers too) | per-screen code | match |
 | RubberStamp 0x0c (events + Hot Rod shopper), Work_On_It 0x0d (garage), Start_1 beep 8 (MP setup) | career_ui, net_ui | match |
 | Race: Revs 5 at start unless test track, tree Start_3/2/1/GO (10/9/8/11), Win 7 / Lose 6 per result event, Engine_Damage 0x0e on breakdown, bullet time 0x10–0x12; menu ambience stopped at race start, restarted on leave | race/session.cpp, race_mode.cpp | match |
 
+Wine audio capture (`analysis/reference/audio/fa_menu_flow.flac` + `_actions.log`, PulseAudio null sink recorded
+as float32 because Wine plays the stream at −84 dB): ButtonClick on every click, MouseOver on hover changes,
+Garage_Screen on the first garage visit, Shopper on the Parts Galore page (not Auto Deals), Racing_Events on
+the calendar, RubberStamp on event registration, Win_Race at the 30 s timeout of an idle quick race — all as in
+the port. Welcome/Profile tips: once per profile (see Fixed).
+
 Regression test: `tests/selftest/audio_triggers.json` (op `audio_events` reads the new `GameSounds` event log:
-title, skip, welcome tip, profile tip once per session, stops, race start/finish, jump-start DQ).
+title, skip, welcome tip, profile tip once per profile, stops, race start/finish, jump-start DQ).
 
 Transitions: menu screen changes are instantaneous in the original (ui.md) and the port. The race-start loading
 fade (HUD_BlackFade_01) was wrong: the port held the picture opaque until t 30 because a key without material
@@ -155,11 +187,9 @@ fields was treated as a sample; the original interpolates 20 → 40 through it (
 
 | Area | Difference | Reason |
 |---|---|---|
-| Profile → Save Profile | port shows "PROFILE SAVED." until dismissed; original shows nothing 2 s after the click | RE of `FUN_00431190` shows the popup; why it is gone in the capture is unexplained (popup may be dismissed by the same click). Needs a timed Wine capture. |
-| Garage RACE!! with a blown part | port shows "Hey! Your car is up on blocks!"; reference only flashes the red X | same OK-popup pattern as above; RE (garage.md) says the popup is raised. |
-| Both OK popups above | — | Both are kind-0 popups closed by FUN_00431190 on any pending DIK (keyboard poll 0x46d8c2 sets "pending" on a key-down edge, clears it on release) or the menu left-click edge (+0x50, cleared every frame by FUN_00456720). No reference capture shows any kind-0 popup, while Yes/No popups do appear; static RE gives no reason for an immediate close, so a harness input artefact is suspected. Port keeps the RE behaviour until the timed Wine captures (requested from WineRef) decide. |
 | Race ETs | port ≈ 24 s on the test track for every stock car, original 28–30 s | physics tuning (physics owner). |
 | Race flyover / tree phase | camera position at the same wall-clock time differs by ~0.5–1 s | reference times are measured from a video, HUD-appear detection lag. |
 | Multiplayer Next | port hosts the lobby; Wine returns to the main menu | DirectPlay unavailable under Wine. |
 | Display options | resolution list | port lists its own modes. |
-| Screens without a reference | MP Internet/LAN setup, lobby, magazine, drag strip | not captured yet (Wine harness queue). |
+| Screens without a reference | MP lobby (0x19), magazine (0x1e) | lobby: DirectPlay fails under Wine; magazine: needs earned covers (a won Hot Rod Tour). |
+| Voice tips in Wine audio | a tip may be missing from a capture | flags are per profile (see Fixed); captures made with a profile that had already heard the tip have no tip — expected. |

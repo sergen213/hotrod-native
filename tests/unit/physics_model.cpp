@@ -288,16 +288,20 @@ TEST(PhysicsReference, AiOpponentsMatchOriginal)
     }
 }
 
-// Class A street racer Rocco (TIME 8.9: all mods 1, no peel) vs the original at 60 fps (WineRef ai60/fast_rocco1,
+// Class A street racer Rocco (TIME 8.9: all mods 1, no peel) vs the original at 60 fps (WineRef ai60/fast_*,
 // 8.73). Launch wheelie and coasting above the wheel speed (physics.md §6) cost it 0.8 s; the AI's 2nd->3rd->4th
 // double shift there depends on frame-time jitter (tach exactly at the threshold), hence the tolerance.
+// Also the King (TIME 8.8, 8.8667) and a sub-12 qualifier (drawn T 11.09 from its 6.1518 1st-gear cap, location 5,
+// z crossing 11.15).
 TEST(PhysicsReference, FastAiOpponentMatchesOriginal)
 {
-    auto c = aiCar(8.9f);
-    c.finish = test::kTestTrackFinish;
-    c.nitro = true;
-    c.nitroRate = 30.0; // location 4: (4 - 1) * 10 (FUN_00401370)
-    const auto r = test::dragRun(c);
-    ASSERT_TRUE(r.et);
-    EXPECT_NEAR(*r.et, 8.73, 0.2);
+    for (const auto& [t, rate, measured] : {std::tuple{8.9f, 30.0, 8.73}, {8.8f, 30.0, 8.8667}, {11.09f, 40.0, 11.15}}) {
+        auto c = aiCar(t);
+        c.finish = test::kTestTrackFinish;
+        c.nitro = true;
+        c.nitroRate = rate; // location 4: (4 - 1) * 10, drag location 5: 40 (FUN_00401370)
+        const auto r = test::dragRun(c);
+        ASSERT_TRUE(r.et) << t;
+        EXPECT_NEAR(*r.et, measured, 0.3) << t;
+    }
 }

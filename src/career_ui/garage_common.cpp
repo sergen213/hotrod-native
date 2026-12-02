@@ -11,12 +11,6 @@
 
 namespace hr::career_ui {
 
-GarageTips& garageTips()
-{
-    static GarageTips t;
-    return t;
-}
-
 CarReadout carReadout(const game::Career& c, const game::Car& car)
 {
     const race::CarSpec s = race::carSpec(c, car); // same getters as FUN_00408b20 (tweaks, engine-complete rule)

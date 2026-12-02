@@ -85,8 +85,7 @@ public:
         if (menu_.initialising()) return;
         stage_.unload();
         if (car) stage_.load(*c, *car);
-        if (!garageTips().garage) {
-            garageTips().garage = true;
+        if (menu_.claimVoiceTip(12)) { // DAT_004a0dbc
             menu_.playSound(gsnd::GarageTip);
         }
     }

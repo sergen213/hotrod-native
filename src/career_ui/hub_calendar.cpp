@@ -55,8 +55,7 @@ public:
             for (std::size_t i = 0; i < ev.size() && i < 4; ++i) // only the first 4 records (i*0x1c <= 0x6f)
                 if (ev[i].week == week_) row_ = static_cast<int>(i);
         }
-        if (!menu_.initialising() && !hub().tipCalendar) {
-            hub().tipCalendar = true;
+        if (menu_.claimVoiceTip(15)) { // DAT_004a0dc8
             menu_.playSound(snd::RacingEventsTip);
         }
     }

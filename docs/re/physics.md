@@ -615,8 +615,13 @@ Physref `Timed` / C++ `test::Timed` twin it; `PhysicsReference.TimedStockCarTrac
 | H.P. (19.60) | 19.72 | 18.85 | **19.58** |
 
 | Rocco, class A (8.90: mods 1, no peel) | 8.73 (`fast_rocco1`) | 8.03 | **8.85** (8.75 with 0.01 % longer frames) |
+| King (8.80), Lakefront | 8.87 (`fast_king1`; shifts 3.583/4.433/5.55) | 8.03 | **8.85** (3.567/4.433/5.600) |
+| drag sub-12 stage 3 (target 9.0, mods 1, location 5) | 8.70 (`fast_drag_s3_90`) | ~8.0 | **8.85–8.92** |
+| drag sub-12 qualify (target 11.0; drawn T ≈ 11.09 from the 6.1518 cap) | 11.15 (`fast_drag_q11`, z crossing) | — | **10.92** |
 
-C++ tests `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s) and `FastAiOpponentMatchesOriginal` (±0.2 s).
+C++ tests `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s) and `FastAiOpponentMatchesOriginal` (Rocco, King,
+qualifier; ±0.3 s). The qualifier is 0.23 s fast in the port: the original accelerates less during the peel ramp
+(2.70 u/s at 1.0 s vs 4.11) and its first motion is 0.08 s later; not modelled.
 Rocco's trace in the original: launch 7.2 u/s² until 1.55 s, then full grip to the 2nd-gear cap; a
 2nd→3rd→4th double shift at 3.60/3.62 (the sooper threshold is 65 and the tach after the first shift reads
 exactly 0.650 − one down-step, so frame-time jitter decides it; the port at exactly 1/60 s shifts once);

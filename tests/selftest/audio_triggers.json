@@ -82,7 +82,7 @@
       "expect": [
         "I1"
       ],
-      "note": "second visits: no tips (once per session)"
+      "note": "second visits: no tips (once per profile, voiceTipPlayed)"
     },
     {
       "op": "race_start",

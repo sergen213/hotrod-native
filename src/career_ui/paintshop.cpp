@@ -60,8 +60,7 @@ public:
         addRollover("menu\\paintshop\\paint_buyit_roll.jpg", 26, 0x98000000);
         addRollover("menu\\paintshop\\paint_back_roll.jpg", 27, 0xa8000000);
         if (menu_.initialising()) return;
-        if (!garageTips().paint) {
-            garageTips().paint = true;
+        if (menu_.claimVoiceTip(16)) { // DAT_004a0dcc
             menu_.playSound(gsnd::PaintTip);
         }
         stage_.unload();

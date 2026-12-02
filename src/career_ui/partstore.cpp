@@ -57,8 +57,7 @@ public:
         addRollover("menu\\partstore\\parts_engine_dnarrow.jpg", 24, 0xbc000000);
         addRollover("menu\\partstore\\parts_back_roll.jpg", 37, 0xac000000);
         addRollover("menu\\generic\\voicetip_roll.jpg", 0, 0xa8000000);
-        if (!menu_.initialising() && !garageTips().parts) {
-            garageTips().parts = true;
+        if (menu_.claimVoiceTip(17)) { // DAT_004a0dd0
             menu_.playSound(gsnd::PartsTip);
         }
     }

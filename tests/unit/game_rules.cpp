@@ -77,8 +77,8 @@ TEST(GameRace, PlacementAndQualify)
 {
     const json r = fixture("race_rules.json");
     for (const auto& c : r["drag_placement"]["cases"]) {
-        if (!c.value("qualified", true)) {
-            EXPECT_EQ(dragPlacement(0, {}), c["place"].get<int>());
+        if (!c.value("qualified", true)) { // stage 0 (qualifying not run) is 1st before the qualified check
+            EXPECT_EQ(dragPlacement(c["cur"].get<int>(), {}), c["place"].get<int>()) << c.dump();
             continue;
         }
         std::array<int, 4> won{1, 0, 0, 0}; // [0] = qualified

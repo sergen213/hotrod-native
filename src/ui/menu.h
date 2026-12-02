@@ -3,6 +3,7 @@
 // FUN_00457140. Screens of other modules are added through registerScreen() (ui/registry.h) without editing hr_ui.
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -207,6 +208,9 @@ public:
     // then current = main. False when the fonts cannot be loaded.
     bool build(std::string& error);
     bool initialising() const { return initialising_; } // DAT_004a0a9c
+    // Auto voice tip of a screen (profile +0x15c voiceTipPlayed[index], e.g. DAT_004a0d8c = [0] main menu): true once
+    // per *profile* (the flags are saved with it), never during the init pre-pass; marks the tip played.
+    bool claimVoiceTip(int index);
 
     // FUN_00456690: unload current, enter the new screen (instantaneous). Unregistered ids show a
     // "not yet available" placeholder and log an error.
@@ -282,6 +286,7 @@ private:
     Screen* currentScreen_ = nullptr;
     int current_ = 0;
     bool initialising_ = false;
+    std::array<std::int32_t, 50> voiceTips_{}; // without a career (tests): process-wide flags
     std::vector<int> missing_;
     std::vector<std::string> frameText_;
 

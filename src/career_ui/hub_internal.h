@@ -32,8 +32,6 @@ inline constexpr int RubberStamp = 0x0c, OpponentTip = 0x17, RacingEventsTip = 0
 }
 
 struct HubState {
-    // Once-per-session voice tips: DAT_004a0dc8 calendar, DAT_004a0db0 map, DAT_004a0db8 racers, DAT_004a0dd8 shopper.
-    bool tipCalendar = false, tipMap = false, tipRacers = false, tipShopper = false;
     int track = 0; // DAT_004a04f0 lo16: 0..4 street locations, 5 drag strip
     // Shopper events / HR fields (+0x388 event index, +0x38c came-from screen) written by callers after the switch.
     int shopperEvent = -1, shopperFrom = -1;

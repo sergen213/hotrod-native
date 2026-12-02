@@ -47,8 +47,7 @@ public:
         addRollover("menu\\map\\map_lake_roll.jpg", 3, 0xff000000);
         addRollover("menu\\map\\map_dragstrip_roll.jpg", 7, 0xec000000);
         addRollover("menu\\map\\map_back_roll.jpg", 9, 0xe8000000);
-        if (!menu_.initialising() && !hub().tipMap) {
-            hub().tipMap = true;
+        if (menu_.claimVoiceTip(9)) { // DAT_004a0db0
             menu_.playSound(snd::StartingRaceTip);
         }
     }

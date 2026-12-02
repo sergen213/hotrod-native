@@ -54,8 +54,7 @@ public:
         addRollover("menu\\generic\\voicetip_roll.jpg", 6, 0xe0000000);
         addRollover("menu\\racers\\racers_back_roll.jpg", 20, 0xe8000000);
         addRollover("menu\\racers\\racers_race_roll.jpg", 19, 0xe4000000);
-        if (!menu_.initialising() && !hub().tipRacers) {
-            hub().tipRacers = true;
+        if (menu_.claimVoiceTip(11)) { // DAT_004a0db8
             menu_.playSound(snd::OpponentTip);
         }
     }
