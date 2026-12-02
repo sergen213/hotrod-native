@@ -693,7 +693,6 @@ void registerScreens()
     ui::registerScreen(sid::MultiInternet, [st](ui::MenuSystem& m) { return std::make_unique<SetupScreen>(m, sid::MultiInternet, 1, st); });
     ui::registerScreen(sid::MultiLan, [st](ui::MenuSystem& m) { return std::make_unique<SetupScreen>(m, sid::MultiLan, 2, st); });
     ui::registerScreen(sid::MultiLobby, [st](ui::MenuSystem& m) { return std::make_unique<LobbyScreen>(m, st); });
-    registerSelfTestOps();
 }
 
 } // namespace hr::net_ui

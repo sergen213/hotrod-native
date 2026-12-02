@@ -22,6 +22,7 @@
 #include "career_ui/hub.h"
 #include "career_ui/garage.h"
 #include "net_ui/screens.h"
+#include "net_ui/state.h"
 #include "input/selftest_ops.h"
 #include "save/selftest_ops.h"
 #include "core/settings.h"
@@ -251,6 +252,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
     hr::career_ui::registerHubSelfTestOps();
     hr::career_ui::registerGarageSelfTestOps();
     hr::launcher::registerSelfTestOps();
+    hr::net_ui::registerSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
