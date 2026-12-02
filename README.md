@@ -4,7 +4,23 @@ A native Linux reimplementation of **Hot Rod: American Street Drag** (Canopy Gam
 C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel exactly like the
 original. It runs on **your own copy of the original game**: no game data is included or distributed.
 
-Status: early development (renderers, data formats and the menu background are in; gameplay is being rebuilt).
+## Status
+
+The whole game is playable natively on OpenGL and Vulkan:
+
+- **Career:** $5,000 start, used-car lots, the four shopper pages, garage, part store, paint shop (colours,
+  decals), last-minute tweaks, calendar, city map, street races (cash, part and pink-slip bets), drag events, the
+  King, the Hot Rod Tour and magazine covers. Profiles are byte-compatible with the original `PlayerProfileNN.cfg`
+  (old saves import).
+- **Races:** Quick Race and every career race type, with the original Christmas tree, HUD, cameras, replay, skid
+  marks, voice tips, music and sounds.
+- **Multiplayer:** LAN only, with this port's own protocol; it cannot play against the original Windows game.
+  The original's Internet play used GameSpy and is gone.
+- **Physics:** the original's deterministic 60 Hz drag model. It is calibrated against timed runs of the
+  original under Wine; player and AI elapsed times match within about 0.2 s.
+
+Every screen is compared against screenshots of the original: see [docs/FIDELITY.md](docs/FIDELITY.md) for the
+per-screen results and the known differences. Reverse-engineering notes are in [docs/re/](docs/re/README.md).
 
 ## Requirements
 

@@ -36,8 +36,9 @@ constexpr double kLimitSlope = 2.69, kLimitTorque0 = 2.5, kLimitTrigger = 1.6;
 // off the car brakes at the traction rate down to this speed (WineRef ai60/fast_rocco1).
 constexpr double kCoastFloor = 10.44;
 // shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Launch wheelie"): while the nudge window is open
-// (0x1a8 < 1.5 s after launch, gear < 2; asm 0x46a1a7) the car accelerates at this rate at most.
-constexpr double kWheelieAccel = 7.2;
+// (0x1a8 < 1.5 s after launch, gear < 2; asm 0x46a1a7) the traction is scaled by a factor that falls linearly with
+// the nudge pitch L from 1 (L = 0) to kWheelieFactor (L >= kWheelieLFull).
+constexpr double kWheelieFactor = 0.38, kWheelieLFull = 0.1;
 
 constexpr float kLaneTable[6][2]{{1.0f, 1.5f}, {1.0f, 1.2f}, {1.0f, 1.85f}, {1.0f, 1.7f}, {1.0f, 1.7f}, {1.5f, 1.2f}};
 } // namespace
@@ -59,6 +60,11 @@ void VehicleSim::beginFrame(double dt)
     pitch_ += pitchRate_ * dt;
 }
 
+double VehicleSim::nudgeLift() const
+{
+    return (double(m_.hp) * 0.75 + double(m_.wTrac) * 0.25 + double(m_.sTrac) * 0.25) * 0.4;
+}
+
 double VehicleSim::speedLimit() const
 {
     const double torque = 12.0 - (1.0 - double(m_.maxSpd)) * 10.0; // jeep+0x58 per wheel
@@ -68,7 +74,8 @@ double VehicleSim::speedLimit() const
 void VehicleSim::psiStep(double h)
 {
     const double aMax = friction_ * kGroundFriction * kGEff;
-    const double aDrive = wheelie_ ? std::min(aMax, kWheelieAccel) : aMax;
+    const double aDrive = wheelie_ ? aMax * std::max(kWheelieFactor, 1.0 - (1.0 - kWheelieFactor) * nudgeLift() / kWheelieLFull)
+                                   : aMax;
     if (!torqueOn_) limited_ = false; // wheels drop back to rolling speed
     if (jeepHb_) {
         v_ = std::max(0.0, v_ - aMax * h);
@@ -287,7 +294,7 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
     cap_ = cap_ > 0.0 ? std::min(gm, cap_) : 0.0;
     torqueOn_ = thr_ != 0.0;
     // launch nudge: upward impulse 0.5 ahead of the centre, limited by the body pitch -> wheelie
-    const double L = (double(m_.hp) * 0.75 + double(m_.wTrac) * 0.25 + double(m_.sTrac) * 0.25) * 0.4;
+    const double L = nudgeLift();
     const double s = std::sin(pitch_);
     wheelie_ = L > 0.0 && peelOn_ && peelT_ < 1.5 && gear_ < 2;
     if (wheelie_ && s <= L)

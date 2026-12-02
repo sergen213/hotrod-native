@@ -55,9 +55,12 @@ LIMIT_TRIGGER = 1.6           # measured: stock falls at 13.33, Speedy at 13.10,
 # WineRef ai60/fast_rocco1 13.03 -> 10.44 (double shift), 21.43 -> 19.35 (0.125 s shift); stock shifts below it.
 COAST_FLOOR = 10.44
 # Launch wheelie: while the binary's nudge window is open (peel flag, 0x1a8 < 1.5 s after launch, gear < 2,
-# 0x46a1a7) the car accelerates at WHEELIE_ACCEL at most. shortcut: measured, mechanism unknown (physics.md
-# section 6 "Launch wheelie"): fast_rocco1 (mods 1, no peel) 7.2 u/s^2 until 1.55 s, then full grip.
-WHEELIE_ACCEL = 7.2
+# 0x46a1a7) the traction is scaled by a factor falling linearly with the nudge pitch L from 1 (L = 0) to
+# WHEELIE_FACTOR (L >= WHEELIE_L_FULL). shortcut: measured, mechanism unknown (physics.md
+# section 6 "Launch wheelie"): fast_rocco1 7.2 u/s^2 at friction 1.65, fast_drag_q11 ~1.25 in the peel ramp and
+# ~6.3 after it, i.e. ~0.38 of the traction (WineRef ai60).
+WHEELIE_FACTOR = 0.38
+WHEELIE_L_FULL = 0.1            # fitted: H.P. (L 0.06), q11 (0.39), Rocco/King (0.5), Speedy/stock (~0.01)
 PSI = 1.0 / 66.0              # IVP delta_PSI_time: double 0x3f8f07c1f07c1f08 pushed at 0x1001e00f (set_delta_PSI_time
                               # 0x1001e4a0); WineRef timed60 memlog: a 2-PSI frame every 10 frames at 60 fps
 BODY_MASS = 1.0               # props+0x7c
@@ -227,9 +230,13 @@ class Vehicle:
         torque = 12.0 - (1.0 - self.ms) * 10.0          # jeep+0x58 per wheel
         return 0.9 * (math.pi / 2.0) / PSI * WHEEL_RADIUS + LIMIT_SLOPE * max(0.0, torque - LIMIT_TORQUE0)
 
+    def wheelie_factor(self):
+        L = (self.hp * 0.75 + self.wt * 0.25 + self.st * 0.25) * 0.4
+        return max(WHEELIE_FACTOR, 1.0 - (1.0 - WHEELIE_FACTOR) * L / WHEELIE_L_FULL)
+
     def psi_step(self, h):
         a_max = self.friction * GROUND_FRICTION * G_EFF
-        a_drive = min(a_max, WHEELIE_ACCEL) if self.wheelie else a_max
+        a_drive = a_max * self.wheelie_factor() if self.wheelie else a_max
         if not self.torque_on:
             self.limited = False                         # wheels drop back to rolling speed
         if self.jeep_hb:

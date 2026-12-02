@@ -95,7 +95,8 @@ public:
     double tachFraction() const { return tach_; }      // smoothed in-race tach (+0x2e0), -1 before first read
     double tachPercent(bool started) const;            // what FUN_004695e0 would report, without advancing
     double speedCap() const { return cap_; }           // +0x180
-    double speedLimit() const;                         // wheel-spin speed limit (measured, physics.md §6)
+    double speedLimit() const;
+    double nudgeLift() const; // launch nudge pitch limit L = 0.4(0.75hp + 0.25wTrac + 0.25sTrac)                         // wheel-spin speed limit (measured, physics.md §6)
     double gearTopSpeed(int gear) const;               // FUN_00469810
     double shiftTimer() const { return shiftT_; }      // +0xa0
     double steerValue() const { return steer_; }       // +0xbc, [-2.5, 2.5]

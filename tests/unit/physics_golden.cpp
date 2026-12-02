@@ -85,3 +85,40 @@ TEST(PhysicsReference, TimedStockCarTracksOriginalMemory)
         EXPECT_NEAR((*it)[5], row[4].get<double>(), 0.25) << "speed t " << t;
     }
 }
+
+// Every AI opponent WineRef timed in the original at 60 fps (tests/data/re/reference_runs.json ai_runs): street
+// racers by TIME, drag AIs by bracket target. All seven mods = getModValue(T) (FUN_00418fb0/FUN_00418670).
+// Tolerances: one frame plus the PSI phase (0.1 s), except mods-1 cars (T <= 9.1, sooper threshold 65): there the
+// tach right after the 2nd->3rd shift sits exactly at the threshold and frame-time jitter decides whether the AI
+// shifts again at once; the same car ran 8.867 (King, single) and 8.733 (Rocco, double), so 0.2 s.
+TEST(PhysicsReference, AiOpponentsMatchOriginal)
+{
+    std::ifstream in(HR_TEST_DATA_DIR "/re/reference_runs.json");
+    ASSERT_TRUE(in.good());
+    const auto doc = nlohmann::json::parse(in);
+    int checked = 0;
+    for (const auto& run : doc["ai_runs"]["runs"]) {
+        const std::string who = run["opponent"];
+        test::DragConfig c;
+        double nitroRate = 0.0; // street locations 0..1 never fire nitro (FUN_00401dc0)
+        if (run.contains("time")) {
+            c.time = run["time"].get<float>();
+            if (run["location"] == "Lakefront") nitroRate = 30.0; // location 4: (4 - 1) * 10 (FUN_00401370)
+        } else {
+            // drag: T = target + 0.1 - (rand() % 50) * 0.01. The qualifier's T comes from its logged 1st-gear cap
+            // 6.1518 = 4.95 m + 2.25 -> mod 0.788 -> T 11.09; every stage-3 draw (<= 9.1) gives mods 1.
+            c.time = run["target"].get<double>() == 11.0 ? 11.09f : run["target"].get<float>();
+            nitroRate = 40.0; // dragstrip location 5
+        }
+        c.mods = physics::Mods::uniform(physics::modValue(c.time));
+        c.accel = {60.0f, 20.0f, 10.0f, 5.0f, 3.0f, 1.0f}; // free-rev only
+        c.nitro = nitroRate > 0.0;
+        c.nitroRate = nitroRate;
+        c.finish = test::kTestTrackFinish;
+        const auto r = test::dragRun(c);
+        ASSERT_TRUE(r.et) << who;
+        EXPECT_NEAR(*r.et, run["opp_et"].get<double>(), c.time <= 9.1f ? 0.2 : 0.1) << who;
+        ++checked;
+    }
+    EXPECT_EQ(checked, 7);
+}

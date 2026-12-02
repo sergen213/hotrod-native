@@ -32,7 +32,8 @@ locations of the car's CMX and passes them as the four wheel positions (props+0x
 radius, friction and torque come from `fill_in_vehicle_properties` and the mods and are the same for every
 body. `cfg/cars/CarNN.ini` holds only CAR_YEAR, CAR_MODEL, CAR_CMX and CAR_PIC (data.md §2.2). So two bodies
 with the same parts differ only through IVP's response to the wheel positions, which the point-mass port
-ignores (equal ETs by design; to be checked against WineRef's CAR1/CAR5 run).
+ignores (equal ETs by design). Measured: cheat cars C and D and the stock CAR5 body with the same 180 hp parts,
+timed shifts, 60 fps, run 23.30 / 23.22 / 23.30 (WineRef `body60`), within one shift frame of each other.
 
 ### How the target ET reaches an AI car
 
@@ -337,14 +338,19 @@ The IVP integration itself happens in the **next** frame's `cpPhyEnvironment::si
 ### Launch wheelie (measured; mechanism UNKNOWN)
 
 The launch nudge (below) runs while the peel flag is set, `0x1a8` (seconds since launch, `FUN_0046acc0`, double)
-is below 1.5, and gear < 2 (asm 0x46a1a7..0x46a2c5). For a car whose peel (3 − 2w − s seconds) ends before that,
-the original still accelerates at only **7.2 u/s²** until the window closes, then at full traction (17.2):
-Rocco (mods 1, peel 0 s) goes 0.8 → 8.7 u/s between 0.40 and 1.50 s and jumps to the cap at 1.55–1.73 s
-(`ai60/fast_rocco1`). Cars with mods ≤ 0.5 have a peel of ≥ 1.5 s, so the window lies inside the peel and
-nothing changes (quick60's mods-0.50 car reaches its cap at 2.05 s, as the port does). Port: `wheelie_`
-(`VehicleSim::update`) caps the drive acceleration at kWheelieAccel in `psiStep`, marked `shortcut: measured`.
-The nudge lifts the nose up to the pitch L = 0.4·(0.75hp + 0.25w + 0.25s) (0.5 for mods 1); that the traction
-loss comes from the wheelie is [INFERENCE].
+is below 1.5, and gear < 2 (asm 0x46a1a7..0x46a2c5). In that window the original's car gets only part of its
+traction, and the share depends on the nudge pitch limit L = 0.4·(0.75hp + 0.25w + 0.25s):
+
+| car (WineRef `ai60`) | L | phase | measured | full traction | share |
+|---|---|---|---|---|---|
+| Rocco (mods 1, no peel) | 0.50 | 0.40–1.50 s, friction 1.65 | 7.2 u/s² | 18.9 | 0.38 |
+| sub-12 qualifier (mods 0.79, peel 0.64 s) | 0.39 | peel ramp 0.32–0.63 s, friction 0.2–0.5 | 1.25 | ~4.0 | 0.31 |
+| same | 0.39 | 0.65–1.48 s, friction 1.5 | 5.6–6.6 | 17.2 | 0.33–0.38 |
+| Speedy, stock CAR5 | ~0.01 | ramp inside the window | as modelled without it | | ~1 |
+
+Port (`VehicleSim::psiStep`, physref `wheelie_factor`, marked `shortcut: measured`): traction × max(0.38,
+1 − 0.62·L/0.1). The 0.1 is fitted on H.P. (L 0.064: 19.58 without the factor, 19.68 with it, original 19.72).
+That the loss comes from the nose lifting (front wheels off) is [INFERENCE].
 
 ### Coasting above the wheel speed (measured; mechanism UNKNOWN)
 
@@ -492,13 +498,13 @@ Commands:
 | target t (table) | ET | trap |
 |---|---|---|
 | 21.95 (mods 0) | 23.42 | 78.2 |
-| 18.06 (0.2) | 17.70 | 102.5 |
-| 13.53 (0.5) | 13.40 | 139.8 |
-| 10.99 (0.8) | 11.00 | 168.9 |
+| 18.06 (0.2) | 17.92 | 102.3 |
+| 13.53 (0.5) | 13.63 | 139.7 |
+| 10.99 (0.8) | 11.17 | 168.9 |
 | 9.10 (1.0) | 8.98 | 188.3 |
-| Class A 17 / B 15 / C 13 / D 10 | 16.48 / 14.75 / 12.85 / 10.03 | |
+| Class A 17 / B 15 / C 13 / D 10 | 16.70 / 14.97 / 13.10 / 10.10 | |
 
-* Every getModValue checkpoint is within 0.55 s of its table time (fast ones within 0.15 s) except the slowest
+* Every getModValue checkpoint is within 0.35 s of its table time (fast ones within 0.2 s) except the slowest
   (21.95 → 23.42), which the wheel-spin speed limit slows as it does Speedy in the original
   (`PhysicsCalibration`: ±0.6 s, +1.6 s for the slowest). Before the launch-wheelie and coasting rules (§6) the
   fast end ran 0.8 s under the table (9.1 → 8.25).
@@ -607,27 +613,25 @@ Physref `Timed` / C++ `test::Timed` twin it; `PhysicsReference.TimedStockCarTrac
 * The drive.py comparison above now reads +0.57/+0.64/+0.57 s (fps60/fps30/fps30b): with exact inputs the
   port is within 0.07 s, so the needle-drop estimate of D overstates the harness latency by ~0.4 s.
 
-### AI opponents at 60 fps (WineRef `ai60`, Country Road, opponent ET from 0x4a07cc)
+### AI opponents at 60 fps (WineRef `ai60`, `reference_runs.json` `ai_runs`; opponent ET from 0x4a07cc)
 
-| racer (TIME) | original | port before the speed limit | port |
+| opponent (T) | original | port before the wheelie/coast rules | port |
 |---|---|---|---|
-| Speedy (21.60) | 22.88 | 21.97 | **22.87** |
-| H.P. (19.60) | 19.72 | 18.85 | **19.58** |
+| Speedy (21.60), Country Road | 22.883 (2 runs) | 22.87 | **22.883** |
+| H.P. (19.60), Country Road | 19.717 | 19.58 | **19.683** |
+| sub-12 qualifier (target 11.0; T ≈ 11.09 from its 6.1518 1st-gear cap) | 11.15 (z crossing) | 10.92 | **11.117** |
+| Rocco (8.90), Lakefront | 8.733 (double shift) | 8.03 | **8.850** |
+| King (8.80), Lakefront | 8.867 (single shift; 3.583/4.433/5.55) | 8.03 | **8.850** (3.567/4.433/5.600) |
+| sub-12 stage 3 (target 9.0) | 8.700 (double shift) | ~8.0 | **8.850** |
 
-| Rocco, class A (8.90: mods 1, no peel) | 8.73 (`fast_rocco1`) | 8.03 | **8.85** (8.75 with 0.01 % longer frames) |
-| King (8.80), Lakefront | 8.87 (`fast_king1`; shifts 3.583/4.433/5.55) | 8.03 | **8.85** (3.567/4.433/5.600) |
-| drag sub-12 stage 3 (target 9.0, mods 1, location 5) | 8.70 (`fast_drag_s3_90`) | ~8.0 | **8.85–8.92** |
-| drag sub-12 qualify (target 11.0; drawn T ≈ 11.09 from the 6.1518 cap) | 11.15 (`fast_drag_q11`, z crossing) | — | **10.92** |
-
-C++ tests `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s) and `FastAiOpponentMatchesOriginal` (Rocco, King,
-qualifier; ±0.3 s). The qualifier is 0.23 s fast in the port: the original accelerates less during the peel ramp
-(2.70 u/s at 1.0 s vs 4.11) and its first motion is 0.08 s later; not modelled.
-Rocco's trace in the original: launch 7.2 u/s² until 1.55 s, then full grip to the 2nd-gear cap; a
-2nd→3rd→4th double shift at 3.60/3.62 (the sooper threshold is 65 and the tach after the first shift reads
-exactly 0.650 − one down-step, so frame-time jitter decides it; the port at exactly 1/60 s shifts once);
-speed 13.03 → 10.44 during that shift and 21.43 → 19.35 during the 4th→5th shift; top 31.0. The earlier uncapped references (cr01
-Speedy 23.55, qr01 19.17) are ~1200 fps runs, which the original runs several seconds slower (§10b), so they
-are not comparable with the 60 Hz port.
+C++ test `PhysicsReference.AiOpponentsMatchOriginal` reads all seven `ai_runs`: ±0.1 s (one frame plus PSI
+phase), ±0.2 s for mods-1 cars. For those the sooper threshold is 65 and right after the 2nd→3rd shift the tach
+reads 0.6583 − one 0.5/s step ≈ 0.6500, so frame-time jitter decides whether the AI shifts again in the next
+frame (Rocco and stage 3 did, the King did not; the same car ran 8.867 vs 8.733). The port, at exactly 1/60 s
+with a float tach, shifts once. Rocco's trace: launch 7.2 u/s² until 1.55 s, then full grip to the 2nd-gear cap;
+speed 13.03 → 10.44 during the double shift and 21.43 → 19.35 during the 4th→5th shift; top 31.0. The earlier
+uncapped references (cr01 Speedy 23.55, qr01 19.17) are ~1200 fps runs, not comparable with the 60 Hz port.
+Car bodies have no effect (`body_runs`: CAR5 and cheat cars C/D with the same parts, 23.22–23.35).
 
 ## 11. Remaining unknowns, to measure with the Wine reference harness
 
@@ -642,7 +646,7 @@ the IVP anomaly limit (§6).
    units for a stock car and for a car with wTrac = sTrac = 1 (no peel).
 3. **Launch wheelie and coasting above the wheel speed** (§6): one fast racer measured (Rocco, mods 1). Whether
    the 7.2 u/s² depends on L or on the car body (wheel positions) and why the coast floor is 10.44 is open.
-   Needed: a mods-0.6–0.9 racer and the same racer in another body (WineRef has a CAR1/CAR5 run queued).
+   The wheelie share's L dependence (0.1) is fitted on H.P. alone. Body has no measurable effect (`body60`).
 4. Wheelbase / IVP lateral tyre model for steering (port uses a kinematic bicycle, wheelbase 1.2).
 5. Wear/damage. No physics read of durability or damage was found: part blow-ups only stop the car
    (breakdown = hand brake every frame, `FUN_0046bdf0`). Whether part damage lowers the summed mods
