@@ -1,0 +1,5 @@
+# LeakSanitizer suppressions for the "asan" preset (CMakePresets.json). System libraries only: never add a
+# project frame here; fix the leak instead. Unloaded-driver leaks are avoided by tools/fuzz/keep_loaded.c.
+leak:libfontconfig.so
+leak:libwayland-client.so
+leak:libglib-2.0.so

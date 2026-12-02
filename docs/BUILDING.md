@@ -46,6 +46,19 @@ Options: `-DHR_BUILD_TESTS=OFF`, `-DHR_WERROR=OFF` (warnings are errors by defau
   they need a display and a GPU, and exit 77 (skipped) without game data. The `ci` preset excludes them.
 - Renderer tests skip when no Vulkan/OpenGL device is available.
 
+### Sanitizers and fuzzing
+
+```sh
+cmake --preset asan && cmake --build --preset asan
+scripts/test-private.sh build/asan ctest --preset asan   # ASan + UBSan, leak detection on
+tools/fuzz/run.sh 600                                     # libFuzzer harnesses (clang), 10 min each
+```
+
+The `asan` test preset preloads `tools/fuzz/keep_loaded.c` (`dlclose()` becomes a no-op so unloaded GPU drivers do
+not show up as unattributable leaks) and applies `tests/lsan.supp` (system libraries only, never project frames).
+`tools/fuzz/run.sh` builds `build-fuzz` with clang, seeds corpora under `analysis/fuzz/` (gitignored) from the
+original game files and runs every parser harness; findings land in `analysis/fuzz/out/<name>/`.
+
 ## AppImage
 
 ```sh

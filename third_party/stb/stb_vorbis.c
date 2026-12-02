@@ -1240,12 +1240,14 @@ static int vorbis_validate(uint8 *data)
 // (formula implied by specification)
 static int lookup1_values(int entries, int dim)
 {
-   int r = (int) floor(exp((float) log((float) entries) / dim));
-   if ((int) floor(pow((float) r+1, dim)) <= entries)   // (int) cast for MinGW warning;
-      ++r;                                              // floor() to avoid _ftol() when non-CRT
+   int r;
+   if (entries <= 0 || dim <= 0) return -1; /* hr: dim 0 divided by zero; huge pow() overflowed the int casts */
+   r = (int) floor(exp((float) log((float) entries) / dim));
+   if (floor(pow((float) r+1, dim)) <= entries)
+      ++r;
    if (pow((float) r+1, dim) <= entries)
       return -1;
-   if ((int) floor(pow((float) r, dim)) > entries)
+   if (floor(pow((float) r, dim)) > entries)
       return -1;
    return r;
 }
@@ -1579,12 +1581,18 @@ static int get8_packet(vorb *f)
    return x;
 }
 
+/* hr: header lengths are untrusted; a length must fit in the remaining memory stream (tools/fuzz). */
+static int hr_len_ok(vorb *f, int len, int unit)
+{
+   return len >= 0 && (!USE_MEMORY(f) || (long long) len * unit <= (long long) (f->stream_end - f->stream));
+}
+
 static int get32_packet(vorb *f)
 {
    uint32 x;
    x = get8_packet(f);
-   x += get8_packet(f) << 8;
-   x += get8_packet(f) << 16;
+   x += (uint32) get8_packet(f) << 8;  /* hr: unsigned shifts, EOP returns -1 (UBSan, tools/fuzz) */
+   x += (uint32) get8_packet(f) << 16;
    x += (uint32) get8_packet(f) << 24;
    return x;
 }
@@ -1615,7 +1623,7 @@ static uint32 get_bits(vorb *f, int n)
             f->valid_bits = INVALID_BITS;
             return 0;
          }
-         f->acc += z << f->valid_bits;
+         f->acc += (uint32) z << f->valid_bits; /* hr: unsigned (UBSan) */
          f->valid_bits += 8;
       }
    }
@@ -1696,7 +1704,7 @@ static int codebook_decode_scalar_raw(vorb *f, Codebook *c)
    assert(!c->sparse);
    for (i=0; i < c->entries; ++i) {
       if (c->codeword_lengths[i] == NO_CODE) continue;
-      if (c->codewords[i] == (f->acc & ((1 << c->codeword_lengths[i])-1))) {
+      if (c->codewords[i] == (f->acc & (uint32) ((1ull << c->codeword_lengths[i])-1))) { /* hr: length 31/32 shifted int (UBSan) */
          if (f->valid_bits >= c->codeword_lengths[i]) {
             f->acc >>= c->codeword_lengths[i];
             f->valid_bits -= c->codeword_lengths[i];
@@ -3058,6 +3066,7 @@ void inverse_mdct_naive(float *buffer, int n)
 
 static float *get_window(vorb *f, int len)
 {
+   if (len <= 0) return NULL; /* hr: corrupt streams give a negative length (UBSan shift, tools/fuzz) */
    len <<= 1;
    if (len == f->blocksize_0) return f->window[0];
    if (len == f->blocksize_1) return f->window[1];
@@ -3650,6 +3659,7 @@ static int start_decoder(vorb *f)
    if (!vorbis_validate(header))                    return error(f, VORBIS_invalid_setup);
    //file vendor
    len = get32_packet(f);
+   if (!hr_len_ok(f, len, 1))                       return error(f, VORBIS_invalid_setup);
    f->vendor = (char*)setup_malloc(f, sizeof(char) * (len+1));
    if (f->vendor == NULL)                           return error(f, VORBIS_outofmem);
    for(i=0; i < len; ++i) {
@@ -3659,16 +3669,22 @@ static int start_decoder(vorb *f)
    //user comments
    f->comment_list_length = get32_packet(f);
    f->comment_list = NULL;
+   if (!hr_len_ok(f, f->comment_list_length, 4)) {
+      f->comment_list_length = 0;
+      return error(f, VORBIS_invalid_setup);
+   }
    if (f->comment_list_length > 0)
    {
       f->comment_list = (char**) setup_malloc(f, sizeof(char*) * (f->comment_list_length));
-      if (f->comment_list == NULL)                  return error(f, VORBIS_outofmem);
+      if (f->comment_list == NULL)                  { f->comment_list_length = 0; return error(f, VORBIS_outofmem); }
    }
 
    for(i=0; i < f->comment_list_length; ++i) {
       len = get32_packet(f);
+      /* hr: deinit frees comment_list[0..length), so shrink the count to what was allocated on failure */
+      if (!hr_len_ok(f, len, 1))                    { f->comment_list_length = i; return error(f, VORBIS_invalid_setup); }
       f->comment_list[i] = (char*)setup_malloc(f, sizeof(char) * (len+1));
-      if (f->comment_list[i] == NULL)               return error(f, VORBIS_outofmem);
+      if (f->comment_list[i] == NULL)               { f->comment_list_length = i; return error(f, VORBIS_outofmem); }
 
       for(j=0; j < len; ++j) {
          f->comment_list[i][j] = get8_packet(f);
@@ -3852,6 +3868,9 @@ static int start_decoder(vorb *f)
          c->delta_value = float32_unpack(get_bits(f, 32));
          c->value_bits = get_bits(f, 4)+1;
          c->sequence_p = get_bits(f,1);
+         /* hr: entries (24 bits) * dimensions (16 bits) overflowed int and sized the multiplicand tables;
+            real codebooks are far below 2^24 values (tools/fuzz). */
+         if ((long long) c->entries * c->dimensions > (1 << 24)) return error(f, VORBIS_invalid_setup);
          if (c->lookup_type == 1) {
             int values = lookup1_values(c->entries, c->dimensions);
             if (values < 0) return error(f, VORBIS_invalid_setup);
@@ -3860,6 +3879,7 @@ static int start_decoder(vorb *f)
             c->lookup_values = c->entries * c->dimensions;
          }
          if (c->lookup_values == 0) return error(f, VORBIS_invalid_setup);
+         if (!hr_len_ok(f, (int) (((long long) c->lookup_values * c->value_bits + 7) / 8), 1)) return error(f, VORBIS_invalid_setup);
          mults = (uint16 *) setup_temp_malloc(f, sizeof(mults[0]) * c->lookup_values);
          if (mults == NULL) return error(f, VORBIS_outofmem);
          for (j=0; j < (int) c->lookup_values; ++j) {
@@ -5154,7 +5174,8 @@ static int8 channel_position[7][6] =
    // add (1<<23) to convert to int, then divide by 2^SHIFT, then add 0.5/2^SHIFT to round
    #define MAGIC(SHIFT) (1.5f * (1 << (23-SHIFT)) + 0.5f/(1 << SHIFT))
    #define ADDEND(SHIFT) (((150-SHIFT) << 23) + (1 << 22))
-   #define FAST_SCALED_FLOAT_TO_INT(temp,x,s) (temp.f = (x) + MAGIC(s), temp.i - ADDEND(s))
+   /* hr: unsigned subtraction; out-of-range floats overflowed the signed one (UBSan, tools/fuzz) */
+   #define FAST_SCALED_FLOAT_TO_INT(temp,x,s) (temp.f = (x) + MAGIC(s), (int) ((unsigned) temp.i - (unsigned) ADDEND(s)))
    #define check_endianness()
 #else
    #define FAST_SCALED_FLOAT_TO_INT(temp,x,s) ((int) ((x) * (1 << (s))))
@@ -5169,7 +5190,7 @@ static void copy_samples(short *dest, float *src, int len)
    for (i=0; i < len; ++i) {
       FASTDEF(temp);
       int v = FAST_SCALED_FLOAT_TO_INT(temp, src[i],15);
-      if ((unsigned int) (v + 32768) > 65535)
+      if ((unsigned int) v + 32768u > 65535u)
          v = v < 0 ? -32768 : 32767;
       dest[i] = v;
    }
@@ -5193,7 +5214,7 @@ static void compute_samples(int mask, short *output, int num_c, float **data, in
       for (i=0; i < n; ++i) {
          FASTDEF(temp);
          int v = FAST_SCALED_FLOAT_TO_INT(temp,buffer[i],15);
-         if ((unsigned int) (v + 32768) > 65535)
+         if ((unsigned int) v + 32768u > 65535u)
             v = v < 0 ? -32768 : 32767;
          output[o+i] = v;
       }
@@ -5233,7 +5254,7 @@ static void compute_stereo_samples(short *output, int num_c, float **data, int d
       for (i=0; i < (n<<1); ++i) {
          FASTDEF(temp);
          int v = FAST_SCALED_FLOAT_TO_INT(temp,buffer[i],15);
-         if ((unsigned int) (v + 32768) > 65535)
+         if ((unsigned int) v + 32768u > 65535u)
             v = v < 0 ? -32768 : 32767;
          output[o2+i] = v;
       }
@@ -5283,7 +5304,7 @@ static void convert_channels_short_interleaved(int buf_c, short *buffer, int dat
             FASTDEF(temp);
             float f = data[i][d_offset+j];
             int v = FAST_SCALED_FLOAT_TO_INT(temp, f,15);//data[i][d_offset+j],15);
-            if ((unsigned int) (v + 32768) > 65535)
+            if ((unsigned int) v + 32768u > 65535u)
                v = v < 0 ? -32768 : 32767;
             *buffer++ = v;
          }

@@ -16,12 +16,23 @@
       "inherits": "base",
       "displayName": "CI (RelWithDebInfo, no game data, no GPU)",
       "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo"}
+    },
+    {
+      "name": "asan",
+      "inherits": "base",
+      "displayName": "AddressSanitizer + UBSan (RelWithDebInfo)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+      }
     }
   ],
   "buildPresets": [
     {"name": "debug", "configurePreset": "debug"},
     {"name": "release", "configurePreset": "release"},
-    {"name": "ci", "configurePreset": "ci"}
+    {"name": "ci", "configurePreset": "ci"},
+    {"name": "asan", "configurePreset": "asan"}
   ],
   "testPresets": [
     {"name": "debug", "configurePreset": "debug", "output": {"outputOnFailure": true}, "execution": {"jobs": 16}},
@@ -32,6 +43,18 @@
       "output": {"outputOnFailure": true},
       "filter": {"exclude": {"label": "selftest"}},
       "execution": {"jobs": 4, "noTestsAction": "error"}
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": {"outputOnFailure": true},
+      "execution": {"jobs": 8, "timeout": 900},
+      "environment": {
+        "LD_PRELOAD": "${sourceDir}/build/asan/tools/fuzz/libhr_keep_loaded.so",
+        "ASAN_OPTIONS": "detect_leaks=1:verify_asan_link_order=0",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1",
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/tests/lsan.supp:print_suppressions=0"
+      }
     }
   ]
 }

@@ -6,7 +6,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 secs=${1:-600}; build=${2:-build-fuzz}; shift $(( $# > 2 ? 2 : $# )) || true
-all=(zip ini image cmx level menumap db font save net)
+all=(zip ini image cmx level menumap db font save net session sound)
 list=("${@:-${all[@]}}")
 san="-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g"
 cmake -S "$root" -B "$root/$build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=clang \

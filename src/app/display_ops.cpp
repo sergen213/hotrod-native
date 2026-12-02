@@ -323,7 +323,18 @@ StepResult opRendererCycle(Context& c, const json& a)
     const std::uint32_t v = validationMessages() - v0;
     const std::string msg = std::format("{}| RSS warm {:.1f} MB, end {:.1f} MB (+{:.1f}), validation messages {}", seq, warm,
                                         last, last - warm, v);
-    if (n > 2 && last - warm > maxGrowth) return StepResult::fail(msg + " (leak)");
+#if defined(__SANITIZE_ADDRESS__)
+    constexpr bool kAsan = true; // ASan's free quarantine inflates RSS; LSan reports real leaks in that build
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+    constexpr bool kAsan = true;
+#else
+    constexpr bool kAsan = false;
+#endif
+#else
+    constexpr bool kAsan = false;
+#endif
+    if (!kAsan && n > 2 && last - warm > maxGrowth) return StepResult::fail(msg + " (leak)");
     if (v) return StepResult::fail(msg);
     return StepResult::pass(msg);
 }

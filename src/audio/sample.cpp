@@ -1,6 +1,8 @@
 #include "audio/sample.h"
 
+#include <climits>
 #include <cstring>
+#include <memory>
 
 #include <SDL3/SDL.h>
 
@@ -43,21 +45,44 @@ std::optional<Sample> decodeWav(std::span<const std::uint8_t> bytes, std::string
 
 std::optional<Sample> decodeOgg(std::span<const std::uint8_t> bytes, std::string& error)
 {
-    int channels = 0, rate = 0;
-    short* pcm = nullptr;
-    const int frames = stb_vorbis_decode_memory(bytes.data(), static_cast<int>(bytes.size()), &channels, &rate, &pcm);
-    if (frames < 0 || !pcm) {
+    // Streamed decode with a length cap: stb_vorbis_decode_memory doubles an int buffer for as long as packets
+    // keep coming, so a small stream of empty packets overflowed it (negative malloc). The longest shipped
+    // track is 54 s; 10 minutes at 48 kHz is far beyond any game sound.
+    constexpr std::size_t kMaxFrames = 10 * 60 * 48000;
+    int err = 0;
+    if (bytes.size() > INT_MAX) {
+        error = "OGG: file too large";
+        return std::nullopt;
+    }
+    // All decoder state lives in a fixed arena: codebook sizes come from the stream (16M entries x 256 books in
+    // a few header bytes), and stb_vorbis would otherwise malloc whatever the header asks for.
+    constexpr int kArena = 8 << 20;
+    const auto arena = std::make_unique_for_overwrite<char[]>(kArena);
+    const stb_vorbis_alloc alloc{arena.get(), kArena};
+    stb_vorbis* v = stb_vorbis_open_memory(bytes.data(), static_cast<int>(bytes.size()), &err, &alloc);
+    if (!v) {
         error = "OGG: invalid Vorbis stream";
         return std::nullopt;
     }
-    if (channels < 1 || channels > 2) {
-        std::free(pcm);
+    const stb_vorbis_info info = stb_vorbis_get_info(v);
+    if (info.channels < 1 || info.channels > 2) {
+        stb_vorbis_close(v);
         error = "OGG: unsupported channel count";
         return std::nullopt;
     }
-    Sample s{rate, channels, std::vector<float>(static_cast<std::size_t>(frames) * channels)};
-    for (std::size_t i = 0; i < s.data.size(); ++i) s.data[i] = pcm[i] / 32768.0f;
-    std::free(pcm);
+    Sample s{static_cast<int>(info.sample_rate), info.channels, {}};
+    short pcm[4096];
+    for (;;) {
+        const int frames = stb_vorbis_get_samples_short_interleaved(v, info.channels, pcm, 4096);
+        if (frames <= 0) break;
+        if (s.data.size() / std::size_t(info.channels) + std::size_t(frames) > kMaxFrames) {
+            stb_vorbis_close(v);
+            error = "OGG: stream longer than 10 minutes";
+            return std::nullopt;
+        }
+        for (int i = 0; i < frames * info.channels; ++i) s.data.push_back(pcm[i] / 32768.0f);
+    }
+    stb_vorbis_close(v);
     return s;
 }
 

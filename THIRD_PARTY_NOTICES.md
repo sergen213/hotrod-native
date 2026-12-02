@@ -4,7 +4,7 @@ This project (GPL-3.0-or-later) uses the following components. Their licenses pe
 
 | Component | Use | License | Where |
 |---|---|---|---|
-| [stb_image, stb_image_write, stb_vorbis](https://github.com/nothings/stb) (Sean Barrett) | image and Ogg Vorbis decoding, PNG writing | Public domain (Unlicense) or MIT | vendored in `third_party/stb/` |
+| [stb_image, stb_image_write, stb_vorbis](https://github.com/nothings/stb) (Sean Barrett) | image and Ogg Vorbis decoding, PNG writing | Public domain (Unlicense) or MIT | vendored in `third_party/stb/`; `stb_vorbis.c` carries local robustness fixes marked `hr:` |
 | [SDL 3](https://libsdl.org) | windows, input, audio, dialogs | zlib | system library or fetched at build time; bundled in the AppImage |
 | [GLM](https://github.com/g-truc/glm) | math | MIT (Happy Bunny / MIT) | header-only, build time |
 | [nlohmann/json](https://github.com/nlohmann/json) | settings, self-test scenarios | MIT | header-only, build time |
