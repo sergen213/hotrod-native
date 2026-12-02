@@ -6,7 +6,7 @@ SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=sudo
 export DEBIAN_FRONTEND=noninteractive
 $SUDO apt-get update -qq
 $SUDO apt-get install -y -qq --no-install-recommends \
-    ca-certificates git file curl xz-utils pkg-config ninja-build gcc-14 g++-14 \
+    ca-certificates git file curl xz-utils dpkg-dev pkg-config ninja-build gcc-14 g++-14 \
     glslc libvulkan-dev libgl-dev libopengl-dev libegl-dev libgles-dev zlib1g-dev \
     libgtest-dev nlohmann-json3-dev libglm-dev \
     libavformat-dev libavcodec-dev libswscale-dev libavutil-dev \

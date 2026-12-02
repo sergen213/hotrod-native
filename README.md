@@ -11,13 +11,20 @@ Status: early development (renderers, data formats and the menu background are i
 - Linux x86-64 with a Vulkan 1.3 driver, or OpenGL 4.5 (Mesa, NVIDIA, AMD).
 - The original game: an installed copy (for example under Wine) or the original CD / ISO image.
 
-## Quick start (AppImage)
+## Quick start
 
-1. Download `HotRod-<version>-x86_64.AppImage` from the releases page (or build it, see below).
-2. `chmod +x HotRod-*.AppImage && ./HotRod-*.AppImage`
-3. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
+1. Download from the releases page (or build it, see below), one of:
+   - `HotRod-<version>-x86_64.AppImage`: `chmod +x HotRod-*.AppImage && ./HotRod-*.AppImage`
+   - Ubuntu 24.04 / Debian: `sudo apt install ./hotrod-native_<version>_amd64.deb`, then run `hotrod`
+   - Arch Linux: `makepkg -si` in `packaging/arch/` (builds the tagged release)
+2. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
    `~/Games`, the current directory). If none is found, a dialog asks you to choose the folder that contains
    `resource.rod`; the choice is validated and remembered in `~/.config/hotrod/settings.json`.
+3. The launcher then opens (later: `hotrod --launcher`, or "Hot Rod Launcher" in the desktop menu entry's actions):
+   game folder (with a data check), renderer (Auto/OpenGL/Vulkan, shows the detected GPU), resolution, window
+   mode, VSync, FPS limit, anisotropic filtering, anti-aliasing, texture detail, volumes and audio device,
+   controller type and "Configure controls" (opens the game's controls screen), the save folder and
+   "Import saves" from an original install or Wine prefix. Changes are saved at once; LAUNCH starts the game.
 
 ## Getting the game files
 
@@ -28,6 +35,7 @@ Status: early development (renderers, data formats and the menu background are i
 
 ```sh
 scripts/import-from-iso.sh "/path/to/Hot Rod American Street Drag.ISO"   # or a .zip with the ISO, or the mounted CD
+# installed packages: hotrod-import-iso "/path/to/Hot Rod American Street Drag.ISO"
 ./HotRod-*.AppImage --game-dir ~/.local/share/hotrod/game
 ```
 
@@ -49,6 +57,7 @@ hotrod [options]
   --screenshot-after <frames> <file.png>   render, save a screenshot and exit
   --self-test <scenario.json> [--self-test-report <report.json>]
   --check-data                    validate the game folder (full CRC) and exit
+  --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)
   --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)
   --log-level trace|debug|info|warn|error   --version   --help
 ```

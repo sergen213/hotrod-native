@@ -9,3 +9,8 @@ Terminal=false
 Categories=Game;ActionGame;
 Keywords=drag;racing;hot rod;cars;
 StartupWMClass=hotrod
+Actions=Launcher;
+
+[Desktop Action Launcher]
+Name=Hot Rod Launcher
+Exec=hotrod --launcher

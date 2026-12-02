@@ -77,6 +77,25 @@ a rolling distribution needs an equally new glibc.
 Smoke test: `./dist/HotRod-*.AppImage --version`, and with game data in a hidden window:
 `HR_GAME_DIR=/path/to/game ./dist/HotRod-*.AppImage --self-test tests/selftest/startup_both.json`.
 
+## Native packages
+
+Install rules (component `hotrod`: `/usr/bin/hotrod`, `/usr/bin/hotrod-import-iso`, desktop file with a
+"Hot Rod Launcher" action, icon, AppStream metainfo, docs) live in `cmake/HrPackaging.cmake`.
+A SDL3 built from source (Ubuntu 24.04 has no package) is installed privately to `/usr/lib/hotrod/` (RPATH).
+
+```sh
+# .deb (Ubuntu 24.04 / Debian); dependencies are computed with dpkg-shlibdeps
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DHR_BUILD_TESTS=OFF
+cmake --build build && cpack --config build/CPackConfig.cmake     # -> dist/hotrod-native_<ver>_amd64.deb
+sudo apt install ./dist/hotrod-native_*_amd64.deb
+
+# Arch Linux: builds tag v$pkgver; HOTROD_GIT=git+file:///path/to/checkout overrides the source (private forks)
+cd packaging/arch && makepkg -si
+
+# Any distribution: install into a prefix
+DESTDIR=/tmp/stage cmake --install build --component hotrod
+```
+
 ## Continuous integration
 
 `.github/workflows/ci.yml`:
@@ -86,7 +105,8 @@ Smoke test: `./dist/HotRod-*.AppImage --version`, and with game data in a hidden
 | `ubuntu` | Ubuntu 24.04, GCC 14 and Clang 18: `cmake --preset ci`, build, `ctest --preset ci` |
 | `arch` | `archlinux:latest` container, system GCC and packages |
 | `appimage` | builds the AppImage, runs `--version`, uploads it as the `HotRod-AppImage` artifact |
-| `release` | on `v*` tags: publishes the AppImage as a GitHub release |
+| `deb` | builds the `.deb` with CPack, installs it with apt and runs `hotrod --version`; artifact `HotRod-deb` |
+| `release` | on `v*` tags: publishes the AppImage and the `.deb` as a GitHub release |
 
 No original game data exists in CI; every data-dependent test skips.
 

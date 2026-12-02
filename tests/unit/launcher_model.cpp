@@ -1,0 +1,79 @@
+#include <fstream>
+
+#include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
+
+#include "core_test_util.h"
+#include "launcher/model.h"
+#include "save/profile_io.h"
+
+namespace hr::launcher {
+namespace {
+
+namespace fs = std::filesystem;
+
+struct LauncherModel : ::testing::Test {
+    fs::path dir = test::tempDir("launcher");
+    Paths paths{dir / "settings.json", dir / "saves", dir / "input.json"};
+    core::Settings settings;
+    ~LauncherModel() override { fs::remove_all(dir); }
+    nlohmann::json file(const fs::path& p)
+    {
+        std::ifstream f(p);
+        return nlohmann::json::parse(f);
+    }
+};
+
+TEST_F(LauncherModel, ChangesArePersistedAndReloaded)
+{
+    Model m(settings, paths);
+    ASSERT_TRUE(m.set(Field::Renderer, "Vulkan")); // labels work as well as ids
+    ASSERT_TRUE(m.set(Field::Resolution, "1280x720"));
+    ASSERT_TRUE(m.set(Field::TextureDetail, "high"));
+    ASSERT_TRUE(m.set(Field::Controller, "gamepad"));
+    ASSERT_TRUE(m.set(Field::MusicVolume, "30"));
+    EXPECT_EQ(file(paths.settings)["renderer"]["backend"], "vulkan");
+    EXPECT_EQ(file(paths.settings)["display"]["width"], 1280);
+    EXPECT_EQ(file(paths.inputConfig)["controller"], 2);
+
+    core::Settings reloaded;
+    std::string err;
+    ASSERT_TRUE(core::loadSettings(paths.settings, reloaded, err)) << err;
+    Model again(reloaded, paths);
+    for (Field f : {Field::Renderer, Field::Resolution, Field::TextureDetail, Field::Controller, Field::MusicVolume})
+        EXPECT_EQ(again.value(f), m.value(f)) << fieldId(f);
+    EXPECT_EQ(again.options().get(8), 1u); // SETTINGS.CFG texture detail high
+}
+
+TEST_F(LauncherModel, CycleWrapsAndRejectsUnknownValues)
+{
+    Model m(settings, paths);
+    EXPECT_EQ(m.value(Field::WindowMode), "windowed");
+    EXPECT_TRUE(m.cycle(Field::WindowMode, -1));
+    EXPECT_EQ(m.value(Field::WindowMode), "borderless");
+    EXPECT_TRUE(m.cycle(Field::WindowMode, 1));
+    EXPECT_EQ(m.value(Field::WindowMode), "windowed");
+    EXPECT_FALSE(m.set(Field::Msaa, "3"));
+    EXPECT_FALSE(m.cycle(Field::Launch, 1));
+}
+
+TEST_F(LauncherModel, InvalidGameDirIsNotStored)
+{
+    Model m(settings, paths);
+    EXPECT_FALSE(m.setGameDir(dir));
+    EXPECT_FALSE(m.gameDirOk());
+    EXPECT_TRUE(settings.gameDir.empty());
+}
+
+TEST_F(LauncherModel, ImportsSavesFromAWinePrefix)
+{
+    const fs::path install = dir / "prefix/drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag";
+    fs::create_directories(install);
+    std::ofstream(install / "PlayerProfile00.cfg") << "x";
+    Model m(settings, paths);
+    const std::string msg = m.importSaves(dir / "prefix");
+    EXPECT_TRUE(fs::exists(paths.saveDir / "PlayerProfile00.cfg")) << msg;
+}
+
+} // namespace
+} // namespace hr::launcher

@@ -1,0 +1,14 @@
+{
+  "name": "launcher_plain",
+  "renderer": "both",
+  "requires_game": false,
+  "window": {"width": 960, "height": 720, "hidden": true},
+  "steps": [
+    {"op": "launcher_open", "dir": "launcher_plain_test", "game_dir": false, "hide_device": true},
+    {"op": "render_frames", "n": 2},
+    {"op": "screenshot", "path": "selftest_launcher_plain_{backend}.png"},
+    {"op": "launcher_activate", "field": "launch"},
+    {"op": "launcher_expect", "result": "none"}
+  ],
+  "compare_backends": {"max_rmse": 2.0}
+}

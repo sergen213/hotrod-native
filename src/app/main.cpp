@@ -28,6 +28,7 @@
 #include "core/vfs.h"
 #include "devtools/selftest.h"
 #include "app/first_launch.h"
+#include "app/launcher_entry.h"
 #include "app/session.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
@@ -64,6 +65,7 @@ struct Cli {
     bool version = false;
     bool help = false;
     bool checkData = false;
+    bool launcher = false;
 };
 
 void usage()
@@ -78,6 +80,7 @@ void usage()
         "  --screenshot-after <frames> <file.png>   render, save a screenshot and exit\n"
         "  --self-test <scenario.json> [--self-test-report <report.json>]\n"
         "  --check-data                    validate the game folder (full CRC) and exit\n"
+        "  --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)\n"
         "  --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)\n"
         "  --log-level trace|debug|info|warn|error   --version   --help");
 }
@@ -124,6 +127,7 @@ bool parseCli(int argc, char** argv, Cli& c)
         } else if (a == "--log-level" && need(i, 1)) c.logLevel = argv[++i];
         else if (a == "--version") c.version = true;
         else if (a == "--check-data") c.checkData = true;
+        else if (a == "--launcher") c.launcher = true;
         else if (a == "--help" || a == "-h") c.help = true;
         else {
             std::fprintf(stderr, "invalid argument: %s\n", a.c_str());
@@ -167,7 +171,7 @@ bool saveScreenshot(hr::render::IRenderer& r, const fs::path& path)
 }
 
 int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settingsPath, const fs::path& gameDir,
-            const hr::core::Vfs& vfs)
+            const hr::core::Vfs& vfs, int startScreen)
 {
     std::string err;
     hr::app::GameApp game(vfs, settings, appConfig(settings, settingsPath, gameDir));
@@ -182,6 +186,10 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
         return 1;
     }
     game.attach(session->renderer());
+    if (startScreen >= 0) { // launcher "Configure controls": straight to that screen
+        game.menu().setTitleEnabled(false);
+        game.menu().switchTo(startScreen);
+    }
 
     hr::platform::EventPump pump;
     pump.subscribe([&](const SDL_Event& e) {
@@ -242,6 +250,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
     hr::race::registerSelfTestOps();
     hr::career_ui::registerHubSelfTestOps();
     hr::career_ui::registerGarageSelfTestOps();
+    hr::launcher::registerSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
@@ -349,14 +358,18 @@ int main(int argc, char** argv)
     hr::core::Settings settings;
     std::string err;
     const fs::path settingsPath = cli.settingsFile.value_or(hr::core::defaultSettingsPath());
-    if (!hr::core::loadSettings(settingsPath, settings, err)) hlog::warn("settings ignored: {}", err);
-    if (!cli.renderer.empty()) settings.renderer.backend = cli.renderer;
-    if (cli.width) settings.display.width = *cli.width;
-    if (cli.height) settings.display.height = *cli.height;
-    if (cli.mode) settings.display.mode = *cli.mode;
-    if (cli.vsync) settings.renderer.vsync = *cli.vsync;
-    if (cli.fpsLimit) settings.display.fpsLimit = *cli.fpsLimit;
-    if (cli.validation) settings.renderer.validation = true;
+    const auto loadWithOverrides = [&] {
+        settings = {};
+        if (!hr::core::loadSettings(settingsPath, settings, err)) hlog::warn("settings ignored: {}", err);
+        if (!cli.renderer.empty()) settings.renderer.backend = cli.renderer;
+        if (cli.width) settings.display.width = *cli.width;
+        if (cli.height) settings.display.height = *cli.height;
+        if (cli.mode) settings.display.mode = *cli.mode;
+        if (cli.vsync) settings.renderer.vsync = *cli.vsync;
+        if (cli.fpsLimit) settings.display.fpsLimit = *cli.fpsLimit;
+        if (cli.validation) settings.renderer.validation = true;
+    };
+    loadWithOverrides();
 
     std::optional<fs::path> settingsGameDir;
     if (!settings.gameDir.empty()) settingsGameDir = fs::path(settings.gameDir);
@@ -367,6 +380,21 @@ int main(int argc, char** argv)
             search.found = picked;
             search.origin = "folder picker";
         }
+    // Launcher: --launcher, and once after the first-launch folder picker.
+    int startScreen = -1;
+    if ((cli.launcher || search.origin == "folder picker") && !cli.selfTest && !cli.checkData) {
+        const auto choice = hr::app::runLauncher(settingsPath, search.found);
+        if (choice == hr::launcher::Result::Quit) {
+            hr::platform::shutdownSdl();
+            hlog::shutdown();
+            return 0;
+        }
+        if (choice == hr::launcher::Result::ConfigureControls) startScreen = 2; // controls screen (0x02)
+        loadWithOverrides();
+        settingsGameDir.reset();
+        if (!settings.gameDir.empty()) settingsGameDir = fs::path(settings.gameDir);
+        search = hr::core::findGameDir(cli.gameDir, settingsGameDir);
+    }
     std::unique_ptr<hr::core::Vfs> vfs;
     if (!search.found) {
         hlog::error("Hot Rod game data not found. Install the original game (e.g. with Wine) and pass "
@@ -401,7 +429,7 @@ int main(int argc, char** argv)
         hlog::error("{}", err);
         rc = 1;
     } else {
-        rc = runGame(cli, settings, settingsPath, *search.found, *vfs);
+        rc = runGame(cli, settings, settingsPath, *search.found, *vfs, startScreen);
     }
     hr::platform::shutdownSdl();
     hlog::info("shutdown rc={}", rc);

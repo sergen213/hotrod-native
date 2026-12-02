@@ -31,3 +31,5 @@ if(HR_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+include(HrPackaging) # install rules + CPack (.deb)

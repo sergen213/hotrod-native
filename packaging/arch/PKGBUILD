@@ -1,0 +1,33 @@
+# Maintainer: Hot Rod native port contributors
+# Builds a tagged release (v$pkgver). Local/private checkout: HOTROD_GIT=git+file:///path/to/repo makepkg
+pkgname=hotrod-native
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Native reimplementation of Hot Rod: American Street Drag (requires the original game files)'
+arch=(x86_64)
+url='https://github.com/sergen213/hotrod-native'
+license=(GPL-3.0-or-later)
+depends=(sdl3 vulkan-icd-loader libglvnd zlib ffmpeg gcc-libs glibc hicolor-icon-theme)
+makedepends=(git cmake ninja glm nlohmann-json vulkan-headers shaderc gtest)
+optdepends=('vulkan-driver: Vulkan renderer (OpenGL is used otherwise)'
+            'unshield: import the game from the original CD/ISO (hotrod-import-iso)'
+            'p7zip: read .iso images for hotrod-import-iso')
+source=("$pkgname::${HOTROD_GIT:-git+$url.git}#tag=v$pkgver")
+sha256sums=('SKIP')
+
+build() {
+    cmake -S "$pkgname" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DHR_WERROR=OFF
+    cmake --build build
+}
+
+check() {
+    # Tests that need the original game data or a GPU skip themselves.
+    ctest --test-dir build -LE selftest --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build --component hotrod
+}
