@@ -28,6 +28,7 @@
 #include "core/vfs.h"
 #include "devtools/selftest.h"
 #include "app/first_launch.h"
+#include "app/session.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
 
@@ -136,72 +137,6 @@ bool parseCli(int argc, char** argv, Cli& c)
     return true;
 }
 
-// Window + renderer of one backend.
-class Session final : public hr::devtools::BackendSession {
-public:
-    std::unique_ptr<hr::platform::Window> window;
-    std::unique_ptr<hr::render::IRenderer> renderer_;
-
-    ~Session() override
-    {
-        renderer_.reset();
-        window.reset();
-    }
-    hr::render::IRenderer* renderer() override { return renderer_.get(); }
-    void pixelSize(int& w, int& h) const { window->pixelSize(w, h); }
-};
-
-std::unique_ptr<Session> openSession([[maybe_unused]] Backend b, [[maybe_unused]] const hr::platform::WindowDesc& wdIn,
-                                     [[maybe_unused]] const hr::render::InitOptions& opts, std::string& err)
-{
-#if HR_HAVE_RENDERERS
-    auto s = std::make_unique<Session>();
-    hr::platform::WindowDesc wd = wdIn;
-    wd.backendFlags = hr::render::requiredWindowFlags(b);
-    hr::render::prepareWindowHints(b, opts);
-    s->window = hr::platform::Window::create(wd, err);
-    if (!s->window) return nullptr;
-    s->renderer_ = hr::render::createRenderer(b, s->window->handle(), opts, err);
-    if (!s->renderer_) return nullptr;
-    const auto& caps = s->renderer_->capabilities();
-    hlog::info("renderer {}: {} ({})", hr::render::backendName(b), caps.deviceName, caps.driverVersion);
-    return s;
-#else
-    err = "this build has no renderer backends (hr_render_gl/hr_render_vk were not available at configure time)";
-    return nullptr;
-#endif
-}
-
-// "auto": Vulkan when a device + swapchain come up, else OpenGL (reason logged).
-std::unique_ptr<Session> openPreferred(const std::string& sel, const hr::platform::WindowDesc& wd,
-                                       const hr::render::InitOptions& opts, std::string& err)
-{
-    if (sel == "opengl") return openSession(Backend::OpenGL, wd, opts, err);
-    if (sel == "vulkan") return openSession(Backend::Vulkan, wd, opts, err);
-    if (auto s = openSession(Backend::Vulkan, wd, opts, err)) return s;
-    hlog::warn("auto renderer: Vulkan unavailable ({}), falling back to OpenGL", err);
-    err.clear();
-    return openSession(Backend::OpenGL, wd, opts, err);
-}
-
-// Window/renderer from settings (start-up and the display screen's restart).
-std::unique_ptr<Session> openFromSettings(const hr::core::Settings& settings, std::string& err)
-{
-    hr::platform::WindowDesc wd;
-    wd.width = settings.display.width;
-    wd.height = settings.display.height;
-    wd.display = settings.display.display;
-    hr::platform::parseWindowMode(settings.display.mode, wd.mode);
-    hr::render::InitOptions opts;
-    opts.vsync = settings.renderer.vsync;
-    opts.validation = settings.renderer.validation;
-    opts.msaaSamples = settings.renderer.msaa;
-    opts.anisotropy = settings.renderer.anisotropy;
-    auto s = openPreferred(settings.renderer.backend, wd, opts, err);
-    if (s) SDL_HideCursor(); // the menu draws menu\cursor.tga
-    return s;
-}
-
 hr::app::GameAppConfig appConfig(const hr::core::Settings& settings, const fs::path& settingsPath, const fs::path& gameDir)
 {
     hr::app::GameAppConfig c;
@@ -241,8 +176,8 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
         hlog::error("cannot start the menus: {}", err);
         return 1;
     }
-    auto session = openFromSettings(settings, err);
-    if (!session) {
+    auto session = std::make_unique<hr::app::Session>();
+    if (!session->openFromSettings(settings, err)) {
         hlog::error("cannot initialise renderer: {}", err);
         return 1;
     }
@@ -255,28 +190,13 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
     });
     auto& sv = game.services();
     sv.quit = [&] { pump.requestQuit(); };
-    sv.applyVideo = [&](std::string& error) {
-        // Renderer restart: free every GPU object, destroy window + renderer, reopen from the new settings.
-        game.detach();
-        session.reset();
-        session = openFromSettings(settings, error);
-        if (!session) {
-            hlog::error("display settings failed ({}); reverting to OpenGL windowed 1024x768", error);
-            settings.renderer.backend = "opengl";
-            settings.display.mode = "windowed";
-            settings.display.width = 1024;
-            settings.display.height = 768;
-            std::string e2;
-            session = openFromSettings(settings, e2);
-            if (!session) {
-                hlog::error("cannot reopen a window: {}", e2);
-                pump.requestQuit();
-                return false;
-            }
-        }
-        game.attach(session->renderer());
-        return true;
+    const auto restart = [&](std::string& error) {
+        if (hr::app::restartSession(*session, game, settings, error)) return true;
+        hlog::error("cannot reopen a window: {}", error);
+        pump.requestQuit();
+        return false;
     };
+    sv.applyVideo = restart;
 
     hr::platform::FixedStepLoop loop(settings.display.simHz);
     loop.setFpsLimit(settings.display.fpsLimit);
@@ -284,7 +204,7 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
     bool done = false;
     double last = hr::platform::nowSeconds();
     loop.run({
-        .pump = [&] { return pump.poll() && !done && session; },
+        .pump = [&] { return pump.poll() && !done && session->renderer(); },
         .update = [&](double) { game.tick(); },
         .render =
             [&](double) {
@@ -293,7 +213,13 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
                 session->pixelSize(w, h);
                 game.frame(now - last, w, h);
                 last = now;
-                if (session && cli.screenshotFrames > 0 && static_cast<int>(loop.frames()) + 1 >= cli.screenshotFrames) {
+                if (session->renderer()->deviceLost()) { // GPU reset / device lost: rebuild everything
+                    hlog::error("renderer device lost; restarting the renderer");
+                    std::string error;
+                    restart(error);
+                    return;
+                }
+                if (cli.screenshotFrames > 0 && static_cast<int>(loop.frames()) + 1 >= cli.screenshotFrames) {
                     if (!saveScreenshot(*session->renderer(), cli.screenshotPath)) rc = 1;
                     done = true;
                 }
@@ -301,7 +227,7 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
     });
     game.shutdown();
     game.detach();
-    hlog::info("exit after {} frames", loop.frames());
+    hlog::info("exit after {} frames ({:.2f} fps)", loop.frames(), loop.measuredFps());
     return rc;
 }
 
@@ -342,6 +268,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
             game->menu().setTitleEnabled(false);
         }
     }
+    hr::app::registerDisplaySelfTestOps(game.get());
 
     hr::devtools::RunnerHooks hooks;
     hooks.openBackend = [&](Backend b, const hr::devtools::WindowConfig& wc,
@@ -353,13 +280,17 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
         hr::render::InitOptions opts;
         opts.vsync = false; // hidden/offscreen windows may never get presentation feedback
         opts.validation = settings.renderer.validation;
-        return openSession(b, wd, opts, err);
+        auto s = std::make_unique<hr::app::Session>();
+        s->hidden = wc.hidden;
+        s->forceNoVsync = true;
+        if (!s->open(b, wd, opts, err)) return nullptr;
+        return s;
     };
     hr::platform::EventPump pump;
     if (game) pump.subscribe([&](const SDL_Event& e) { game->handleEvent(e); });
     hooks.prepare = [&](hr::devtools::Context& ctx) {
         ctx.pumpEvents = [&pump] { pump.poll(); };
-        auto* s = dynamic_cast<Session*>(ctx.session);
+        auto* s = dynamic_cast<hr::app::Session*>(ctx.session);
         if (!game || !s) return;
         game->attach(s->renderer());
         ctx.set<hr::ui::MenuSystem>(&game->menu());
@@ -369,6 +300,13 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
             s->pixelSize(w, h);
             g->tick();
             g->frame(1.0 / 60.0, w, h); // fixed step: deterministic screenshots
+        };
+        // The Display screen's restart (YES on its restart popup), as in runGame; ops' GPU objects go first.
+        game->services().applyVideo = [&ctx, s, g = game.get(), &settings](std::string& error) {
+            ctx.scratch.clear();
+            const bool ok = hr::app::restartSession(*s, *g, settings, error);
+            ctx.renderer = s->renderer();
+            return ok;
         };
     };
     // Ops keep GPU objects (scenes, textures) in ctx.scratch: free them while the renderer still exists.

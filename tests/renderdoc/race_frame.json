@@ -1,0 +1,14 @@
+{
+ "name": "renderdoc_race_frame",
+ "renderer": "both",
+ "window": {"width": 1024, "height": 768, "hidden": true},
+ "steps": [
+  {"op": "race_start", "type": "test", "seed": 7},
+  {"op": "sleep_frames", "n": 330},
+  {"op": "input_inject", "action": "Accelerate", "ticks": 400},
+  {"op": "sleep_frames", "n": 240},
+  {"op": "renderdoc_capture", "path": "analysis/rdc/race_{backend}"},
+  {"op": "render_frames", "n": 1},
+  {"op": "screenshot", "path": "analysis/rdc/race_{backend}.png"}
+ ]
+}

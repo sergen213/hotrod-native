@@ -460,6 +460,7 @@ void ModelInstance::drawMeshNode(const DrawContext& ctx, int ni)
         m.mipFilter = detail ? render::MipFilter::None : render::MipFilter::Point;
         m.mipBias = -2.0f;
         m.minMipLevel = ctx.maxMipLevel;
+        m.anisotropic = ctx.anisotropic;
         const float opacity =
             part.material >= 0 ? static_cast<float>(materialOpacity(scene.materials[part.material], time_)) : 1.0f;
         const bool textured = part.state.textured;

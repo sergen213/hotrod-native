@@ -1,0 +1,142 @@
+{
+ "name": "display_texture_quality",
+ "renderer": "both",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "display_apply",
+   "anisotropy": 1,
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "ui_goto",
+   "screen": "display",
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 16
+  },
+  {
+   "op": "ui_expect_option",
+   "index": 8,
+   "value": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_texq_high_a1_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_keep",
+   "name": "a1"
+  },
+  {
+   "op": "display_apply",
+   "anisotropy": 16
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_texq_high_a16_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_compare_center",
+   "name": "a1",
+   "expect_different": true,
+   "min_rmse": 0.5
+  },
+  {
+   "op": "display_compare_center",
+   "name": "a1",
+   "only_canvas": [
+    [
+     30,
+     8,
+     80,
+     50
+    ],
+    [
+     665,
+     8,
+     100,
+     50
+    ],
+    [
+     540,
+     555,
+     100,
+     40
+    ]
+   ],
+   "max_rmse": 0.01
+  },
+  {
+   "op": "display_apply",
+   "anisotropy": 1
+  },
+  {
+   "op": "ui_goto",
+   "screen": "display",
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 15
+  },
+  {
+   "op": "ui_expect_option",
+   "index": 8,
+   "value": 0
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_texq_low_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_compare_center",
+   "name": "a1",
+   "expect_different": true,
+   "min_rmse": 1.0
+  },
+  {
+   "op": "expect_validation_clean"
+  }
+ ],
+ "compare_backends": {
+  "max_rmse": 3.0
+ }
+}

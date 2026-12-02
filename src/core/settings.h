@@ -13,7 +13,7 @@ struct Settings {
         bool vsync = true;
         bool validation = false;
         int msaa = 1;
-        float anisotropy = 8.0f;
+        float anisotropy = 1.0f;      // 1 = off (original); >1 = anisotropic filtering of 3D textures
     } renderer;
     struct Display {
         int width = 1024;

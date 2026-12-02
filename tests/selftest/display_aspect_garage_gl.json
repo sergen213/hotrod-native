@@ -1,0 +1,266 @@
+{
+ "name": "display_aspect_garage_gl",
+ "renderer": "opengl",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "display_resize",
+   "width": 1440,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "ui_move",
+   "x": 700,
+   "y": 580,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_set",
+   "seed": 7
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 9
+  },
+  {
+   "op": "ui_key",
+   "text": "GARTEST"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 12
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_cars"
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 245
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_key",
+   "text": "CARONE"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.name",
+   "value": "CARONE"
+  },
+  {
+   "op": "career_ui_set",
+   "money": 20000
+  },
+  {
+   "op": "ui_goto",
+   "screen": "garage",
+   "frames": 2
+  },
+  {
+   "op": "render_frames",
+   "n": 3
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_keep",
+   "name": "g"
+  },
+  {
+   "op": "screenshot",
+   "path": "display_garage_43_{backend}.png"
+  },
+  {
+   "op": "display_resize",
+   "width": 1920,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "g",
+   "max_rmse": 0.5,
+   "mask_canvas": [
+    [
+     472,
+     327,
+     284,
+     213
+    ]
+   ]
+  },
+  {
+   "op": "display_resize",
+   "width": 2560,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "g",
+   "max_rmse": 0.5,
+   "mask_canvas": [
+    [
+     472,
+     327,
+     284,
+     213
+    ]
+   ]
+  },
+  {
+   "op": "display_resize",
+   "width": 3840,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "g",
+   "max_rmse": 0.5,
+   "mask_canvas": [
+    [
+     472,
+     327,
+     284,
+     213
+    ]
+   ]
+  },
+  {
+   "op": "screenshot",
+   "path": "display_garage_329_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 38
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "paintshop"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "display_resize",
+   "width": 1440,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_keep",
+   "name": "p"
+  },
+  {
+   "op": "display_resize",
+   "width": 1920,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "p",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 2560,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "p",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 3840,
+   "height": 1080,
+   "frames": 2
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "p",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "screenshot",
+   "path": "display_paintshop_329_{backend}.png"
+  },
+  {
+   "op": "expect_validation_clean"
+  }
+ ]
+}

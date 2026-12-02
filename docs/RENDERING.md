@@ -60,8 +60,12 @@ directly on the stored 0..1 values (like D3D8 fixed function). Clear colour is w
 - Mips: when `generateMips`, upload level 0 plus `buildMipChain()` levels (CPU 2x2 box filter). No GPU mip
   generation. Without `generateMips` the texture has one level.
 - `Nearest`: min/mag nearest, no mip sampling. `Linear`: min/mag linear, base level only.
-  `Trilinear`: linear/linear/mip-linear, anisotropy `min(InitOptions::anisotropy, device max)`; if the texture
-  has one level it behaves like `Linear`.
+  `Trilinear`: linear/linear/mip-linear, anisotropy `min(InitOptions::anisotropy, device max)` (default 1 = off,
+  like the original D3D8 game; `settings.json` `renderer.anisotropy` is a port enhancement); if the texture
+  has one level it behaves like `Linear`. Anisotropy applies only to scene draws with `Material::anisotropic`
+  (default true): sprites/canvas never use it, and the race HUD (`scene::DrawContext::anisotropic = false`) neither.
+  GL keeps an isotropic sampler object per filter/wrap and binds it for such draws; Vulkan keeps a second
+  (`isoSampler`) per texture and keys the set-1 descriptor cache on the flag.
 - `Repeat`/`Clamp`(to edge)/`Mirror`(ed repeat). LOD bias 0.
 
 ## Scene shading (`scene.frag`)
@@ -146,6 +150,65 @@ culling, scissor = `windowRect`, viewport = whole window. Vertices come from `ap
 the shader maps pixel `(x, y)` to NDC `(2x/W - 1, 1 - 2y/H)`. Colour = `tex(uv) * colour`; blend factors per
 `Sprite::blend` as in the table; AlphaTest discards `a < 0.5`. `fitCanvas(canvas, w, h)` gives the standard
 centred aspect-correct rect (pillarbox/letterbox).
+
+## Display: aspect ratio, window modes, restart (verified, tests/selftest/display_*.json)
+
+The original only offered 4:3 modes (800x600, 1024x768; screens/display.md). Port policy for every other size:
+- **Menus / 2D**: the 800x600 canvas is fitted with `fitCanvas` (uniform scale, centred, black pillar/letterbox
+  bars). Mouse coordinates use the same fit in logical window units, so they stay exact on HiDPI.
+- **3D (race, sky, garage/paint-shop turntable)**: **Hor+** — the original vertical FOV is kept (race 55°,
+  sky 65°, garage 45°) and `aspect = viewport w/h`; wider windows show more to the sides, never a stretched or
+  cropped image. The race view fills the whole window; the garage/paint-shop car viewport is the canvas rect
+  scaled with the menu, so it is always 4:3 and pillarboxed with the art.
+- **Race HUD**: drawn in the centred 4:3 rect (`fit4x3`, race_mode.cpp) with its original 60° 4:3 projection.
+- Evidence: `display_aspect_menu` (both backends), `display_aspect_race` (both), `display_aspect_garage_{gl,vk}`
+  resize one live window through 800x600, 1024x768, 960x720/1280x720, 1440x1080/1920x1080/2560x1080/3840x1080,
+  1920x1440/2560x1440/3440x1440, 1400x1050/1680x1050 and 1024x1280: outside the canvas rect is black, the art
+  touches every edge of it, and the centre crop of every wide frame equals the 4:3 frame of the same height
+  (menus/paint-shop/race incl. HUD: rmse <= 0.04; garage with its rotating car masked). The race frame of a 4:3
+  window is therefore exactly the central part of the wide one (same vertical FOV, same HUD placement).
+- **HiDPI**: windows are `SDL_WINDOW_HIGH_PIXEL_DENSITY`; rendering uses pixel size, input logical size
+  (verified at compositor scale 2: 1024x768 logical = 2048x1536 px, mouse lands on the same canvas point).
+- **Window modes**: `platform::Window::setMode` switches windowed/borderless/fullscreen live (renderers follow the
+  window pixel size at the next `beginFrame`; Vulkan rebuilds the swapchain on size change / OUT_OF_DATE /
+  SUBOPTIMAL). The Display screen's restart (`app::restartSession`, same code for start-up) destroys window and
+  renderer and reopens them from settings, so mode, size and backend switch without quitting. `display_modes`
+  covers both paths on both backends with validation on, plus 8 GL<->VK restarts (RSS +1..3 MB, no validation
+  messages, i.e. no leaked VK objects at vkDestroyDevice) and a full race.
+- **Minimise**: `beginFrame` returns false while `SDL_WINDOW_MINIMIZED`; the game keeps simulating. Restoring is
+  verified under X11; on Wayland xdg-shell has no scriptable un-minimise (compositor/user action).
+- **Device lost**: Vulkan records `VK_ERROR_DEVICE_LOST`/`SURFACE_LOST` from fence wait, acquire, submit and
+  present; GL creates a robust context (`LOSE_CONTEXT_ON_RESET`, plain context if unsupported) and polls
+  `glGetGraphicsResetStatus` in `beginFrame`. `IRenderer::deviceLost()` then makes the game loop run the same
+  restart as the Display screen.
+- **Backend fallback**: `auto` tries Vulkan, an explicit backend that cannot start falls back to the other one
+  (logged); only when both fail does start-up abort. Verified with `VK_ICD_FILENAMES=/nonexistent` and
+  `__EGL_VENDOR_LIBRARY_FILENAMES=/nonexistent`.
+- **Frame pacing**: `--fps-limit` uses absolute deadlines (event pumping and sleep overshoot no longer lower the
+  rate); `FixedStepLoop::measuredFps()` is logged at exit. Measured in the private compositor (60 Hz):
+  limit 60 → 60.2–60.7, limit 144 → 143.0–143.7, VSync on → 60.2–60.6 fps on both backends.
+
+## RenderDoc capture of a port race frame (analysis/rdc/)
+
+`tests/renderdoc/race_frame.json` (test track, frame ~570) with the `renderdoc_capture` op (RenderDoc in-app API,
+Start/EndFrameCapture, works for hidden windows): `renderdoccmd capture -w -d <repo> <hotrod> --self-test
+tests/renderdoc/race_frame.json` inside `scripts/test-private.sh` for GL; Vulkan needs X11 (RenderDoc 1.46 has no
+`VK_KHR_wayland_surface`), i.e. a private kwin with `--xwayland` and `SDL_VIDEODRIVER=x11`. Files:
+`race_opengl_capture.rdc`, `race_vulkan_capture.rdc` (+ PNGs).
+
+| pass (in order) | original (apitrace frame_race.md) | port GL | port VK |
+|---|---|---|---|
+| clear colour+depth | 1 | 1 | 1 (`vkCmdClearAttachments`) |
+| sky (own projection, m11 1.569685, fog off) | 5 draws | 5 | 5 |
+| world + cars (m11 1.920982, fog on) | ~471 draws | 538 | 538 |
+| HUD (m11 1.732051 = 60° 4:3, depth cleared per pass) | ~18 draws | 5 + 17 | 5 + 17 |
+| shadow-map pass | none | none | none |
+
+Same order and the same projections as the original; both port backends issue identical draw sequences (565
+draws). The world count differs from the trace because the frames are not the same moment/camera (the trace frame
+is the elevated start camera of a stock-car run, the port capture the start line with the Christmas tree in view)
+and the port draws every node part the level lists without the original's per-node visibility culling
+[INFERENCE: CineBSP culling not reproduced]; the HUD has 4 more letter quads in the port's frame.
 
 ## Frame, readback, stats
 

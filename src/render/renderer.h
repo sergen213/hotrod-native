@@ -106,6 +106,9 @@ struct Material {
     MipFilter mipFilter = MipFilter::Linear;
     float mipBias = 0.0f;     // D3DTSS_MIPMAPLODBIAS (Point/None only)
     float minMipLevel = 0.0f; // D3DTSS_MAXMIPLEVEL (Point/None only)
+    // Port enhancement InitOptions::anisotropy applies to Trilinear textures of this draw; false for screen-facing
+    // overlays (race HUD). Canvas sprites never use anisotropic filtering.
+    bool anisotropic = true;
 };
 
 struct DrawItem {
@@ -178,7 +181,7 @@ struct InitOptions {
     bool vsync = true;
     bool validation = false;  // GL debug output / Vulkan validation layers
     int msaaSamples = 1;
-    float anisotropy = 8.0f;
+    float anisotropy = 1.0f; // 1 = off, like the original D3D8 game (port enhancement: settings.json)
 };
 
 class IRenderer {
@@ -212,6 +215,9 @@ public:
     virtual void resize(int width, int height) = 0;
     virtual void setVsync(bool on) = 0;
     virtual FrameStats stats() const = 0;
+    // The GPU device/context was lost (driver reset, GPU removed). Every handle is dead: the app destroys this
+    // renderer and creates a new one. beginFrame() returns false while lost.
+    virtual bool deviceLost() const = 0;
 };
 
 // Window flags required by the backend (SDL_WINDOW_OPENGL / SDL_WINDOW_VULKAN).

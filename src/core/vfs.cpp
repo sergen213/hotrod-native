@@ -95,6 +95,7 @@ public:
             return false;
         }
         const off_t size = ::lseek(fd_, 0, SEEK_END);
+        fileSize_ = size > 0 ? static_cast<std::uint64_t>(size) : 0;
         if (size < 22) {
             error = file.string() + ": too small to be a ZIP archive";
             return false;
@@ -205,6 +206,16 @@ public:
             return std::nullopt;
         }
         const std::uint64_t dataOff = e.localOffset + 30 + rd16(lh + 26) + rd16(lh + 28);
+        // Sizes come from the (untrusted) directory: check them against the archive before allocating.
+        // Deflate cannot expand beyond ~1032:1, so a larger declared size is corrupt.
+        if (dataOff > fileSize_ || e.csize > fileSize_ - dataOff) {
+            err = n + ": truncated data";
+            return std::nullopt;
+        }
+        if (e.method == 8 && e.info.size > std::uint64_t(e.csize) * 1032 + 1024) {
+            err = n + ": declared size exceeds deflate limit";
+            return std::nullopt;
+        }
         std::vector<std::uint8_t> comp(e.csize);
         if (!preadAll(fd_, comp.data(), comp.size(), dataOff)) {
             err = n + ": truncated data";
@@ -252,6 +263,7 @@ public:
 private:
     std::string name_;
     int fd_ = -1;
+    std::uint64_t fileSize_ = 0;
     std::vector<Entry> entries_;
     std::unordered_map<std::string, std::size_t> index_;
 };

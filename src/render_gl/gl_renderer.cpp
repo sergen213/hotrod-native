@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstring>
+#include <map>
 #include <vector>
 
 #define GL_GLEXT_PROTOTYPES 1
@@ -36,6 +38,7 @@ constexpr int kTimerQueries = 4;
 struct GlTexture {
     GLuint id = 0;
     std::uint32_t w = 0, h = 0, levels = 1;
+    GLuint iso = 0; // sampler object with the same filtering minus anisotropy; 0 = the texture is isotropic
 };
 
 struct GlMesh {
@@ -51,10 +54,14 @@ struct SpriteBatch {
     BlendMode blend = BlendMode::AlphaBlend;
 };
 
+std::atomic<std::uint32_t> g_debugMessages{0};
+
 void APIENTRY debugCallback(GLenum, GLenum type, GLuint, GLenum severity, GLsizei, const GLchar* msg, const void*)
 {
     if (severity == GL_DEBUG_SEVERITY_NOTIFICATION)
         return;
+    if (type == GL_DEBUG_TYPE_ERROR || type == GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR || type == GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR)
+        ++g_debugMessages;
     SDL_LogMessage(SDL_LOG_CATEGORY_RENDER,
                    type == GL_DEBUG_TYPE_ERROR ? SDL_LOG_PRIORITY_ERROR : SDL_LOG_PRIORITY_WARN, "GL: %s", msg);
 }
@@ -152,6 +159,7 @@ public:
     void resize(int width, int height) override;
     void setVsync(bool on) override;
     FrameStats stats() const override { return lastStats_; }
+    bool deviceLost() const override { return lost_; }
 
 private:
     void flush();
@@ -163,6 +171,8 @@ private:
     void setScissorRect(const Rect& r) const; // window pixels, top-left origin
     void drawMesh(const DrawItem& item);
     GLuint textureId(TextureHandle h) const;
+    // Binds texture + sampler to a unit; aniso=false samples an anisotropic texture through its isotropic sampler.
+    void bindTexture(GLuint unit, TextureHandle h, bool aniso) const;
     void uploadMesh(GlMesh& m, std::span<const Vertex> v, std::span<const std::uint32_t> i);
 
     SDL_Window* window_;
@@ -188,6 +198,7 @@ private:
     double lastGpuMs_ = -1.0;
 
     std::vector<GlTexture> textures_;
+    std::map<std::uint32_t, GLuint> isoSamplers_; // by mag filter / wrap
     std::vector<GlMesh> meshes_;
     std::vector<std::uint32_t> freeTextures_, freeMeshes_;
 
@@ -203,11 +214,23 @@ private:
     std::vector<SpriteBatch> spriteBatches_;
     FrameStats stats_, lastStats_;
     bool hasFrame_ = false;
+    bool robust_ = false; // context created with LOSE_CONTEXT_ON_RESET: glGetGraphicsResetStatus is meaningful
+    bool lost_ = false;
 };
 
 bool GlRenderer::init(std::string& error)
 {
+    // Robust context first (GPU resets become detectable); drivers without robustness get a plain one.
+    const int flags = opts_.validation ? SDL_GL_CONTEXT_DEBUG_FLAG : 0;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, flags | SDL_GL_CONTEXT_ROBUST_ACCESS_FLAG);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_CONTEXT_RESET_LOSE_CONTEXT);
     ctx_ = SDL_GL_CreateContext(window_);
+    robust_ = ctx_ != nullptr;
+    if (!ctx_) {
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, flags);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_RESET_NOTIFICATION, SDL_GL_CONTEXT_RESET_NO_NOTIFICATION);
+        ctx_ = SDL_GL_CreateContext(window_);
+    }
     if (!ctx_) {
         error = std::string("SDL_GL_CreateContext: ") + SDL_GetError();
         return false;
@@ -315,6 +338,8 @@ GlRenderer::~GlRenderer()
     glDeleteProgram(sceneProg_);
     glDeleteProgram(shadowProg_);
     glDeleteProgram(spriteProg_);
+    for (const auto& [k, s] : isoSamplers_)
+        glDeleteSamplers(1, &s);
     SDL_GL_DestroyContext(ctx_);
 }
 
@@ -344,8 +369,19 @@ TextureHandle GlRenderer::createTexture(const TextureDesc& d)
     glTextureParameteri(t.id, GL_TEXTURE_WRAP_S, GLint(glWrap(d.wrapU)));
     glTextureParameteri(t.id, GL_TEXTURE_WRAP_T, GLint(glWrap(d.wrapV)));
     glTextureParameteri(t.id, GL_TEXTURE_MAX_LEVEL, GLint(t.levels - 1));
-    if (tri && caps_.maxAnisotropy > 1.0f)
+    if (tri && caps_.maxAnisotropy > 1.0f && opts_.anisotropy > 1.0f) {
         glTextureParameterf(t.id, GL_TEXTURE_MAX_ANISOTROPY, std::clamp(opts_.anisotropy, 1.0f, caps_.maxAnisotropy));
+        const std::uint32_t key = mag | std::uint32_t(d.wrapU) << 16 | std::uint32_t(d.wrapV) << 20;
+        GLuint& s = isoSamplers_[key];
+        if (!s) {
+            glCreateSamplers(1, &s);
+            glSamplerParameteri(s, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glSamplerParameteri(s, GL_TEXTURE_MAG_FILTER, GLint(mag));
+            glSamplerParameteri(s, GL_TEXTURE_WRAP_S, GLint(glWrap(d.wrapU)));
+            glSamplerParameteri(s, GL_TEXTURE_WRAP_T, GLint(glWrap(d.wrapV)));
+        }
+        t.iso = s;
+    }
     if (opts_.validation && !d.debugName.empty())
         glObjectLabel(GL_TEXTURE, t.id, GLsizei(d.debugName.size()), d.debugName.data());
 
@@ -389,6 +425,13 @@ void GlRenderer::destroyTexture(TextureHandle h)
 GLuint GlRenderer::textureId(TextureHandle h) const
 {
     return h && h <= textures_.size() && textures_[h - 1].id ? textures_[h - 1].id : whiteTex_;
+}
+
+void GlRenderer::bindTexture(GLuint unit, TextureHandle h, bool aniso) const
+{
+    glBindTextureUnit(unit, textureId(h));
+    const GLuint s = !aniso && h && h <= textures_.size() ? textures_[h - 1].iso : 0;
+    glBindSampler(unit, s);
 }
 
 void GlRenderer::uploadMesh(GlMesh& m, std::span<const Vertex> v, std::span<const std::uint32_t> i)
@@ -519,9 +562,13 @@ bool GlRenderer::beginFrame(const glm::vec4& clearColor)
 {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(window_, &w, &h);
-    if (w <= 0 || h <= 0 || (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED))
+    if (lost_ || w <= 0 || h <= 0 || (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED))
         return false;
     SDL_GL_MakeCurrent(window_, ctx_);
+    if (robust_ && glGetGraphicsResetStatus() != GL_NO_ERROR) {
+        lost_ = true;
+        return false;
+    }
     if (!ensureTargets(w, h))
         return false;
 
@@ -671,7 +718,7 @@ void GlRenderer::flushScene()
             if (!castsShadow(it.material))
                 continue;
             bindDraw(i);
-            glBindTextureUnit(kUnitBase, textureId(it.material.baseTexture));
+            bindTexture(kUnitBase, it.material.baseTexture, true);
             drawMesh(it);
         }
         bindMainTarget();
@@ -694,9 +741,9 @@ void GlRenderer::flushScene()
             glEnable(GL_CULL_FACE);
             glCullFace(m.cull == CullMode::Back ? GL_BACK : GL_FRONT);
         }
-        glBindTextureUnit(kUnitBase, textureId(m.baseTexture));
-        glBindTextureUnit(kUnitSecond, textureId(m.secondTexture));
-        glBindTextureUnit(kUnitEnv, textureId(m.envTexture));
+        bindTexture(kUnitBase, m.baseTexture, m.anisotropic);
+        bindTexture(kUnitSecond, m.secondTexture, m.anisotropic);
+        bindTexture(kUnitEnv, m.envTexture, m.anisotropic);
         bindDraw(i);
         drawMesh(it);
     }
@@ -729,7 +776,7 @@ void GlRenderer::flushSprites()
             lastAlphaTest = alphaTest;
         }
         applyBlend(b.blend);
-        glBindTextureUnit(kUnitBase, textureId(b.texture));
+        bindTexture(kUnitBase, b.texture, false); // the 2D canvas is never anisotropic
         glDrawArrays(GL_TRIANGLES, GLint(b.first), GLsizei(b.count));
         ++stats_.drawCalls;
         stats_.triangles += b.count / 3;
@@ -809,6 +856,11 @@ std::unique_ptr<IRenderer> createRenderer(SDL_Window* window, const InitOptions&
     if (!r->init(error))
         return nullptr;
     return r;
+}
+
+std::uint32_t debugMessageCount()
+{
+    return g_debugMessages.load();
 }
 
 } // namespace hr::render::gl

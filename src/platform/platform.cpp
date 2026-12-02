@@ -197,7 +197,10 @@ int FixedStepLoop::accumulate(double elapsed)
 
 void FixedStepLoop::run(const Callbacks& cb)
 {
-    std::uint64_t prev = nowNs();
+    const std::uint64_t start = nowNs();
+    std::uint64_t prev = start;
+    std::uint64_t deadline = start; // frame limiter: absolute deadlines, so event pumping and sleep overshoot
+                                    // do not accumulate into a lower rate than requested
     while (!cb.pump || cb.pump()) {
         const std::uint64_t frameStart = nowNs();
         const int n = accumulate(static_cast<double>(frameStart - prev) * 1e-9);
@@ -209,10 +212,13 @@ void FixedStepLoop::run(const Callbacks& cb)
         if (cb.render) cb.render(alpha());
         ++frames_;
         if (frameNs_) {
-            const std::uint64_t spent = nowNs() - frameStart;
-            if (spent < frameNs_) sleepNs(frameNs_ - spent);
+            deadline += frameNs_;
+            const std::uint64_t now = nowNs();
+            if (now < deadline) sleepNs(deadline - now);
+            else if (now - deadline > frameNs_) deadline = now; // fell behind (load, vsync): no catch-up burst
         }
     }
+    runNs_ = nowNs() - start;
 }
 
 } // namespace hr::platform

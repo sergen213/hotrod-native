@@ -74,6 +74,8 @@ struct DrawContext {
     // D3D specular uses the light's Specular (1.0 for retail lights), the renderer the sun colour: per-channel
     // light.specular / sun colour, so specularColor * sunColor == material specular (LevelScene fills it).
     glm::vec3 specularScale{1.0f};
+    // Port option renderer.anisotropy applies to this draw (false: screen-facing overlays such as the race HUD).
+    bool anisotropic = true;
 };
 
 class Model {

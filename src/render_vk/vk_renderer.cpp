@@ -106,6 +106,7 @@ struct Image {
 struct Texture {
     Image img;
     VkSampler sampler = VK_NULL_HANDLE;
+    VkSampler isoSampler = VK_NULL_HANDLE; // same filtering without anisotropy (sprites, !Material::anisotropic)
     std::uint32_t width = 0, height = 0, mips = 1;
     std::uint64_t serial = 0;
 };
@@ -182,7 +183,7 @@ struct FrameSlot {
     std::vector<RingChunk> ring;
     std::vector<VkDescriptorPool> descPools;
     std::uint32_t descPoolCursor = 0;
-    std::map<std::tuple<std::uint32_t, std::uint64_t, std::uint64_t, std::uint64_t>, VkDescriptorSet> set1Cache;
+    std::map<std::tuple<std::uint32_t, std::uint64_t, std::uint64_t, std::uint64_t, bool>, VkDescriptorSet> set1Cache;
     VkQueryPool queries = VK_NULL_HANDLE;
     bool submitted = false;
     bool timestamped = false;
@@ -246,6 +247,7 @@ public:
     void resize(int width, int height) override;
     void setVsync(bool on) override;
     FrameStats stats() const override { return lastStats_; }
+    bool deviceLost() const override { return lost_; }
 
 private:
     void shutdown();
@@ -270,14 +272,14 @@ private:
     void setName(VkObjectType type, std::uint64_t handle, const char* name);
     void immediate(const std::function<void(VkCommandBuffer)>& record);
     void deferDestroy(std::function<void()> fn) { frames_[slot_].garbage.push_back(std::move(fn)); }
-    VkSampler sampler(Filter f, Wrap u, Wrap v, bool mips);
+    VkSampler sampler(Filter f, Wrap u, Wrap v, bool mips, bool aniso = true);
     void uploadTexture(Texture& t, std::span<const std::uint8_t> rgba, bool mips);
     bool uploadMeshStatic(Mesh& m, std::span<const Vertex> v, std::span<const std::uint32_t> idx);
 
     RingAlloc ringAlloc(VkDeviceSize size, VkDeviceSize align);
     VkDescriptorSet allocSet(VkDescriptorSetLayout layout);
     VkDescriptorSet set0For(std::uint32_t chunk, bool shadowPass);
-    VkDescriptorSet set1For(std::uint32_t chunk, TextureHandle base, TextureHandle second, TextureHandle env);
+    VkDescriptorSet set1For(std::uint32_t chunk, TextureHandle base, TextureHandle second, TextureHandle env, bool aniso);
     Texture& texOrWhite(TextureHandle h);
 
     static void barrier(VkCommandBuffer cmd, VkImage img, VkImageAspectFlags aspect, VkImageLayout from,
@@ -345,6 +347,7 @@ private:
     bool inFrame_ = false;
     bool rendering_ = false;
     bool presentThisFrame_ = false;
+    bool lost_ = false; // VK_ERROR_DEVICE_LOST / SURFACE_LOST seen: only destruction is valid now
     std::uint32_t imageIndex_ = 0;
 
     // Current pass state.
@@ -962,9 +965,10 @@ void VkRendererImpl::barrier(VkCommandBuffer cmd, VkImage img, VkImageAspectFlag
     vkCmdPipelineBarrier2(cmd, &di);
 }
 
-VkSampler VkRendererImpl::sampler(Filter f, Wrap u, Wrap v, bool mips)
+VkSampler VkRendererImpl::sampler(Filter f, Wrap u, Wrap v, bool mips, bool aniso)
 {
-    const std::uint32_t key = std::uint32_t(f) | std::uint32_t(u) << 4 | std::uint32_t(v) << 8 | std::uint32_t(mips) << 12;
+    const std::uint32_t key = std::uint32_t(f) | std::uint32_t(u) << 4 | std::uint32_t(v) << 8 | std::uint32_t(mips) << 12 |
+                              std::uint32_t(aniso) << 13;
     if (auto it = samplers_.find(key); it != samplers_.end())
         return it->second;
     auto addr = [](Wrap w) {
@@ -983,9 +987,9 @@ VkSampler VkRendererImpl::sampler(Filter f, Wrap u, Wrap v, bool mips)
     ci.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     ci.minLod = 0.0f;
     ci.maxLod = tri ? VK_LOD_CLAMP_NONE : 0.0f;
-    const float aniso = std::min(opts_.anisotropy, caps_.maxAnisotropy);
-    ci.anisotropyEnable = tri && anisotropySupported_ && aniso > 1.0f;
-    ci.maxAnisotropy = ci.anisotropyEnable ? aniso : 1.0f;
+    const float maxAniso = std::min(opts_.anisotropy, caps_.maxAnisotropy);
+    ci.anisotropyEnable = aniso && tri && anisotropySupported_ && maxAniso > 1.0f;
+    ci.maxAnisotropy = ci.anisotropyEnable ? maxAniso : 1.0f;
     VkSampler s = VK_NULL_HANDLE;
     vkCreateSampler(device_, &ci, nullptr, &s);
     samplers_[key] = s;
@@ -1050,6 +1054,7 @@ TextureHandle VkRendererImpl::createTexture(const TextureDesc& desc)
                      VK_IMAGE_ASPECT_COLOR_BIT, t.img, desc.debugName.c_str()))
         return 0;
     t.sampler = sampler(desc.filter, desc.wrapU, desc.wrapV, t.mips > 1);
+    t.isoSampler = sampler(desc.filter, desc.wrapU, desc.wrapV, t.mips > 1, false);
     t.serial = ++textureSerial_;
     uploadTexture(t, desc.pixels.first(std::size_t(t.width) * t.height * 4), t.mips > 1);
     return textures_.add(std::move(t));
@@ -1406,21 +1411,23 @@ VkDescriptorSet VkRendererImpl::set0For(std::uint32_t chunk, bool shadowPass)
     return s;
 }
 
-VkDescriptorSet VkRendererImpl::set1For(std::uint32_t chunk, TextureHandle base, TextureHandle second, TextureHandle env)
+VkDescriptorSet VkRendererImpl::set1For(std::uint32_t chunk, TextureHandle base, TextureHandle second, TextureHandle env,
+                                        bool aniso)
 {
     Texture& tb = texOrWhite(base);
     Texture& ts = texOrWhite(second);
     Texture& te = texOrWhite(env);
     // Serials are unique for the process lifetime, so a recycled handle can never hit a stale set.
-    const auto key = std::tuple(chunk, tb.serial, ts.serial, te.serial);
+    const auto key = std::tuple(chunk, tb.serial, ts.serial, te.serial, aniso);
     FrameSlot& f = frames_[slot_];
     if (auto it = f.set1Cache.find(key); it != f.set1Cache.end())
         return it->second;
     VkDescriptorSet s = allocSet(set1Layout_);
     VkDescriptorBufferInfo bi{f.ring[chunk].buf.buffer, 0, sizeof(DrawUBO)};
-    VkDescriptorImageInfo ii[3] = {{tb.sampler, tb.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-                                   {ts.sampler, ts.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-                                   {te.sampler, te.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+    const auto smp = [aniso](const Texture& t) { return aniso ? t.sampler : t.isoSampler; };
+    VkDescriptorImageInfo ii[3] = {{smp(tb), tb.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+                                   {smp(ts), ts.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+                                   {smp(te), te.img.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
     VkWriteDescriptorSet w[2]{};
     w[0] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, s, 0, 0, 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, nullptr, &bi, nullptr};
     w[1] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, s, 1, 0, 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, ii, nullptr, nullptr};
@@ -1447,12 +1454,15 @@ bool VkRendererImpl::beginFrame(const glm::vec4& clearColor)
 {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(window_, &w, &h);
-    if (w <= 0 || h <= 0 || (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED))
+    if (lost_ || w <= 0 || h <= 0 || (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED))
         return false;
 
     slot_ = std::uint32_t(frameNumber_ % kFramesInFlight);
     FrameSlot& f = frames_[slot_];
-    vkWaitForFences(device_, 1, &f.fence, VK_TRUE, UINT64_MAX);
+    if (vkWaitForFences(device_, 1, &f.fence, VK_TRUE, UINT64_MAX) == VK_ERROR_DEVICE_LOST) {
+        lost_ = true;
+        return false;
+    }
     collectGpuTime(f);
     for (auto& g : f.garbage)
         g();
@@ -1491,6 +1501,10 @@ bool VkRendererImpl::beginFrame(const glm::vec4& clearColor)
             if (r == VK_SUBOPTIMAL_KHR) {
                 swapchainDirty_ = true;
                 r = VK_SUCCESS;
+            }
+            if (r == VK_ERROR_DEVICE_LOST || r == VK_ERROR_SURFACE_LOST_KHR) {
+                lost_ = true;
+                return false; // the slot's fence is still signalled
             }
             presentThisFrame_ = r == VK_SUCCESS;
         }
@@ -1711,7 +1725,7 @@ void VkRendererImpl::recordDraw(VkCommandBuffer cmd, const DrawRec& d, std::uint
     *static_cast<DrawUBO*>(du.ptr) = makeDrawUBO(d.item);
     VkDescriptorSet s0 = set0For(frameUbo.chunk, kind == 1);
     const Material& mat = d.item.material;
-    VkDescriptorSet s1 = set1For(du.chunk, mat.baseTexture, mat.secondTexture, mat.envTexture);
+    VkDescriptorSet s1 = set1For(du.chunk, mat.baseTexture, mat.secondTexture, mat.envTexture, mat.anisotropic);
     const std::uint32_t off0 = std::uint32_t(frameUbo.offset), off1 = std::uint32_t(du.offset);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &s0, 1, &off0);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 1, 1, &s1, 1, &off1);
@@ -1811,7 +1825,7 @@ void VkRendererImpl::flushSprites()
         vkCmdPushConstants(cmd, pipeLayout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                            sizeof(target), &target);
         // Sprites read only the texture of set 1; the (unused) DrawUBO slot points at the vertex chunk.
-        VkDescriptorSet s1 = set1For(va.chunk, b.texture, 0, 0);
+        VkDescriptorSet s1 = set1For(va.chunk, b.texture, 0, 0, false); // the 2D canvas is never anisotropic
         const std::uint32_t off1 = 0;
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeLayout_, 1, 1, &s1, 1, &off1);
         vkCmdBindVertexBuffers(cmd, 0, 1, &va.buffer, &va.offset);
@@ -1879,7 +1893,8 @@ void VkRendererImpl::endFrame()
         si.signalSemaphoreInfoCount = 1;
         si.pSignalSemaphoreInfos = &signalInfo;
     }
-    vkQueueSubmit2(queue_, 1, &si, f.fence);
+    if (vkQueueSubmit2(queue_, 1, &si, f.fence) == VK_ERROR_DEVICE_LOST)
+        lost_ = true;
     f.submitted = true;
     if (presentThisFrame_) {
         VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
@@ -1891,6 +1906,8 @@ void VkRendererImpl::endFrame()
         const VkResult r = vkQueuePresentKHR(queue_, &pi);
         if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR)
             swapchainDirty_ = true;
+        else if (r == VK_ERROR_DEVICE_LOST || r == VK_ERROR_SURFACE_LOST_KHR)
+            lost_ = true;
     }
     color_.layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
     haveFrame_ = true;

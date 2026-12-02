@@ -1,0 +1,238 @@
+{
+ "name": "display_aspect_race",
+ "renderer": "both",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "display_resize",
+   "width": 1440,
+   "height": 1080,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_43_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_keep",
+   "name": "r43"
+  },
+  {
+   "op": "display_resize",
+   "width": 1920,
+   "height": 1080,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_169_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "r43",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 2560,
+   "height": 1080,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_219_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "r43",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 3840,
+   "height": 1080,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_329_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "r43",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 1920,
+   "height": 1440,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_43b_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_keep",
+   "name": "r1440"
+  },
+  {
+   "op": "display_resize",
+   "width": 3440,
+   "height": 1440,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_3440_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "r1440",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "display_resize",
+   "width": 1400,
+   "height": 1050,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_1610a_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_keep",
+   "name": "r1050"
+  },
+  {
+   "op": "display_resize",
+   "width": 1680,
+   "height": 1050,
+   "frames": 1
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_race_1610_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "r1050",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "expect_validation_clean"
+  }
+ ],
+ "compare_backends": {
+  "max_rmse": 3.0
+ }
+}

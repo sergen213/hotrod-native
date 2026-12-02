@@ -64,6 +64,21 @@ TEST(CorePlatform, FixedStepAccumulator)
     EXPECT_GE(updates, 4); // ~2 ms per frame at 1 kHz sim
 }
 
+TEST(CorePlatform, FrameLimiterRate)
+{
+    // Work outside the render callback (event pump) must not lower the limited rate.
+    platform::FixedStepLoop loop(60.0);
+    loop.setFpsLimit(500.0);
+    int frames = 0;
+    loop.run({.pump = [&] {
+                  platform::sleepNs(500'000);
+                  return frames < 200;
+              },
+              .update = {},
+              .render = [&](double) { ++frames; }});
+    EXPECT_NEAR(loop.measuredFps(), 500.0, 15.0);
+}
+
 TEST(DevtoolsSelftest, CompareRgba)
 {
     std::vector<std::uint8_t> a(4 * 4, 100), b = a;

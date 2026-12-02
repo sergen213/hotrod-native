@@ -1,0 +1,257 @@
+{
+ "name": "display_modes",
+ "renderer": "both",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": false
+ },
+ "steps": [
+  {
+   "op": "ui_move",
+   "x": 123,
+   "y": 456,
+   "frames": 1
+  },
+  {
+   "op": "display_apply",
+   "validation": true,
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "display_mode",
+   "mode": "fullscreen",
+   "width": 1920,
+   "height": 1080,
+   "expect_width": 1920,
+   "expect_height": 1080
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_mouse",
+   "x": 123,
+   "y": 456
+  },
+  {
+   "op": "display_mode",
+   "mode": "borderless",
+   "expect_width": 1920,
+   "expect_height": 1080
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_mode",
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768,
+   "expect_width": 1024,
+   "expect_height": 768
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_mode",
+   "mode": "fullscreen",
+   "width": 800,
+   "height": 600
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_mode",
+   "mode": "windowed",
+   "width": 1280,
+   "height": 720,
+   "expect_width": 1280,
+   "expect_height": 720
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_resize",
+   "width": 1600,
+   "height": 1000
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_resize",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_minimize",
+   "minimize": true
+  },
+  {
+   "op": "display_minimize",
+   "minimize": false
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_apply",
+   "mode": "fullscreen",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_apply",
+   "mode": "borderless"
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_apply",
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "display_renderer_cycle",
+   "n": 8,
+   "frames": 10,
+   "max_rss_growth_mb": 24
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "pillarbox"
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "shots": [
+    {
+     "frame": 200,
+     "path": "display_modes_race_{backend}.png"
+    }
+   ]
+  },
+  {
+   "op": "display_expect_layout",
+   "expect": "fill"
+  },
+  {
+   "op": "display_apply",
+   "backend": "vulkan",
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "ui_goto",
+   "screen": "display",
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 200,
+   "y": 245
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "n": 3
+  },
+  {
+   "op": "display_expect",
+   "backend": "opengl",
+   "mode": "windowed"
+  },
+  {
+   "op": "ui_expect_setting",
+   "pointer": "/renderer/backend",
+   "value": "opengl"
+  },
+  {
+   "op": "ui_goto",
+   "screen": "display",
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 200,
+   "y": 245
+  },
+  {
+   "op": "ui_click",
+   "x": 200,
+   "y": 245
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "n": 3
+  },
+  {
+   "op": "display_expect",
+   "backend": "vulkan",
+   "mode": "fullscreen"
+  },
+  {
+   "op": "display_expect_layout"
+  },
+  {
+   "op": "display_apply",
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "expect_validation_clean"
+  }
+ ],
+ "compare_backends": {
+  "max_rmse": 3.0
+ }
+}

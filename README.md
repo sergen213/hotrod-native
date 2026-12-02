@@ -41,7 +41,7 @@ Check a game folder: `hotrod --game-dir <dir> --check-data` (verifies `resource.
 
 ```
 hotrod [options]
-  --renderer opengl|vulkan|auto   rendering backend (auto: Vulkan, falls back to OpenGL)
+  --renderer opengl|vulkan|auto   rendering backend (auto: Vulkan; if the chosen one cannot start, the other is used)
   --game-dir <dir>                original game folder (contains resource.rod); also $HR_GAME_DIR
   --width <n> --height <n>        window / fullscreen size
   --fullscreen | --borderless | --windowed
@@ -55,6 +55,17 @@ hotrod [options]
 
 Files: settings `~/.config/hotrod/settings.json`, saves and mods `~/.local/share/hotrod/{saves,mods}`,
 logs `~/.local/state/hotrod/logs`.
+
+Display: the original only ran at 4:3 (800x600 / 1024x768). Any window size or aspect works: menus keep their
+800x600 art pillarboxed/letterboxed (never stretched), the race view keeps the original vertical field of view and
+shows more to the sides on wider screens (Hor+), the race HUD stays in the centred 4:3 area. Window mode, size and
+renderer can be changed in Options > Video (click the resolution text to cycle window mode/renderer); the change
+applies when you answer YES to the restart prompt, without quitting.
+
+Graphics enhancements in `settings.json` (`"renderer"` section; defaults match the original look):
+`"anisotropy": 1` (1 = off like the original; e.g. 8 or 16 sharpens 3D textures at grazing angles — the HUD and
+menus are never affected), `"msaa"` (the Video screen's anti-aliasing box sets 4), `"vsync"`, and
+`"display": {"fpsLimit": 0}` (0 = unlimited).
 
 ## Building from source
 

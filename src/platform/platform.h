@@ -110,6 +110,8 @@ public:
     void run(const Callbacks& cb);
     std::uint64_t frames() const { return frames_; }
     std::uint64_t steps() const { return steps_; }
+    // Mean rendered frames per second of the last run() (wall clock, first frame to return).
+    double measuredFps() const { return runNs_ ? static_cast<double>(frames_) * 1e9 / static_cast<double>(runNs_) : 0.0; }
 
 private:
     double dt_ = 1.0 / 60.0;
@@ -118,6 +120,7 @@ private:
     int maxSteps_ = 8;
     std::uint64_t frames_ = 0;
     std::uint64_t steps_ = 0;
+    std::uint64_t runNs_ = 0;
 };
 
 } // namespace hr::platform
