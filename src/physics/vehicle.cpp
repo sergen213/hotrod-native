@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace hr::physics {
 
@@ -25,6 +26,12 @@ constexpr double kTotalMass = kBodyMass + 4 * kWheelMass;
 constexpr double kGEff = (kTotalMass + kBodyMass * kExtraGravity) * kG / kTotalMass;
 constexpr double kPitchInertia = kBodyMass * (1.55 * 1.55 + 0.5 * 0.5) / 12.0; // APPROX
 constexpr double kPitchStiffness = 72.0, kPitchDamping = 4.0;                   // APPROX
+// Wheels spin at IVP's anomaly clamp: |w| > (pi/2)/PSI (IVP_Anomaly_Limits 0x1003a530, check 0x1003d857) is
+// rescaled to 0.9x (handler 0x1003a670) = 93.31 rad/s, a tyre surface speed of 11.43 units/s.
+constexpr double kWheelSurfaceSpeed = 0.9 * (std::numbers::pi / 2.0) / kPsi * kWheelRadius;
+// shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Wheel-spin speed limit"): limit grows with the
+// drive torque; a car that gets kLimitTrigger above it falls back to it until the torque is cut.
+constexpr double kLimitSlope = 2.69, kLimitTorque0 = 2.5, kLimitTrigger = 1.6;
 
 constexpr float kLaneTable[6][2]{{1.0f, 1.5f}, {1.0f, 1.2f}, {1.0f, 1.85f}, {1.0f, 1.7f}, {1.0f, 1.7f}, {1.5f, 1.2f}};
 } // namespace
@@ -35,21 +42,43 @@ void VehicleSim::beginFrame(double dt)
 {
     dt_ = dt;
     events_ = 0;
-    const double aMax = friction_ * kGroundFriction * kGEff;
-    if (jeepHb_)
-        v_ = std::max(0.0, v_ - aMax * dt);
-    else if (torqueOn_)
-        v_ += aMax * dt;
-    if (angle_ != 0.0 && v_ > 0.0) {
-        const double lim = aMax / v_;
-        const double yaw = std::clamp(v_ * std::tan(-angle_) / kWheelbase, -lim, lim);
-        heading_ += yaw * dt;
+    // simulate_until: every PSI whose time has been reached runs with this frame's actuators
+    psiAcc_ += dt;
+    while (psiAcc_ >= kPsi) {
+        psiAcc_ -= kPsi;
+        psiStep(kPsi);
     }
-    dist_ += v_ * std::cos(heading_) * dt;
-    lat_ += v_ * std::sin(heading_) * dt;
     const double acc = -kPitchStiffness * pitch_ - kPitchDamping * pitchRate_;
     pitchRate_ += acc / kPitchInertia * dt;
     pitch_ += pitchRate_ * dt;
+}
+
+double VehicleSim::speedLimit() const
+{
+    const double torque = 12.0 - (1.0 - double(m_.maxSpd)) * 10.0; // jeep+0x58 per wheel
+    return kWheelSurfaceSpeed + kLimitSlope * std::max(0.0, torque - kLimitTorque0);
+}
+
+void VehicleSim::psiStep(double h)
+{
+    const double aMax = friction_ * kGroundFriction * kGEff;
+    if (!torqueOn_) limited_ = false; // wheels drop back to rolling speed
+    if (jeepHb_) {
+        v_ = std::max(0.0, v_ - aMax * h);
+    } else if (torqueOn_ && limited_) {
+        const double lim = speedLimit();
+        v_ = v_ > lim ? std::max(v_ - aMax * h, lim) : std::min(v_ + aMax * h, lim);
+    } else if (torqueOn_) {
+        v_ += aMax * h;
+        if (v_ >= speedLimit() + kLimitTrigger) limited_ = true;
+    }
+    if (angle_ != 0.0 && v_ > 0.0) {
+        const double lim = aMax / v_;
+        const double yaw = std::clamp(v_ * std::tan(-angle_) / kWheelbase, -lim, lim);
+        heading_ += yaw * h;
+    }
+    dist_ += v_ * std::cos(heading_) * h;
+    lat_ += v_ * std::sin(heading_) * h;
 }
 
 double VehicleSim::gearTopSpeed(int g) const
@@ -64,7 +93,7 @@ double VehicleSim::tachCall(bool started)
     const int g = gear_;
     const double lo = g == 0 ? 0.0 : gearTopSpeed(g == 1 ? 0 : g - 2);
     const double hi = gearTopSpeed(g);
-    const double target = std::clamp(std::abs((std::max(std::abs(v_), lo) - lo) / (hi - lo)), 0.0, 1.0);
+    const double target = std::clamp(std::abs((std::max(std::abs(vObs_), lo) - lo) / (hi - lo)), 0.0, 1.0);
     const double old = tach_;
     if (tach_ < 0.0) tach_ = target;
     if (target > tach_)
@@ -108,7 +137,7 @@ void VehicleSim::release()
         if (gear_ < 0) {
             if (rpm_ < 8.0) rpm_ = 10.5; // idle
         } else {
-            rpm_ = std::max(rpm_, std::abs(v_) * 100.0 / kGearSpd[gear_]);
+            rpm_ = std::max(rpm_, std::abs(vObs_) * 100.0 / kGearSpd[gear_]);
         }
         rpm_ = std::clamp(rpm_, 0.0, 100.0);
     }
@@ -136,7 +165,7 @@ bool VehicleSim::shiftDown()
 {
     if (gear_ < 0) return false;
     --gear_;
-    rpm_ = gear_ == -1 ? 100.0 : std::abs(v_) * 100.0 / kGearSpd[gear_];
+    rpm_ = gear_ == -1 ? 100.0 : std::abs(vObs_) * 100.0 / kGearSpd[gear_];
     rpm_ = std::clamp(rpm_, 0.0, 100.0);
     events_ |= EvShiftDown;
     return true;
@@ -173,7 +202,7 @@ void VehicleSim::activateNitro()
 void VehicleSim::update(bool started, bool raceOver, const float* lane)
 {
     const double dt = dt_;
-    const double speed = std::abs(v_);
+    const double speed = std::abs(vObs_);
     if (lane && !raceOver && setup_.player && !finished_) {
         if ((lat_ > 0.0 && std::abs(lat_) > lane[0]) || (lat_ < 0.0 && std::abs(lat_) > lane[1])) {
             handbrake();
@@ -253,6 +282,7 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
     if (L > 0.0 && peelOn_ && peelT_ < 1.5 && s <= L && gear_ < 2)
         pitchRate_ += (L - std::abs(s)) / L * dt * 15.0 * 0.5 / kPitchInertia;
     // cpPhyJeep::update_actions
+    vObs_ = v_; // jeep+0x4c = -get_body_speed(z), read before the clamp
     if (std::abs(v_) >= cap_) v_ = cap_;
     angle_ = steer_ * -0.25;
     if (peelT0_ > 0.0) {

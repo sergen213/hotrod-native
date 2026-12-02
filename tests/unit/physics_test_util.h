@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -27,13 +28,22 @@ struct DragConfig {
     std::optional<std::array<float, 2>> lane;
     double finish = kDragFinish;
     std::optional<double> drivePyLatency; // tools/wine-reference/drive.py with this capture latency
+    bool timed = false;                   // tools/wine-reference wkey `timed` (WineRef timed60 runs)
+};
+
+// A reference-harness driver as seen by the game.
+class HarnessDriver {
+public:
+    virtual ~HarnessDriver() = default;
+    virtual physics::PlayerKeys keys(const physics::VehicleSim& car, const physics::RaceClock& clock) = 0;
+    virtual void observe(const physics::VehicleSim& car, const physics::RaceClock& clock) = 0;
 };
 
 // Twin of physref.DrivePy: the reference harness as seen by the game (decisions `latency` s late).
-class DrivePy {
+class DrivePy final : public HarnessDriver {
 public:
     explicit DrivePy(double latency) : d_(latency) {}
-    physics::PlayerKeys keys(const physics::VehicleSim& car, const physics::RaceClock& clock)
+    physics::PlayerKeys keys(const physics::VehicleSim& car, const physics::RaceClock& clock) override
     {
         physics::PlayerKeys k;
         k.accel = true;
@@ -60,7 +70,7 @@ public:
         }
         return k;
     }
-    void observe(const physics::VehicleSim& car, const physics::RaceClock& clock)
+    void observe(const physics::VehicleSim& car, const physics::RaceClock& clock) override
     {
         if (clock.started())
             hist_.emplace_back(clock.et(), (car.gear() >= 0 ? car.tachFraction() * 100.0 : car.rpm()) * 0.7);
@@ -70,6 +80,35 @@ private:
     double d_, last_ = -9.0;
     bool armed_ = false;
     std::vector<std::pair<double, double>> hist_;
+};
+
+// Twin of physref.Timed: 1st on the green frame, then each upshift on the frame after the one whose race time
+// reached the target (half-frame tolerance for the game clock).
+class Timed final : public HarnessDriver {
+public:
+    physics::PlayerKeys keys(const physics::VehicleSim& car, const physics::RaceClock& clock) override
+    {
+        physics::PlayerKeys k;
+        k.accel = true;
+        if (!clock.started() || car.finished()) return k;
+        if (car.gear() < 0) {
+            k.shiftUp = true;
+        } else if (next_ < up_.size() && prevT_ && *prevT_ >= up_[next_] - 1.0 / 120.0 &&
+                   car.gear() == static_cast<int>(next_)) {
+            k.shiftUp = true;
+            ++next_;
+        }
+        return k;
+    }
+    void observe(const physics::VehicleSim&, const physics::RaceClock& clock) override
+    {
+        if (clock.started()) prevT_ = clock.et();
+    }
+
+private:
+    std::array<double, 4> up_{3.0, 8.6, 13.1, 18.6};
+    std::size_t next_ = 0;
+    std::optional<double> prevT_;
 };
 
 struct DragResult {
@@ -104,9 +143,10 @@ inline DragResult dragRun(const DragConfig& c, bool trace = false, double dt = p
     s.mods = c.mods;
     s.accel = c.accel;
     s.quarterTime = c.time;
-    s.player = c.script || c.drivePyLatency.has_value();
-    std::optional<DrivePy> dp;
-    if (c.drivePyLatency) dp.emplace(*c.drivePyLatency);
+    s.player = c.script || c.drivePyLatency.has_value() || c.timed;
+    std::unique_ptr<HarnessDriver> dp;
+    if (c.drivePyLatency) dp = std::make_unique<DrivePy>(*c.drivePyLatency);
+    if (c.timed) dp = std::make_unique<Timed>();
     s.hasNitro = c.nitro;
     s.nitroRpmRate = c.nitroRate;
     physics::VehicleSim car(s);

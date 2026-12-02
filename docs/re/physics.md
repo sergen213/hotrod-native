@@ -258,7 +258,9 @@ and of `do_engine` is broken).
 
 1. `jeep+0x5c = p1·0.01` (dt).
 2. `jeep+0x4c = −get_body_speed(z)`. This is the signed forward speed the game reads everywhere as
-   |v|.
+   |v| (tach, bog test, AI, speedo). It is read **before** the clamp, so it includes the PSI overshoot
+   (cap + a·PSI while accelerating); the port keeps it as `VehicleSim::speed()` (`vObs_`, physref
+   `v_obs`), separate from the clamped integration speed.
 3. Velocity clamp to maxSpd (body plus all four wheel bodies).
 4. Steering: IVP car-system vtable+0x4c with **p3** = `steer·−0.25` rad (max 0.625). props+0x1d8 = π/4
    is only read by `calc_steering_angle`, which HotRod.exe does not import.
@@ -300,11 +302,43 @@ The IVP integration itself happens in the **next** frame's `cpPhyEnvironment::si
   0.2 (props+0xd4/0xd8).
 * Wheel radius 0.1225 (props+0xd0). Extra gravity 0.3·g on the body (ctor: `props+0x7c·g·props+0xc4`).
 * Wheel torque ≥ 2 on r = 0.1225 always exceeds grip. The car is therefore traction-limited at
-  a = μ·μ_ground·(m + 0.3·m_body)·g/m ≈ 1.17·μ·g, then clamped by the cap.
+  a = μ·μ_ground·(m + 0.3·m_body)·g/m ≈ 1.17·μ·g, then clamped by the cap. The memlog confirms the size:
+  overshoot per PSI = 0.26 → a ≈ 17.2 u/s² after the peel (model 17.17).
+* **Wheels spin at the IVP anomaly limit (measured).** The memlog of the four wheel cores (rot_speed at
+  core+0x94) reads −93.31 rad/s on every frame with torque on, for the stock car and for an upgraded car alike.
+  That is IVP's angular-velocity anomaly handling: the core update (0x1003d857) compares |ω| with
+  `max_angular_velocity_per_psi`·(1/PSI) = (π/2)·66 = 103.67 rad/s (IVP_Anomaly_Limits ctor 0x1003a530:
+  max_velocity 2000, max_angular_velocity_per_psi π/2) and the default handler 0x1003a670 rescales ω to
+  0.9× that = 93.31. The wheel inverse inertia about the axle is ≈ 4165 (front) / 2777 (rear), so the torque
+  spins a wheel past the limit within one PSI. The car speed is therefore independent of wheel spin; the
+  point mass is the right abstraction. With torque off (shifts) the wheels fall to rolling speed v/r.
+
+### Wheel-spin speed limit (measured; mechanism UNKNOWN)
+
+The clamped wheel surface speed is ω·r = 93.31 · 0.1225 = **11.43** units/s. Slow cars in the original
+accelerate past it at full traction, but a little later fall back to a torque-dependent level and stay there
+while the torque is on:
+
+| car (60 fps, WineRef) | jeep torque/wheel | falls at (jeep+0x4c) | settles at | source |
+|---|---|---|---|---|
+| player stock CAR5 (maxSpd 0.05) | 2.50 | 13.33 (t 21.5 s, 5th) | 11.43–11.5, damped ±0.6 | `timed60`, `wheels60` |
+| AI Speedy (21.60, modValue 0.020) | 2.20 | 13.10 (t 18.0 s, 5th) | 11.43 | `ai60/speedy1` |
+| AI H.P. (19.60, modValue 0.127) | 3.27 | 14.65 (t 15.4 s, 5th), slow decline | 13.50 | `ai60/hp1` |
+| Quick Race modded car (maxSpd ≈ 0.49) | ≈ 6.9 | none (22.7 at the finish) | — | `quick60/run1` |
+
+The fall is sharp for the stock car (13.33 → 10.69 in 0.3 s, peak −37 u/s², vertical and lateral body
+velocity ±0.04) and happens at the same speed in runs whose position differs, so it is not a track feature
+(the road mesh is flat). The 11.43 level is the IVP clamp exactly (binary-backed); the trigger and the
+torque dependence are only measured. Port (`VehicleSim::speedLimit`, physref `speed_limit`, marked
+`shortcut: measured`): limit = 11.43 + 2.69·max(0, torque − 2.5); once the speed after a PSI reaches
+limit + 1.6 the car relaxes to the limit at the traction rate and stays there until the torque is cut
+(shift, release). Player and AI use the same code. With it: stock timed run 23.37 (original 23.30), Speedy 22.87
+(22.88), H.P. 19.58 (19.72); cars with torque ≥ ~6 never reach it within a race.
 * Before the first launch all four driven wheels use the mean of front/rear friction (1.65).
 * Hand brake (`activate_hand_brake`, locked wheels): decelerate at the same traction limit to 0.
-* Coasting (no torque): speed is held; only the cap (−1 unit/s²) pulls it down. IVP rolling/air drag on
-  the jeep is not decoded (APPROX: none).
+* Coasting (no torque): speed is held; only the cap (−1 unit/s²) pulls it down. Measured: when the torque
+  is cut for a shift the original's speed falls ~0.33 within ~6 frames (to ~cap − 0.08: the spinning wheels
+  are pulled down to rolling speed) and then only ~0.02 u/s². Not modelled (≈0.01 s of ET per race).
 * Ground material friction and IVP's friction combination rule are **UNKNOWN**; 1.0 and a product
   are assumed (the level physics objects carry elasticity 0.1, levels.md).
 * Other jeep properties (suspension springs 0x174/0x178 = 100, 0x188…, stabiliser and so on) are
@@ -381,12 +415,17 @@ Port: `physics::aiDrive(car, started, raceOver, nitroAllowed)`, `physics::aiShif
   variable dt, and IVP `simulate_until(+0x2c0)` is fed the same accumulated frame time each frame. There
   is no frame limiter (no Sleep import; QueryPerformanceCounter/timeGetTime only) and cpD3D8 leaves the
   D3D8 present interval at its default (vsync), so the typical 2003 rate is the monitor refresh, 60 Hz.
-  IVP's internal PSI step could not be located as a constant in CinePhysics.dll (IVP default 1/66 s is
-  absent; the time manager is reached only through vtables).
-* **Port:** fixed **60 Hz** simulation (`physics::kSimDt`), independent of the render rate (the race layer
-  runs it from `platform::FixedStepLoop`). physref shows how much the frame rate mattered in the
-  original model: the same AI cars run 0.1–1.2 s quicker at 30 fps and 0.04–0.6 s slower at 120 fps (slowest cars differ most)
-  (mainly the clamp-then-integrate overshoot, §10b), measured against the original in §10b.
+  **IVP steps at a fixed PSI of 1/66 s (RESOLVED).** The environment ctor pushes the double
+  0x3f8f07c1f07c1f08 (= 1/66) into `set_delta_PSI_time` (0x1001e4a0, called at 0x1001e01a; it stores PSI at
+  env+0xc0 and 1/PSI at env+0xc8). `simulate_until` runs every PSI whose time has been reached, so at 60 fps
+  a frame normally runs one PSI and every 10th frame runs two. The WineRef memlog shows exactly this: at
+  60 fps the jeep speed overshoots the cap by a·PSI ≈ 0.26 (0.25 + the cap's own growth) on 9 frames and by
+  twice that on every 10th; at ~1200 fps the speed changes only every ~15 ms.
+* **Port:** fixed **60 Hz** game step (`physics::kSimDt`), independent of the render rate (the race layer
+  runs it from `platform::FixedStepLoop`); inside `beginFrame` the point mass advances in IVP PSIs of 1/66 s
+  (`physics::kPsi`) with the same accumulator as `simulate_until`. physref with PSI substeps: the same AI cars
+  run 0.1–0.9 s quicker at 30 fps and 0.01–0.4 s slower at 120 fps than at 60 (the clamp-then-integrate
+  overshoot, §10b).
 * Race clock `game+0x278 += dt` each frame. ET = `game+0x278 − game+0x268` (green time).
   Green fires in the HUD tree before the physics step of the same frame (race.md §4); port `RaceClock`.
 * The race ends when the car's contact list contains `FINISH` (string 0x4881f8). The trigger test
@@ -403,21 +442,22 @@ Port: `physics::aiDrive(car, started, raceOver, nitroAllowed)`, `physics::aiShif
 
 Commands:
 * `python3 tools/physref/physref.py` — AI cars generated from their time via getModValue (60 Hz).
-* `python3 tools/physref/physref.py --golden tests/data/re/physics_golden.json` — per-tick traces of eight
-  configs (four AI classes, stock CAR5 with the drive.py twin on the Test Track, sooper AI with nitro, AI with nitro, scripted player with a missed shift, bog,
+* `python3 tools/physref/physref.py --golden tests/data/re/physics_golden.json` — per-tick traces of nine
+  configs (four AI classes, stock CAR5 with the drive.py twin and with the timed twin on the Test Track, sooper AI with nitro, AI with nitro, scripted player with a missed shift, bog,
   nitro and steering) that `tests/unit/physics_golden.cpp` compares against the C++ port (1e-6).
 * `python3 tools/physref/physref.py --selftest`.
 
 | target t (table) | ET | trap |
 |---|---|---|
-| 21.95 (mods 0) | 22.58 | 84.9 |
-| 18.06 (0.2) | 17.20 | 107.1 |
-| 13.53 (0.5) | 13.32 | 136.8 |
-| 10.99 (0.8) | 10.87 | 165.7 |
-| 9.10 (1.0) | 8.23 | 185.2 |
-| Class A 17 / B 15 / C 13 / D 10 | 16.20 / 14.67 / 12.77 / 9.82 | |
+| 21.95 (mods 0) | 23.42 | 78.2 |
+| 18.06 (0.2) | 17.68 | 102.5 |
+| 13.53 (0.5) | 13.35 | 139.8 |
+| 10.99 (0.8) | 10.90 | 168.7 |
+| 9.10 (1.0) | 8.25 | 188.5 |
+| Class A 17 / B 15 / C 13 / D 10 | 16.48 / 14.72 / 12.82 / 9.85 | |
 
-* Every getModValue checkpoint is within 0.9 s of its table time (`PhysicsCalibration` tests ±1.0 s).
+* Every getModValue checkpoint is within 0.9 s of its table time except the slowest (21.95 → 23.42), which
+  the wheel-spin speed limit slows as it does Speedy in the original (`PhysicsCalibration`: −1.0/+1.6 s).
 
 ### Comparison with Wine reference runs (WineRef, `tests/data/re/reference_runs.json` `fps_runs`)
 
@@ -479,16 +519,16 @@ at 60 Hz (~2.9 s at 1200 Hz). Physref's `DrivePy` / the C++ test twin reproduce 
 
 | run | game fps | D (s) | measured ET | port (60 Hz) | model at the run's fps |
 |---|---|---|---|---|---|
-| fps60 | 60 | 0.61 | 24.00 | **24.12** | 24.12 |
-| fps30 | 30 | 1.05 | 25.01 | **25.40** | 24.03 |
-| fps30b | 30 | 0.78 | 24.41 | **24.60** | 23.30 |
-| st02 | ~1200 | 0.33 | 25.41 | 23.32 | 25.06 |
-| st03 | ~1200 | 1.05 | 27.42 | 25.40 | 27.14 |
-| st05 | ~1200 | 0.75 | 27.63 | 24.53 | 26.28 |
-| unc2 | ~1200 | 1.04 | 28.23 | 25.37 | 27.11 |
+| fps60 | 60 | 0.61 | 24.00 | **24.57** | 24.57 |
+| fps30 | 30 | 1.05 | 25.01 | **25.65** | 24.80 |
+| fps30b | 30 | 0.78 | 24.41 | **24.98** | 24.13 |
+| st02 | ~1200 | 0.33 | 25.41 | 23.82 | 24.88 |
+| st03 | ~1200 | 1.05 | 27.42 | 25.65 | 26.80 |
+| st05 | ~1200 | 0.75 | 27.63 | 24.92 | 25.97 |
+| unc2 | ~1200 | 1.04 | 28.23 | 25.65 | 26.77 |
 
-* The 60 Hz port matches all three capped runs within 0.4 s (60 fps within 0.12 s) with no constant
-  changed; the needle trace of fps60 overlays the port's within ~3 dial units (1st gear exactly: 1.18 s of
+* The 60 Hz port is 0.57–0.64 s slower than the three capped drive.py runs; with exact (timed) inputs it is
+  within 0.07 s (below), so the drive.py latency estimate is the larger error; the needle trace of fps60 overlays the port's within ~3 dial units (1st gear exactly: 1.18 s of
   zero-grip floor, then the 0.5/s two-call tach rise).
 * **Run-to-run spread** (same car 27.63 vs 28.25; two Car14 cars 25.41 vs 27.42): harness latency D, not
   the car. Stock cars are identical (§2) and the vehicle code has no randomness (breakdown rolls are off on
@@ -499,25 +539,53 @@ at 60 Hz (~2.9 s at 1200 Hz). Physref's `DrivePy` / the C++ test twin reproduce 
   peel) for the whole next frame and moves it with that velocity. The car therefore travels at about
   cap + a·dt, and the tach reads that speed: higher frame rates are slower. In the model this accounts for
   +1.7 s at 1200 vs 60 Hz; with each run's D the 1200 Hz model is within 0.3–1.4 s of the uncapped runs.
-  The original at 30 fps is *not* faster than at 60 fps (it behaves like the 60 Hz model; the 30 Hz model is
-  ~1.3 s too fast), which suggests IVP substeps at a fixed PSI near 60 Hz between the per-frame clamps; the
-  PSI constant is still not found. The port runs at a fixed 60 Hz (`kSimDt`); do not run hr_physics at
-  other rates.
-* Residuals: in gears 2–4 the port's needle runs ~3 dial units (≈4 % tach) ahead of fps60, so its
-  upshifts come 0.3–0.8 s early while ET still matches; the port's trap is 81–84 mph vs 84.4–85.6
-  measured (uncapped). One 60 fps run is not enough to tune traction against this; more capped runs with
-  a fixed, short latency would be.
+  The integration itself runs in fixed 1/66 s PSIs (§8), so the overshoot is a·PSI·(PSIs in the frame):
+  at 30 fps a frame runs 2–3 PSIs and the overshoot doubles. The model at 30 Hz is still ~0.7 s faster
+  than the 30 fps runs: the remaining frame-rate dependence is not fully explained (30 fps runs are only
+  drive.py runs, whose latency D is the larger uncertainty). The port runs the game step at a fixed 60 Hz (`kSimDt`) with PSI substeps.
+* The earlier gear-2–4 residual (needle ahead by ~3 dial units) was the drive.py latency model, not the car:
+  with timed upshifts (below) the port's shift frames, cap and tach match the original exactly.
+
+### Timed 60 fps runs with the original's live memory (WineRef `analysis/reference/runs/{timed60,wheels60}`)
+
+wkey `timed` holds W, shifts into 1st on the green frame and taps E on the frame after the game clock
+reached 3.0 / 8.6 / 13.1 / 18.6 s; memlog records gear, cap (+0x180), tach (+0x2e0), jeep+0x4c and the
+wheel/body cores every frame. Seven runs are deterministic: **ET 23.30 s every time** (top 82.8–83.4 mph).
+Physref `Timed` / C++ `test::Timed` twin it; `PhysicsReference.TimedStockCarTracksOriginalMemory`
+(`tests/data/re/physics_timed60_ref.json`, 85 sampled frames to 21.4 s) checks it.
+
+* Port vs original to 21.4 s: shift frames identical (3.0167/8.6167/13.1167/18.6167), gear identical,
+  cap within 0.035, tach within 0.04, speed within 0.05 except the peel ramp (port up to 0.17 u/s ahead
+  at 1.5–1.8 s; the port is ~0.13 units ahead after the launch and ~0.6 units at 17 s).
+* At t ≈ 21.5 s the original's stock car falls back to the wheel-spin speed limit (§6). With the measured
+  rule the port does the same 0.5 s earlier (it triggers on a 2-PSI frame) and ends at **23.37** vs 23.30
+  (without the rule 22.97); trap 78.3 mph (original HUD 82.8–83.4; the HUD smoothing is not modelled here).
+* The drive.py comparison above now reads +0.57/+0.64/+0.57 s (fps60/fps30/fps30b): with exact inputs the
+  port is within 0.07 s, so the needle-drop estimate of D overstates the harness latency by ~0.4 s.
+
+### AI opponents at 60 fps (WineRef `ai60`, Country Road, opponent ET from 0x4a07cc)
+
+| racer (TIME) | original | port before the speed limit | port |
+|---|---|---|---|
+| Speedy (21.60) | 22.88 | 21.97 | **22.87** |
+| H.P. (19.60) | 19.72 | 18.85 | **19.58** |
+
+C++ test `PhysicsReference.AiOpponentsMatchOriginal` (±0.25 s). The earlier uncapped references (cr01
+Speedy 23.55, qr01 19.17) are ~1200 fps runs, which the original runs several seconds slower (§10b), so they
+are not comparable with the 60 Hz port.
 
 ## 11. Remaining unknowns, to measure with the Wine reference harness
 
 Resolved here: tach calls per frame (§5), car+0x78/0x80/0x88 (§2), supercar AI threshold (§7), launch
-nudge (§6), frame coupling (§8), nitro reload (§7), trigger test (§8).
+nudge (§6), frame coupling (§8), nitro reload (§7), trigger test (§8), IVP PSI 1/66 s (§8), wheel spin at
+the IVP anomaly limit (§6).
 
-1. **IVP internal PSI step** (not found as a constant). Wine runs (§9) show 30 vs 60 fps within noise and
-   ~+3.5 s ET at ~1200 fps; still needed: a deterministic per-frame log (winedbg) to pin the step.
+1. **Wheel-spin speed limit** (§6): only the 11.43 level is binary-backed; the trigger (+1.6) and the
+   torque slope (2.69, fitted on H.P. alone) are measured. Needed: memlog of more AI racers (different
+   maxSpd/torque) and of the body orientation and wheel contacts around the fall.
 2. **Ground friction and IVP friction combination.** Measure the launch: time to 1 unit and to 10
    units for a stock car and for a car with wTrac = sTrac = 1 (no peel).
-3. Coasting deceleration while shifting (IVP rolling resistance/damping); assumed 0.
+3. Coasting while shifting: measured (§6), not modelled.
 4. Wheelbase / IVP lateral tyre model for steering (port uses a kinematic bicycle, wheelbase 1.2).
 5. Wear/damage. No physics read of durability or damage was found: part blow-ups only stop the car
    (breakdown = hand brake every frame, `FUN_0046bdf0`). Whether part damage lowers the summed mods

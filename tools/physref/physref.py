@@ -43,6 +43,15 @@ RACE_TIMEOUT = 30.0                               # [0x477270]
 
 # --- CinePhysics (cpPhyJeep::fill_in_vehicle_properties 0x1000dc60) --------------------
 G = 9.81                      # cpPhyEnvironment::postLoad 0x10007910
+# Wheel-spin speed limit. Wheels spin at IVP's anomaly clamp: |w| > (pi/2)/PSI (IVP_Anomaly_Limits 0x1003a530,
+# check 0x1003d857) is rescaled to 0.9x (handler 0x1003a670) = 93.31 rad/s, i.e. a tyre surface speed of 11.43.
+# shortcut: measured, mechanism unknown (docs/re/physics.md section 6): the car cannot hold speeds far above a
+# torque-dependent limit; above limit + LIMIT_TRIGGER it falls back to the limit (WineRef timed60/wheels60/ai60).
+LIMIT_SLOPE = 2.69            # measured: H.P. (torque 3.27) settles at 13.50, stock (2.5) and Speedy (2.2) at 11.43
+LIMIT_TORQUE0 = 2.5
+LIMIT_TRIGGER = 1.6           # measured: stock falls at 13.33, Speedy at 13.10, H.P. turns at 14.65
+PSI = 1.0 / 66.0              # IVP delta_PSI_time: double 0x3f8f07c1f07c1f08 pushed at 0x1001e00f (set_delta_PSI_time
+                              # 0x1001e4a0); WineRef timed60 memlog: a 2-PSI frame every 10 frames at 60 fps
 BODY_MASS = 1.0               # props+0x7c
 WHEEL_MASS = 0.2              # props+0xd4/0xd8 (x4)
 EXTRA_GRAVITY = 0.3           # props+0xc4
@@ -181,7 +190,10 @@ class Vehicle:
         self.torque_on = 0                # jeep+0x58 != 0
         self.jeep_hb = 0
         self.angle = 0.0                  # do_steering angle (rad)
-        self.v = 0.0                      # forward speed (jeep+0x4c)
+        self.v = 0.0                      # IVP body forward speed
+        self.v_obs = 0.0                  # jeep+0x4c: IVP speed read by update_actions before the clamp
+        self.psi_acc = 0.0                # IVP time not yet simulated
+        self.limited = False              # fell back to the wheel-spin speed limit (measured, see psi_step)
         self.dist = 0.0                   # along the spawn forward axis
         self.lat = 0.0                    # left of the spawn line
         self.heading = 0.0                # yaw, + = left
@@ -190,24 +202,42 @@ class Vehicle:
 
     # --- cpPhyJeep / IVP substitute ---------------------------------------------
     def begin_frame(self, dt):
-        """IVP simulate_until for one frame using the actuators set by the previous update_actions."""
+        """IVP simulate_until for one frame using the actuators set by the previous update_actions.
+        IVP steps at a fixed PSI (1/66 s); a frame runs every PSI whose time has been reached."""
         self.dt = dt
         self.ev = set()
+        self.psi_acc += dt
+        while self.psi_acc >= PSI:
+            self.psi_acc -= PSI
+            self.psi_step(PSI)
+        acc = -PITCH_STIFFNESS * self.pitch - PITCH_DAMPING * self.pitch_rate
+        self.pitch_rate += acc / PITCH_INERTIA * dt
+        self.pitch += self.pitch_rate * dt
+
+    def speed_limit(self):
+        torque = 12.0 - (1.0 - self.ms) * 10.0          # jeep+0x58 per wheel
+        return 0.9 * (math.pi / 2.0) / PSI * WHEEL_RADIUS + LIMIT_SLOPE * max(0.0, torque - LIMIT_TORQUE0)
+
+    def psi_step(self, h):
         a_max = self.friction * GROUND_FRICTION * G_EFF
+        if not self.torque_on:
+            self.limited = False                         # wheels drop back to rolling speed
         if self.jeep_hb:
-            self.v = max(0.0, self.v - a_max * dt)
+            self.v = max(0.0, self.v - a_max * h)
+        elif self.torque_on and self.limited:
+            lim = self.speed_limit()
+            self.v = max(self.v - a_max * h, lim) if self.v > lim else min(self.v + a_max * h, lim)
         elif self.torque_on:
-            self.v += a_max * dt
+            self.v += a_max * h
+            if self.v >= self.speed_limit() + LIMIT_TRIGGER:
+                self.limited = True
         if self.angle != 0.0 and self.v > 0.0:
             yaw = self.v * math.tan(-self.angle) / WHEELBASE   # IVP angle = steer * -0.25; + steer = left
             lim = a_max / self.v
             yaw = clamp(yaw, -lim, lim)
-            self.heading += yaw * dt
-        self.dist += self.v * math.cos(self.heading) * dt
-        self.lat += self.v * math.sin(self.heading) * dt
-        acc = -PITCH_STIFFNESS * self.pitch - PITCH_DAMPING * self.pitch_rate
-        self.pitch_rate += acc / PITCH_INERTIA * dt
-        self.pitch += self.pitch_rate * dt
+            self.heading += yaw * h
+        self.dist += self.v * math.cos(self.heading) * h
+        self.lat += self.v * math.sin(self.heading) * h
 
     def gear_max(self, g):                # FUN_00469810
         if g == -1:
@@ -220,7 +250,7 @@ class Vehicle:
         g = self.gear
         lo = 0.0 if g == 0 else self.gear_max(0 if g == 1 else g - 2)
         hi = self.gear_max(g)
-        target = clamp(abs((max(abs(self.v), lo) - lo) / (hi - lo)), 0.0, 1.0)
+        target = clamp(abs((max(abs(self.v_obs), lo) - lo) / (hi - lo)), 0.0, 1.0)
         old = self.tach
         if self.tach < 0.0:
             self.tach = target
@@ -260,7 +290,7 @@ class Vehicle:
                 if self.rpm < 8.0:
                     self.rpm = 10.5
             else:
-                self.rpm = max(self.rpm, abs(self.v) * 100.0 / GEAR_SPD[self.gear])
+                self.rpm = max(self.rpm, abs(self.v_obs) * 100.0 / GEAR_SPD[self.gear])
             self.rpm = clamp(self.rpm, 0.0, 100.0)
 
     def shift_up(self, started):          # FUN_00469160
@@ -286,7 +316,7 @@ class Vehicle:
         if self.gear < 0:
             return False
         self.gear -= 1
-        self.rpm = 100.0 if self.gear == -1 else abs(self.v) * 100.0 / GEAR_SPD[self.gear]
+        self.rpm = 100.0 if self.gear == -1 else abs(self.v_obs) * 100.0 / GEAR_SPD[self.gear]
         self.rpm = clamp(self.rpm, 0.0, 100.0)
         self.ev.add("down")
         return True
@@ -322,7 +352,7 @@ class Vehicle:
 
     def update(self, started, race_over, lane_limits=None):   # FUN_00469930
         dt = self.dt
-        speed = abs(self.v)
+        speed = abs(self.v_obs)
         if lane_limits and not race_over and self.player and not self.finished:
             pos, neg = lane_limits        # out-of-lane DQ 0x4699a8..0x469bcc
             if (self.lat > 0.0 and abs(self.lat) > pos) or (self.lat < 0.0 and abs(self.lat) > neg):
@@ -397,6 +427,7 @@ class Vehicle:
             j = (L - abs(s)) / L * dt * 15.0
             self.pitch_rate += j * 0.5 / PITCH_INERTIA
         # cpPhyJeep::update_actions
+        self.v_obs = self.v               # jeep+0x4c = -get_body_speed(z), before the clamp
         if abs(self.v) >= self.cap:
             self.v = self.cap
         self.angle = self.steer * -0.25
@@ -554,8 +585,32 @@ class DrivePy:
             self.hist.append((clock.et(), (car.tach * 100.0 if car.gear >= 0 else car.rpm) * 0.7))
 
 
+class Timed:
+    """tools/wine-reference wkey `timed` (WineRef timed60 runs): holds W, shifts into 1st on the green frame, then
+    taps E on the frame after the one whose race time reached each upshift target (it reads the game clock after the
+    frame, the key lands in the next frame; the game clock is ~1e-4 s early, hence the half-frame tolerance)."""
+
+    def __init__(self, upshifts=(3.0, 8.6, 13.1, 18.6)):
+        self.up, self.prev_t = list(upshifts), None
+
+    def keys(self, car, clock):
+        k = Keys(accel=True)
+        if not clock.started or car.finished:
+            return k
+        if car.gear < 0:
+            k.up = True
+        elif self.up and self.prev_t is not None and self.prev_t >= self.up[0] - 1.0 / 120.0 and car.gear == 5 - len(self.up) - 1:
+            k.up = True
+            self.up.pop(0)
+        return k
+
+    def observe(self, car, clock):
+        if clock.started:
+            self.prev_t = clock.et()
+
+
 def trace_row(c, clock):
-    return [clock.et() if clock.started else -clock.countdown, c.gear, c.rpm, c.tach, c.cap, c.v, c.dist, c.lat,
+    return [clock.et() if clock.started else -clock.countdown, c.gear, c.rpm, c.tach, c.cap, c.v_obs, c.dist, c.lat,
             c.shift_t, c.friction, c.pitch]
 
 
@@ -566,6 +621,8 @@ def drag_run(cfg, dt=1.0 / 60.0, trace=False):
     clock = RaceClock()
     finish = cfg.get("finish", FINISH_DIST)
     dp = DrivePy(cfg["latency"]) if cfg.get("driver") == "drivepy" else None
+    if cfg.get("driver") == "timed":
+        dp = Timed(cfg.get("upshifts", (3.0, 8.6, 13.1, 18.6)))
     if dp:
         car.player = True
     rows, trap, et, jump = [], 0.0, None, False
@@ -586,7 +643,7 @@ def drag_run(cfg, dt=1.0 / 60.0, trace=False):
         if dp:
             dp.observe(car, clock)
         if clock.started and et is None:
-            trap = max(trap, abs(car.v) * MPH_PER_UNIT)
+            trap = max(trap, abs(car.v_obs) * MPH_PER_UNIT)
         if trace:
             rows.append(trace_row(car, clock))
         frame += 1
@@ -624,6 +681,8 @@ def golden_configs(rows):
                  "time": 12.0, "driver": "ai", "nitro": True, "nitro_rate": 10.0, "ai_nitro_allowed": True})
     cfgs.append({"name": "drivepy_car5_fps60", "mods": STOCK_MODS, "accel": grab_car_stats(rows, player_record_time(0.0)),
                  "time": player_record_time(0.0), "driver": "drivepy", "latency": 0.61, "finish": TEST_TRACK_DIST})
+    cfgs.append({"name": "timed_car5_fps60", "mods": STOCK_MODS, "accel": grab_car_stats(rows, player_record_time(0.0)),
+                 "time": player_record_time(0.0), "driver": "timed", "finish": TEST_TRACK_DIST})
     cfgs.append({"name": "player_script", "mods": [0.55, 0.6, 0.4, 0.5, 0.3, 0.2, 0.7], "accel": grab_car_stats(rows, 13.0),
                  "time": 13.0, "driver": "script", "nitro": True, "nitro_rate": 10.0, "lane": [1.5, 1.2]})
     return cfgs

@@ -236,6 +236,63 @@ Cause UNKNOWN (candidates for PhysicsRE: per-frame constant terms not scaled by 
 e.g. timeGetTime 1 ms resolution at ~0.8 ms frames).
 Note: one fps60 attempt died with `VK_ERROR_DEVICE_LOST` right after DXVK enabled the limiter; the retry worked.
 
+### 6.5 Low-lag timed runs (`timedrun.sh`, `wkey timed`)
+`wkey timed <upshift-ms,...|tach:x> [brake <release-ms>]` drives a race from the game's own memory
+(ReadProcessMemory, §6.4): race object `DAT_004bd0ac`, started `+0x298`, race clock `+0x278`, green time `+0x268`,
+vehicle `+0x310`. 1st gear (E) is pressed as soon as `started` becomes 1; upshifts when race clock − green ≥ the
+given times (or when the game tach `vehicle+0x2e0` ≥ x). `brake`: Space held during the countdown, 1st gear when
+the countdown is 3.0..2.1 s (legal with Brake held), Space released `release-ms` after green. One line per game
+frame: `t gear cap(0x180) tach(0x2e0) speed(jeep+0x4c) z(vehicle+0x24)` (+ wheel/body IVP speeds with
+`WKEY_WHEELS=1`), `# gear N at t` when the game's gear field changes, and `result playerET (0x4a07d0) topSpeed
+(0x4a07e0, displayed mph max)`. The E tap is held `WKEY_TAP` ms (default 60; a 30 ms tap was missed at 30 fps) and
+released by the poll loop, so no frame is skipped. `timedrun.sh <fps> <row|quick> <dir> <runs> <args>` loads the
+profile and repeats Test Track → Race! → driver → F3 → Go to Garage.
+
+Stock CAR5 (Car01, profile STOCKE), Test Track, upshifts at 3.0/8.6/13.1/18.6 s, 60 fps cap (`timed60`, 5 runs;
+game frame dt 0.0167):
+
+| | timed60 (5 runs) | timed60_brake (2 runs, release +250 ms) |
+|---|---|---|
+| ET (playerET) | **23.2999, 23.3000 ×4** | 23.5833, 23.5833 |
+| gear field changes at | 0, 3.0167, 8.6167, 13.1167, 18.6167 (±1 frame) | 0 (pre-green), same upshifts |
+| first motion | 1.2167 | 1.4667 (= release 0.2667 + 1.2) |
+| dz at 1.5/2.0/2.5/3.0 s | 0.093/0.821/2.030/3.248 | 0.000/0.356/1.208/2.124 |
+| speed at dz = 157.48 (finish) | 11.40 (jeep units) | 11.46 |
+| max speed (at t) | 13.49–13.59 (t ≈ 21.3–21.47) | 13.49–13.50 |
+| topSpeed (HUD mph max) | 82.81–83.41 | 83.09–83.32 |
+
+ET equals the time z crosses start + 157.48 exactly (finish line), so the race clock and the logged frames agree;
+the ~0.3 s "ET − engagement" gap in §6.4 was drive.py's pixel green-detection lag. The game's speed peaks at
+t ≈ 21.4 s in 5th and falls to 11.4 by the finish.
+
+**30 fps cap** (`timed30`, `WKEY_STEP=35 WKEY_HOLD=100 WKEY_TAP=100`): ET 23.3076, 23.3743, 23.2073 (and 23.2741 in a
+manual run). At 30 fps E taps are often not registered (even at 100 ms); `wkey timed` re-taps when the gear field has
+not changed 250 ms after the release (`# retry E` lines), so the actual gear-change times differ per run (see the
+`gear_change_s` lists in `reference_runs.json` `timed_runs`). With nearly equal shift times, 30 and 60 fps give the
+same ET within ~0.1 s; [INFERENCE] the 30-vs-60 spread in §6.3 came from the pixel driver's shift timing.
+
+**Wheels** (`wheels60`, `WKEY_WHEELS=1`: 4 × wheel `IVP_Core` rot_speed at core+0x94 (core = *(wheel+0xa4), wheel =
+*(jeep+0x78+4i)) and body core speed at core+0xa4): ET 23.3000 ×2; every wheel |ω| saturates at 93.31 rad/s.
+**Quick Race** (`quick60`, random upgraded car, upshift on game tach ≥ 0.9): run1 ET 13.97 (HUD top 136.9 mph,
+|jeep+0x4c| up to 22.83 with wheels also at 93.31 rad/s), run3 ET 19.78; run2 is invalid (missed taps).
+
+**Profile row note:** `fpsrun.sh`/`timedrun.sh` runs before this section were started with row 2; that click
+falls between rows at 60 fps and kept the last-loaded STOCKE selected (garage screenshots show CAR5). Use row 4 (y 314).
+
+### 6.6 AI opponent at 60 fps (`airun.sh`)
+`airun.sh <fps> <save-dir> <row> "<pin x y>" <racer x> <out-prefix> <shifts>` restores a profile snapshot
+(`analysis/reference/saves/s03_before_ai60` = STOCKE before these races), starts the game, goes Garage → RACE!! →
+location pin → racer → Race! → Last Minute Race! and runs `wkey timed`, which also logs the AI car
+(`race+0x318`: z and jeep speed, columns after `ai`) and prints `oppET` (0x4a07cc). A part blow-up of the player car
+(random, race.md §11) ends the race with both DNF, so attempts are repeated from the same snapshot.
+Country Road, week 1 day 1, player stock CAR5 (ET 23.33 in these races, gear 4 retried once):
+
+| racer (rumoured) | AI ET at 60 fps | AI first motion | AI max speed (t) |
+|---|---|---|---|
+| Speedy (21.60) | 22.8833 (`speedy1`) | 1.20 s | 13.10 (18.0 s) |
+
+(uncapped cr01 earlier: Speedy 23.55.) The AI's ET equals its z crossing start + 157.48.
+
 ## 7. Render-state ground truth
 
 ### 7.1 RenderDoc: not possible (documented attempts)

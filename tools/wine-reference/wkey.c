@@ -97,7 +97,7 @@ static void relMove(int dx, int dy) {
         in.mi.dwFlags = MOUSEEVENTF_MOVE;
         SendInput(1, &in, sizeof in);
         dx -= sx; dy -= sy;
-        Sleep(15);
+        Sleep(getenv("WKEY_STEP") ? atoi(getenv("WKEY_STEP")) : 15); /* ms per step; >= 1 frame at low fps */
     }
 }
 
@@ -131,7 +131,8 @@ static double rdd(DWORD a) { double v = 0; ReadProcessMemory(g_proc, (void *)a, 
 #include <tlhelp32.h>
 /* the game samples the keyboard once per frame: a tap must outlast one frame (30 ms was missed at 30 fps) */
 static DWORD g_eDown; /* non-blocking: released by the poll loop, so no frame is skipped in the log */
-static void tapE(void) { sendKey(0x45, 0); g_eDown = GetTickCount() | 1; }
+static DWORD g_eUp; static int g_want = -1; /* gear expected after the last tap (verified, re-tapped if lost) */
+static void tapE(void) { sendKey(0x45, 0); g_eDown = GetTickCount() | 1; g_eUp = 0; g_want++; }
 static int timedRace(int argc, char **argv) {
     double up[16]; int nUp = 0;
     printf("# timed upshifts_ms=%s", argv[2]);
@@ -147,13 +148,13 @@ static int timedRace(int argc, char **argv) {
     if (!pid || !(g_proc = OpenProcess(PROCESS_VM_READ, FALSE, pid))) { fprintf(stderr, "no HotRod.exe\n"); return 1; }
     timeBeginPeriod(1);
     printf(" brake=%d release_ms=%.0f\n# t_s gear cap tach speed_0x4c z\n", brake, release * 1000);
-    DWORD tLastW = 0, tStart = GetTickCount();
+    DWORD tLastW = 0, tStart = GetTickCount(), tDbg = 0, tSeen = GetTickCount(); double lastSeen = -1;
     int gear1 = 0, nextUp = 0, braking = 0, lastGear = -2, seenCountdown = 0, wheels = getenv("WKEY_WHEELS") != 0;
     DWORD tap = getenv("WKEY_TAP") ? atoi(getenv("WKEY_TAP")) : 60;
     double lastClock = -1, green = 0, finishT = -1, lastUp = 0;
     for (;;) {
         DWORD now = GetTickCount();
-        if (g_eDown && now - g_eDown >= tap) { sendKey(0x45, 1); g_eDown = 0; }
+        if (g_eDown && now - g_eDown >= tap) { sendKey(0x45, 1); g_eDown = 0; g_eUp = now; }
         if (now - tLastW > 500) { sendKey(0x57, 0); if (braking) sendKey(VK_SPACE, 0); tLastW = now; }
         if (now - tStart > 300000) { printf("# timeout\n"); break; }
         DWORD race = rd32(0x4bd0ac);
@@ -163,6 +164,7 @@ static int timedRace(int argc, char **argv) {
         if (!started) seenCountdown = 1;
         if (!seenCountdown) { Sleep(1); continue; } /* a stale race object from the previous race */
         double clock = rdd(race + 0x278), countdown = rdd(race + 0x290);
+        if (getenv("WKEY_DEBUG") && now - tDbg > 1000) { tDbg = now; fprintf(stderr, "dbg race %08lx veh %08lx started %d clock %.3f countdown %.3f\n", race, veh, started, clock, countdown); }
         if (!started) {
             if (brake && !braking && veh) { braking = 1; sendKey(VK_SPACE, 0); }
             if (brake && braking && !gear1 && countdown < 3.0 && countdown > 2.1) { tapE(); gear1 = 1; printf("# 1st gear before green, countdown %.3f\n", countdown); }
@@ -171,8 +173,11 @@ static int timedRace(int argc, char **argv) {
         if (green == 0) green = rdd(race + 0x268);
         double t = clock - green;
         if (!gear1) { tapE(); gear1 = 1; printf("# 1st gear at t=%.4f\n", t); }
+        if (veh && finishT < 0 && !g_eDown && g_eUp && GetTickCount() - g_eUp > 250 && g_want <= 4 && (int)rd32(veh + 0x14c) < g_want) {
+            printf("# retry E (gear %d, want %d) at t=%.4f\n", (int)rd32(veh + 0x14c), g_want, t); g_want--; tapE();
+        }
         if (braking && t >= release) { sendKey(VK_SPACE, 1); braking = 0; printf("# brake released at t=%.4f\n", t); }
-        if (tachUp && veh && rdf(veh + 0x2e0) >= tachUp && (int)rd32(veh + 0x14c) >= 0 && (int)rd32(veh + 0x14c) < 4 && t - lastUp > 0.5 && !g_eDown) {
+        if (tachUp && veh && rdf(veh + 0x2e0) >= tachUp && (int)rd32(veh + 0x14c) == g_want && g_want < 4 && t - lastUp > 0.5 && !g_eDown) {
             tapE(); lastUp = t; printf("# upshift (tach %.4f) pressed at t=%.4f\n", rdf(veh + 0x2e0), t);
         }
         if (nextUp < nUp && t >= up[nextUp]) { tapE(); printf("# upshift %d pressed at t=%.4f (target %.3f)\n", nextUp + 1, t, up[nextUp]); nextUp++; }
@@ -180,25 +185,33 @@ static int timedRace(int argc, char **argv) {
             DWORD jeep = rd32(veh + 0xd4);
             int gear = rd32(veh + 0x14c);
             printf("%.4f %d %.4f %.4f %.4f %.3f", t, gear, rdf(veh + 0x180), rdf(veh + 0x2e0), jeep ? rdf(jeep + 0x4c) : 0.f, rdf(veh + 0x24));
-            if (wheels && jeep) { /* IVP: wheel_i = *(jeep+0x78+4i), core = *(obj+0xa4), rot_speed float[3] at core+0x38;
+            if (wheels && jeep) { /* IVP: wheel_i = *(jeep+0x78+4i), core = *(obj+0xa4), rot_speed float[3] at core+0x94 (IVP_Core);
                                      body core = *(*(jeep+0x8)+0xa4), speed float[3] at core+0xa4 */
                 for (int i = 0; i < 4; i++) {
                     DWORD core = rd32(rd32(jeep + 0x78 + 4 * i) + 0xa4);
-                    for (int k = 0; k < 3; k++) printf(" %.4f", rdf(core + 0x38 + 4 * k));
+                    for (int k = 0; k < 3; k++) printf(" %.4f", rdf(core + 0x94 + 4 * k));
                 }
                 DWORD bc = rd32(rd32(jeep + 0x8) + 0xa4);
                 for (int k = 0; k < 3; k++) printf(" %.4f", rdf(bc + 0xa4 + 4 * k));
+            }
+            DWORD ai = rd32(race + 0x318); /* AI vehicle: z (+0x24) and speed (jeep+0x4c), same layout as the player */
+            if (ai) { /* ai z speed gear cap tach bodyspeed[3] (body core = *(*(jeep+0x8)+0xa4), speed at core+0xa4) */
+                DWORD aj = rd32(ai + 0xd4), bc = aj ? rd32(rd32(aj + 0x8) + 0xa4) : 0;
+                printf(" ai %.3f %.4f %d %.4f %.4f %.4f %.4f %.4f", rdf(ai + 0x24), aj ? rdf(aj + 0x4c) : 0.f, (int)rd32(ai + 0x14c),
+                       rdf(ai + 0x180), rdf(ai + 0x2e0), rdf(bc + 0xa4), rdf(bc + 0xa8), rdf(bc + 0xac));
             }
             printf("\n");
             if (gear != lastGear) { printf("# gear %d at t=%.4f\n", gear, t); lastGear = gear; }
             lastClock = clock;
         }
+        if (clock != lastSeen) { lastSeen = clock; tSeen = now; } else if (now - tSeen > 3000) { printf("# race clock stopped\n"); break; }
         if (finishT < 0 && (rd32(race + 0x2a0) || rd32(race + 0x29c))) finishT = t;
-        if (finishT >= 0 && t - finishT > 1.0) break;
+        /* with an AI opponent (race+0x318) wait for its finish event too (count +0x2a0 == 2), at most 20 s */
+        if (finishT >= 0 && t - finishT > 1.0 && (!rd32(race + 0x318) || rd32(race + 0x2a0) >= 2 || t - finishT > 20.0)) break;
         Sleep(1);
     }
     sendKey(0x57, 1); sendKey(VK_SPACE, 1);
-    printf("result playerET %.4f topSpeed %.4f lastWon %lu\n", rdf(0x4a07d0), rdd(0x4a07e0), rd32(0x4a07d4));
+    printf("result playerET %.4f topSpeed %.4f lastWon %lu oppET %.4f\n", rdf(0x4a07d0), rdd(0x4a07e0), rd32(0x4a07d4), rdf(0x4a07cc));
     fflush(stdout);
     timeEndPeriod(1);
     return 0;
@@ -292,6 +305,15 @@ static int run(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(cmd, "timed") && argc > 2) return timedRace(argc, argv);
+    if (!strcmp(cmd, "peek") && argc > 2) { /* peek <hexaddr> [f|d|i]: read a HotRod.exe global */
+        HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32 e = {sizeof e}; DWORD pid = 0;
+        for (BOOL ok = Process32First(s, &e); ok; ok = Process32Next(s, &e)) if (!_stricmp(e.szExeFile, "HotRod.exe")) pid = e.th32ProcessID;
+        CloseHandle(s);
+        if (!pid || !(g_proc = OpenProcess(PROCESS_VM_READ, FALSE, pid))) return 1;
+        DWORD ad = strtoul(argv[2], 0, 16); char t = argc > 3 ? argv[3][0] : 'i';
+        if (t == 'f') printf("%.4f\n", rdf(ad)); else if (t == 'd') printf("%.4f\n", rdd(ad)); else printf("%ld\n", (long)rd32(ad));
+        return 0;
+    }
     fprintf(stderr, "bad command\n");
     return 1;
 }

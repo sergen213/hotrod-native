@@ -65,14 +65,17 @@ TEST(PhysicsStats, CarStatsParseAndGrab)
     EXPECT_FALSE(physics::parseCarStats("CLASS_A\t1\t2", bad));
 }
 
-// The developers' getModValue table is their own ET calibration: an AI car built for time t should run ~t.
+// The developers' getModValue table is their own ET calibration: an AI car built for time t should run ~t. Slow
+// cars run slower than their table time in the original too (wheel-spin speed limit, physics.md §6: Speedy, rumoured
+// 21.60, runs 22.88 at 60 fps), hence the one-sided allowance.
 TEST(PhysicsCalibration, EtTracksModValueTable)
 {
     double prevEt = 0.0;
     for (const float t : {21.95f, 20.16f, 18.06f, 16.31f, 14.49f, 13.53f, 12.65f, 11.84f, 10.99f, 10.42f, 10.0f, 9.1f}) {
         const auto r = test::dragRun(aiCar(t));
         ASSERT_TRUE(r.et) << t;
-        EXPECT_NEAR(*r.et, t, 1.0) << t;
+        EXPECT_GT(*r.et, t - 1.0) << t;
+        EXPECT_LT(*r.et, t + 1.6) << t;
         if (prevEt > 0.0) {
             EXPECT_LT(*r.et, prevEt + 1e-9) << t;
         }
@@ -251,7 +254,9 @@ TEST(PhysicsRules, LaunchWheelspinRamp)
 }
 
 // Stock CAR5 on the Test Track vs the original HotRod.exe (tests/data/re/reference_runs.json, fps-capped runs),
-// driven by the drive.py twin with each run's measured capture latency (needle drop after the first shift).
+// driven by the drive.py twin with each run's measured capture latency (needle drop after the first shift). The
+// latency estimate is the dominant error (port +0.6 s); the exact-input comparison is
+// PhysicsReference.TimedStockCarTracksOriginalMemory.
 TEST(PhysicsReference, StockCarMatchesCappedWineRuns)
 {
     EXPECT_FLOAT_EQ(physics::playerRecordTime(0.0f), 180.0f); // garage "180 hp" = record +0
@@ -264,8 +269,21 @@ TEST(PhysicsReference, StockCarMatchesCappedWineRuns)
         c.drivePyLatency = latency;
         const auto r = test::dragRun(c);
         ASSERT_TRUE(r.et);
-        EXPECT_NEAR(*r.et, measured, 0.5) << "latency " << latency;
-        EXPECT_GT(r.trap, 80.0); // measured top speed 84.4-85.6 (uncapped runs); see physics.md §9
-        EXPECT_LT(r.trap, 87.0);
+        EXPECT_NEAR(*r.et, measured, 0.75) << "latency " << latency;
+        EXPECT_GT(r.trap, 76.0); // original 60 fps HUD top 82.8-83.4 (HUD smoothing differs); physics.md §10b
+        EXPECT_LT(r.trap, 84.0);
+    }
+}
+
+// Career street racers vs the original at 60 fps (WineRef ai60, Country Road, 157.48 units; opponent ET from
+// 0x4a07cc). Both fall back to the wheel-spin speed limit in 5th (Speedy to 11.43, H.P. to 13.5).
+TEST(PhysicsReference, AiOpponentsMatchOriginal)
+{
+    for (const auto& [t, measured] : {std::pair{21.6f, 22.88}, {19.6f, 19.72}}) {
+        auto c = aiCar(t);
+        c.finish = test::kTestTrackFinish;
+        const auto r = test::dragRun(c);
+        ASSERT_TRUE(r.et) << t;
+        EXPECT_NEAR(*r.et, measured, 0.25) << t;
     }
 }

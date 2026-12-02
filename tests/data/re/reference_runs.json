@@ -333,5 +333,323 @@
       "dz_157_48_s": 26.19,
       "max_speed": 11.1
     }
-  ]
+  ],
+  "timed_runs": {
+    "description": "wkey timed driver (game memory, low lag): Test Track, stock CAR5 (Car01, profile STOCKE), W held, 1st gear at green, upshifts pressed at 3.0/8.6/13.1/18.6 s after green (race clock); the gear field changes one frame later. speed = -(jeep+0x4c), z = vehicle+0x24, finish at dz = 157.48.",
+    "script": "tools/wine-reference/timedrun.sh <fps> 4 <dir> <runs> 3000,8600,13100,18600 [brake 250]",
+    "runs": [
+      {
+        "group": "timed60",
+        "fps_cap": 60,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed60/run1.txt",
+        "et": 23.2999,
+        "top_speed_hud_mph": 83.387,
+        "gear_change_s": [
+          0.0,
+          3.0166,
+          8.6166,
+          13.1166,
+          18.6166
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2166,
+        "dz_at_s": {
+          "1.5": 0.093,
+          "2.0": 0.821,
+          "2.5": 2.03,
+          "3.0": 3.248
+        },
+        "speed_at_finish_jeep": 11.396,
+        "max_speed_jeep": 13.587,
+        "t_max_speed_s": 21.467
+      },
+      {
+        "group": "timed60",
+        "fps_cap": 60,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed60/run2.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 83.4095,
+        "gear_change_s": [
+          0.0,
+          3.0167,
+          8.6167,
+          13.1,
+          18.6167
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.095,
+          "2.0": 0.828,
+          "2.5": 2.037,
+          "3.0": 3.256
+        },
+        "speed_at_finish_jeep": 11.397,
+        "max_speed_jeep": 13.588,
+        "t_max_speed_s": 21.45
+      },
+      {
+        "group": "timed60",
+        "fps_cap": 60,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed60/run3.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 83.3888,
+        "gear_change_s": [
+          0.0,
+          3.0167,
+          8.6167,
+          13.1167,
+          18.6167
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.094,
+          "2.0": 0.822,
+          "2.5": 2.031,
+          "3.0": 3.249
+        },
+        "speed_at_finish_jeep": 11.396,
+        "max_speed_jeep": 13.588,
+        "t_max_speed_s": 21.467
+      },
+      {
+        "group": "timed60",
+        "fps_cap": 60,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed60/run4.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 83.077,
+        "gear_change_s": [
+          0.0,
+          3.0167,
+          8.6167,
+          13.1166,
+          18.6
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.092,
+          "2.0": 0.815,
+          "2.5": 2.023,
+          "3.0": 3.241
+        },
+        "speed_at_finish_jeep": 11.409,
+        "max_speed_jeep": 13.536,
+        "t_max_speed_s": 21.467
+      },
+      {
+        "group": "timed60",
+        "fps_cap": 60,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed60/run5.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 82.8115,
+        "gear_change_s": [
+          0.0,
+          3.0,
+          8.6,
+          13.1,
+          18.6
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.093,
+          "2.0": 0.819,
+          "2.5": 2.028,
+          "3.0": 3.29
+        },
+        "speed_at_finish_jeep": 11.399,
+        "max_speed_jeep": 13.494,
+        "t_max_speed_s": 21.317
+      },
+      {
+        "group": "timed60_brake",
+        "fps_cap": 60,
+        "launch": "brake held, 1st gear pre-green, release +250 ms",
+        "file": "analysis/reference/runs/timed60_brake/run1.txt",
+        "et": 23.5833,
+        "top_speed_hud_mph": 83.0942,
+        "gear_change_s": [
+          0.0,
+          3.0167,
+          8.6001,
+          13.1,
+          18.6
+        ],
+        "retries": 0,
+        "first_motion_s": 1.4667,
+        "dz_at_s": {
+          "1.5": 0.0,
+          "2.0": 0.356,
+          "2.5": 1.208,
+          "3.0": 2.124
+        },
+        "speed_at_finish_jeep": 11.461,
+        "max_speed_jeep": 13.491,
+        "t_max_speed_s": 21.317
+      },
+      {
+        "group": "timed60_brake",
+        "fps_cap": 60,
+        "launch": "brake held, 1st gear pre-green, release +250 ms",
+        "file": "analysis/reference/runs/timed60_brake/run2.txt",
+        "et": 23.5833,
+        "top_speed_hud_mph": 83.3215,
+        "gear_change_s": [
+          0.0,
+          3.0,
+          8.6,
+          13.1167,
+          18.6167
+        ],
+        "retries": 0,
+        "first_motion_s": 1.4667,
+        "dz_at_s": {
+          "1.5": 0.0,
+          "2.0": 0.357,
+          "2.5": 1.2,
+          "3.0": 2.139
+        },
+        "speed_at_finish_jeep": 11.467,
+        "max_speed_jeep": 13.504,
+        "t_max_speed_s": 21.35
+      },
+      {
+        "group": "timed30",
+        "fps_cap": 30,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed30/run1.txt",
+        "et": 23.3076,
+        "top_speed_hud_mph": 83.7825,
+        "gear_change_s": [
+          0.0335,
+          3.5396,
+          8.6486,
+          13.1565,
+          18.6661
+        ],
+        "retries": 2,
+        "first_motion_s": 1.2689,
+        "dz_at_s": {
+          "1.5": 0.074,
+          "2.0": 0.76,
+          "2.5": 1.982,
+          "3.0": 3.223
+        },
+        "speed_at_finish_jeep": 11.438,
+        "max_speed_jeep": 13.611,
+        "t_max_speed_s": 21.204
+      },
+      {
+        "group": "timed30",
+        "fps_cap": 30,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed30/run2.txt",
+        "et": 23.3743,
+        "top_speed_hud_mph": 83.9028,
+        "gear_change_s": [
+          0.0335,
+          3.2725,
+          9.1828,
+          13.3903,
+          18.6661
+        ],
+        "retries": 4,
+        "first_motion_s": 1.2689,
+        "dz_at_s": {
+          "1.5": 0.074,
+          "2.0": 0.765,
+          "2.5": 1.989,
+          "3.0": 3.23
+        },
+        "speed_at_finish_jeep": 11.459,
+        "max_speed_jeep": 13.631,
+        "t_max_speed_s": 21.271
+      },
+      {
+        "group": "timed30",
+        "fps_cap": 30,
+        "launch": "normal",
+        "file": "analysis/reference/runs/timed30/run3.txt",
+        "et": 23.2073,
+        "top_speed_hud_mph": 84.089,
+        "gear_change_s": [
+          0.2672,
+          3.0387,
+          8.6485,
+          13.1564,
+          18.6661
+        ],
+        "retries": 1,
+        "first_motion_s": 1.5027,
+        "dz_at_s": {
+          "1.5": -0.001,
+          "2.0": 0.344,
+          "2.5": 1.421,
+          "3.0": 2.656
+        },
+        "speed_at_finish_jeep": 11.419,
+        "max_speed_jeep": 13.698,
+        "t_max_speed_s": 21.304
+      },
+      {
+        "group": "wheels60",
+        "fps_cap": 60,
+        "launch": "normal + wheel/body IVP speeds",
+        "file": "analysis/reference/runs/wheels60/run1.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 83.388,
+        "gear_change_s": [
+          0.0167,
+          3.0334,
+          8.6334,
+          13.1334,
+          18.6334
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.093,
+          "2.0": 0.82,
+          "2.5": 2.029,
+          "3.0": 3.247
+        },
+        "speed_at_finish_jeep": 11.396,
+        "max_speed_jeep": 13.588,
+        "t_max_speed_s": 21.467
+      },
+      {
+        "group": "wheels60",
+        "fps_cap": 60,
+        "launch": "normal + wheel/body IVP speeds",
+        "file": "analysis/reference/runs/wheels60/run2.txt",
+        "et": 23.3,
+        "top_speed_hud_mph": 83.3996,
+        "gear_change_s": [
+          0.0167,
+          3.0334,
+          8.6334,
+          13.1334,
+          18.6334
+        ],
+        "retries": 0,
+        "first_motion_s": 1.2167,
+        "dz_at_s": {
+          "1.5": 0.094,
+          "2.0": 0.822,
+          "2.5": 2.03,
+          "3.0": 3.248
+        },
+        "speed_at_finish_jeep": 11.395,
+        "max_speed_jeep": 13.586,
+        "t_max_speed_s": 21.45
+      }
+    ]
+  }
 }

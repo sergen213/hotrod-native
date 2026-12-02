@@ -23,6 +23,7 @@ inline constexpr double kMphPerUnit = 3.33 * 1.8; // HUD speedo x mph factor (0x
 inline constexpr double kRaceTimeout = 30.0;      // [0x477270] s after green
 inline constexpr float kHalfWidth = 0.45f;        // FUN_0046b690 car box half extents
 inline constexpr float kHalfLength = 0.775f;
+inline constexpr double kPsi = 1.0 / 66.0;        // IVP delta_PSI_time (set at 0x1001e00f), physics.md §8
 
 // Per-tick event bits (VehicleSim::events()).
 enum Event : std::uint32_t {
@@ -54,7 +55,7 @@ public:
     explicit VehicleSim(const VehicleSetup& setup);
 
     // --- per tick -----------------------------------------------------------------------------------
-    void beginFrame(double dt); // IVP simulate_until substitute; clears events
+    void beginFrame(double dt); // IVP simulate_until substitute (fixed PSI kPsi); clears events
     // FUN_00469930. laneLimits: {positive side, negative side} (laneLimits(location)) for the player.
     void update(bool started, bool raceOver, const float* laneLimits = nullptr);
 
@@ -83,8 +84,8 @@ public:
     const VehicleSetup& setup() const { return setup_; }
     const Mods& mods() const { return m_; }
     int gear() const { return gear_; }                 // -1 neutral, 0..4 = 1st..5th
-    double speed() const { return v_; }                // units/s forward (jeep+0x4c)
-    double mph() const { return v_ * kMphPerUnit; }
+    double speed() const { return vObs_; }             // units/s forward (jeep+0x4c, before the clamp)
+    double mph() const { return vObs_ * kMphPerUnit; }
     double distance() const { return dist_; }          // along the spawn forward axis
     double lateral() const { return lat_; }            // + = left of the spawn line
     double heading() const { return heading_; }        // yaw, + = left (rad)
@@ -94,6 +95,7 @@ public:
     double tachFraction() const { return tach_; }      // smoothed in-race tach (+0x2e0), -1 before first read
     double tachPercent(bool started) const;            // what FUN_004695e0 would report, without advancing
     double speedCap() const { return cap_; }           // +0x180
+    double speedLimit() const;                         // wheel-spin speed limit (measured, physics.md §6)
     double gearTopSpeed(int gear) const;               // FUN_00469810
     double shiftTimer() const { return shiftT_; }      // +0xa0
     double steerValue() const { return steer_; }       // +0xbc, [-2.5, 2.5]
@@ -120,7 +122,9 @@ private:
     // cpPhyJeep substitute
     double peelT0_ = 0, peelTj_ = 0, friction_ = 1.65, angle_ = 0;
     bool torqueOn_ = false, jeepHb_ = false;
-    double v_ = 0, dist_ = 0, lat_ = 0, heading_ = 0, pitch_ = 0, pitchRate_ = 0;
+    double v_ = 0, vObs_ = 0, psiAcc_ = 0, dist_ = 0, lat_ = 0, heading_ = 0, pitch_ = 0, pitchRate_ = 0;
+    bool limited_ = false;
+    void psiStep(double h);
 };
 
 // cpAiVehicle brain FUN_00401dc0. nitroAllowed = raceType 5 or location > 1.
