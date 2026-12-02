@@ -17,7 +17,7 @@ struct Settings;
 
 namespace hr::input {
 
-// Order = original controls-screen order (labels 0x48a664), then the hidden Pause key (option 0x18), then menus.
+// Order = original controls-screen order (labels k_ControlActionLabels 0x48a664), then the hidden Pause key (option 0x18), then menus.
 enum class Action : std::uint8_t {
     Accelerate, SteerLeft, SteerRight, Brake, Boost, Escape, ShiftUp, ShiftDown, ScreenShot, SwitchCam, SloMotion,
     Skip, Pause,

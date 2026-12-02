@@ -54,7 +54,7 @@ public:
         addRollover("menu\\generic\\voicetip_roll.jpg", 6, 0xe0000000);
         addRollover("menu\\racers\\racers_back_roll.jpg", 20, 0xe8000000);
         addRollover("menu\\racers\\racers_race_roll.jpg", 19, 0xe4000000);
-        if (menu_.claimVoiceTip(11)) { // DAT_004a0db8
+        if (menu_.claimVoiceTip(11)) { // g_VoiceTipPlayed_Racers (0x4a0db8)
             menu_.playSound(snd::OpponentTip);
         }
     }
@@ -188,7 +188,7 @@ private:
         put(1, 18, 4, bet);
     }
 
-    void challenge() // FUN_00456000
+    void challenge() // RacersScreen_Challenge (0x456000)
     {
         menu_.stopSound(snd::OpponentTip);
         msg_ = (msg_ + 1) % 10;

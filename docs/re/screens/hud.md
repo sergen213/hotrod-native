@@ -6,7 +6,7 @@ the world. Race logic that drives it (countdown, result states, ET, speed smooth
 
 ## 1. Objects and functions
 
-Race object `DAT_004bd0ac` (`cpRace`): `+0x38` HUD logic (methods below take `race+0x38`), `+0x64` HUD renderer
+Race object `g_RaceGame` (0x4bd0ac) (`cpRace`): `+0x38` HUD logic (methods below take `race+0x38`), `+0x64` HUD renderer
 (`hudR`), `+0x310` player car, `+0x318` opponent car (0 = none), `+0x298` started (green), `+0x29c` finished,
 `+0x278` race clock, `+0x268` green time, `+0x288` post-race timer, `+0x32c` result state, `+0x100` HUD enabled.
 
@@ -15,8 +15,8 @@ Race object `DAT_004bd0ac` (`cpRace`): `+0x38` HUD logic (methods below take `ra
 | 00414650 | hudR init: camera, 3 scenes, 256 LETTER.CMX nodes, glyph/digit/LED textures |
 | 004135f0 | load the HUD CMX models (§3) |
 | 00427f10 | race start: initial visibility (§3), reset needle/speed state |
-| 00428030 | replay start (from FUN_004230d0): hide needle, fade, results, icons, cluster, countdown |
-| 0041cca0 | race frame: after the world, if `race+0x100`: FUN_00426dc0 (update) then FUN_00413970 (render); then FUN_00413a60 (hide all letters, pool count = 0) |
+| 00428030 | replay start (from Race_RestartForReplay (0x4230d0)): hide needle, fade, results, icons, cluster, countdown |
+| 0041cca0 | race frame: after the world, if `race+0x100`: Hud_Update (0x426dc0) (update) then Hud_Render (0x413970) (render); then cpFont3D::hideAll (0x413a60) (hide all letters, pool count = 0) |
 | 00426dc0 | per-frame HUD update (§4) |
 | 00427820 | countdown lights (§5) |
 | 00427c00 | WIN / LOSE / QUALIFIED / DQ banners (§6) |
@@ -37,8 +37,8 @@ Race object `DAT_004bd0ac` (`cpRace`): `+0x38` HUD logic (methods below take `ra
   `srCamera::srCamera` 1000f220 → `setFOV(π/180·60, 4/3)`). Left-handed, +Y up, looking along +Z (cmx.md).
 - Three scenes rendered in order, each followed by `flushRenderers`: `hudR+0xc` (models), `hudR+8` (letters +
   HUD_Disqualified), `hudR+0x10` (HUD_ESCAPE, HUD_BlackFade). Later scenes draw over earlier ones. Every HUD
-  node has z-buffer disabled (FUN_00415410 / `disableZBuffer`).
-- Every HUD model is loaded with world location (0, 0, 7.6) (`0x40f33333`, disassembly 0x413612), so model
+  node has z-buffer disabled (Hud_LoadNoZBufferModel (0x415410) / `disableZBuffer`).
+- Every HUD model is loaded with world location (0, 0, 7.6) (`0x40f33333`, disassembly Hud_LoadCmxModels+0x22 0x413612), so model
   geometry lies at depth `D = 8.3 + z_model`.
 - Screen mapping (800x600 virtual; scales with the back buffer):
   `s = 300 / (D · tan 30°)`, `px = 400 + X·s`, `py = 300 − Y·s`. At D = 8.3: s = 62.60 px/unit. Check: the
@@ -61,8 +61,8 @@ code at `hudR+0x418+4·c`; characters without a texture are skipped without adva
 | 00414280 | same as 00414010 | same | 11.5 | `HUD_Boost_LED_ON/OFF.tga` | boost LEDs |
 | 00414470 | same as 00414010 | same | 9.0 | `images\N.tga`, N = arg (arg > 5 → 0) (`hudR+0x878`) | gear |
 
-The location is the quad centre. Constants: 20 `[0x477290]`, 0.31 `[0x477e78]`, 10 `[0x476d90]`,
-−0.45 `[0x477e80]`, −0.43 `[0x477e88]`, 4.25 f `[0x477e90]`, −4.0 f `[0x477e94]`, 9.0 f `[0x488a60]`, advance
+The location is the quad centre. Constants: 20 `[0x477290]`, 0.31 `k_HudConst0_31 [0x477e78]`, 10 `[0x476d90]`,
+−0.45 `k_HudConstNeg0_45 [0x477e80]`, −0.43 `k_HudConstNeg0_43 [0x477e88]`, 4.25 f `k_HudConst4_25f [0x477e90]`, −4.0 f `k_HudConstNeg4f [0x477e94]`, 9.0 f `k_HudFloat9 [0x488a60]`, advance
 1.0 f `[0x476da0]`.
 
 Pixel sizes: Z 9.0 (D 9.7): quad 21.1 px, advance 16.6 px; Z 11.5 (D 12.2): 16.8 / 13.2; Z 13.5 (D 14.2):
@@ -90,11 +90,11 @@ Pixel rects at 800x600 computed with §2 from the CMX geometry (`cmxdump --obj`)
 | 0x8e0 | HUD_Disqualified.CMX (scene +8) | HUD_DISQUALIFIED.TGA (400x100) | (272.1,165.8)–(530.1,230.3) | hidden | §6, DQ at start (race.md §5) |
 | 0x8c0 | HUD_ESCAPE.CMX (scene +0x10) | HUD_ESCAPE.JPG "EXIT TO MENU? Press Y or N" | (320.9,161.0)–(481.2,241.1) | hidden | §8 |
 | 0x8c8 | HUD_BlackFade_01.cmx (scene +0x10) | HUD_LOADINGFADE_01.TGA (800x600, the loading picture) | full screen | visible, anim t 0.1 | §7 |
-| 0x8bc | HUD_Replay_01.CMX | HUD_REPLAY.TGA (128x128) | (361.0,6.4)–(441.1,86.6) | hidden | in replay (`DAT_004a04ec != 0`) |
-| 0x8e4 | HUD_cover_shot.CMX | COVER_GRAPHIC.JPG | (275.9,138.4)–(526.3,263.6) | hidden | shown when `race+0xc > 1` (FUN_0041d3a0), hidden when `race+0xc == 1` (FUN_0041c330; also clears `race+0x100`, HUD off). Meaning of `race+0xc` UNKNOWN |
+| 0x8bc | HUD_Replay_01.CMX | HUD_REPLAY.TGA (128x128) | (361.0,6.4)–(441.1,86.6) | hidden | in replay (`g_ReplayPlayback (0x4a04ec) != 0`) |
+| 0x8e4 | HUD_cover_shot.CMX | COVER_GRAPHIC.JPG | (275.9,138.4)–(526.3,263.6) | hidden | shown when `race+0xc > 1` (Race_UpdateFrame (0x41d3a0)), hidden when `race+0xc == 1` (Camera_UpdateFlyover (0x41c330); also clears `race+0x100`, HUD off). Meaning of `race+0xc` UNKNOWN |
 | 0x8b8 | HUD_RACE.CMX (POSITION / TIME / LAP labels) | HUD_LABEL_*.TGA (missing) | — | hidden | never shown (unused) |
 
-FUN_00427f10 (race start): show needle, fade, player/opponent boxes, cluster, countdown; hide WIN, LOSE,
+Hud_RestartRace (0x427f10) (race start): show needle, fade, player/opponent boxes, cluster, countdown; hide WIN, LOSE,
 QUALIFIED, lights 01–05, ESCAPE, cover shot, DQ; unpause (`race+0x34 = 0`).
 
 Opaque textures (JPG) have no alpha: WIN/LOSE/QUALIFIED/ESCAPE are solid rectangles. All meshes use alpha blending
@@ -102,7 +102,7 @@ Opaque textures (JPG) have no alpha: WIN/LOSE/QUALIFIED/ESCAPE are solid rectang
 
 ## 4. Per-frame HUD (00426dc0)
 
-All text below is drawn only when not in replay (`DAT_004a04ec == 0`).
+All text below is drawn only when not in replay (`g_ReplayPlayback (0x4a04ec) == 0`).
 
 ### Car labels (00413da0, Z 13.5)
 
@@ -115,7 +115,7 @@ All text below is drawn only when not in replay (`DAT_004a04ec == 0`).
 
 The labels sit in the top band of the HUD_CAR_1 boxes (§3). The host car is always the right-hand box.
 
-### Elapsed times (00414010, Z 9.0, `"%4.2f"` @0x489c0c, `"0.00"` @0x489c04)
+### Elapsed times (00414010, Z 9.0, `"%4.2f"` s_FmtElapsedTime @0x489c0c, `"0.00"` s_ZeroTime @0x489c04)
 
 Positions: right box (24.0,−10.5) → first glyph centre (680.7,55.5); left box (−13.8,−10.5) → (53.0,55.5).
 Advance 16.6 px; e.g. `"9.87"` spans centres 680.7–730.5.
@@ -124,16 +124,16 @@ Advance 16.6 px; e.g. `"9.87"` spans centres 680.7–730.5.
 |---|---|---|
 | MP host | local time `race+0x2c8` | remote time `race+0x2d0` |
 | MP client | remote `+0x2d0` | local `+0x2c8` |
-| other | player: `DAT_004a07d0` (stored ET) if > 0, else live ET `clock−green` while started and not finished, else `"0.00"` | opponent (only if `race+0x318`): `DAT_004a07cc` if > 0; else live ET while started and not finished; after the player finished in race type 0, live while the opponent (`car+0x2dc == 0`) is still running; else `"0.00"` |
+| other | player: `g_PlayerET` (0x4a07d0) (stored ET) if > 0, else live ET `clock−green` while started and not finished, else `"0.00"` | opponent (only if `race+0x318`): `g_OpponentET` (0x4a07cc) if > 0; else live ET while started and not finished; after the player finished in race type 0, live while the opponent (`car+0x2dc == 0`) is still running; else `"0.00"` |
 
 MP value rule (each time t): t ≤ 0 → live ET if started and not finished, else `"0.00"`; t > 30.0 → shown as
 `30.00`; else `"%4.2f"` of t.
 
 ### Speedometer (Z 9.0)
 
-`"%05.1f"` @0x489bfc of the speedo display × 1.8 (race.md §8: held / smoothed / needle-creep rule) at grid (16.4,12.0) → first glyph centre (554.5,573.7),
+`"%05.1f"` s_FmtHudSpeed @0x489bfc of the speedo display × 1.8 (race.md §8: held / smoothed / needle-creep rule) at grid (16.4,12.0) → first glyph centre (554.5,573.7),
 5 glyphs to (620.9,573.7): inside the black window above "MPH" on the cluster. The same value feeds top speed
-(FUN_00417a90).
+(cpGameStats::updateTopSpeed (0x417a90)).
 
 ### Gear (00414470, Z 9.0)
 
@@ -150,7 +150,7 @@ LEDs `i < lit` use `HUD_Boost_LED_ON.tga`, the rest `HUD_Boost_LED_OFF.tga` (21x
 
 ### Tach needle (`hudR+0x8c4`)
 
-Animation time = needle value v (0..100, race.md §8: FUN_004695e0, top-gear creep +3·dt up to 95), set every
+Animation time = needle value v (0..100, race.md §8: Car_UpdateTach (0x4695e0), top-gear creep +3·dt up to 95), set every
 frame. The CMX has 101 rotation keys (t = 0..100), pivot (5.0193,−3.4276) → screen (714.2,514.6). Key angles
 (rotation about the view axis): 35.0° − 2.4756°·t, linear. In screen terms the needle points at
 **215.0° − 2.4756°·v** (counter-clockwise from screen-right, y up): v = 0 → the "0" mark (bottom-left),
@@ -159,11 +159,11 @@ v = 100 → −32.6° (just past "70", bottom-right). Total sweep 247.6° clockw
 
 ### Other per-frame calls
 
-Results banners (FUN_00427c00(result state)) only when `race+0x29c` (finished), race type ≠ 1 and ≠ 3, not replay.
-Fade advance (00427e50). FUN_00427ed0 only counts a timer `+0x48` to 0.5 s in result state 3 and resets it (no
+Results banners (Hud_ShowResultBanner (0x427c00)(result state)) only when `race+0x29c` (finished), race type ≠ 1 and ≠ 3, not replay.
+Fade advance (00427e50). Hud_UpdateResultTimer (0x427ed0) only counts a timer `+0x48` to 0.5 s in result state 3 and resets it (no
 visible effect).
 
-## 5. Countdown tree (00427820, called from FUN_0041d3a0 with 180 − 30·countdownLeft)
+## 5. Countdown tree (00427820, called from Race_UpdateFrame (0x41d3a0) with 180 − 30·countdownLeft)
 
 Timeline and sounds: race.md §4 (frames e = 30/s; amber 1 at e 27 sound 10, amber 2 at 58 sound 9, amber 3 at 89
 sound 8, green at 120 sound 11, all play-if-idle; red light 05 shown from e 27 if result state 4).
@@ -203,19 +203,19 @@ the animation length (60) the quad hides (00427df0). Material opacity keys: 1.0 
 slow fade then a faster one). In the original the first race frames carry the load hitch as a large dt, so the
 opaque hold (t 0–20, 0.67 s) is usually not seen; with a fixed dt the port shows it.
 
-## 8. Exit dialog (FUN_00420dc0 input, 00427740)
+## 8. Exit dialog (Race_HandleMiscKeys (0x420dc0) input, 00427740)
 
 - Escape binding (option 0x21, default Esc) pressed, not MP (race type ≠ 3), `race+0x35 == 0`, `race+0x6c == 0`:
   toggle pause `race+0x34`; when paused show HUD_ESCAPE (004277e0, `race+0x2c = 1`), else hide it.
-- While paused (FUN_0041cca0 → 00427740): `Y` (DIK 0x15) → hide dialog, `+0x30 = 1`, unpause,
-  `race+0x328 = 1` (race ends → FUN_00423160 → menus). `N` (DIK 0x31) → hide dialog, unpause.
+- While paused (Race_UpdateScene (0x41cca0) → 00427740): `Y` (DIK 0x15) → hide dialog, `+0x30 = 1`, unpause,
+  `race+0x328 = 1` (race ends → Race_ProcessResults (0x423160) → menus). `N` (DIK 0x31) → hide dialog, unpause.
 - No sound.
 
-Other race keys (FUN_00420dc0): Switch Cam (option 0x1a) cycles the camera `(+0x254+1) % 5` (not in replay);
-Slo-Motion (option 0x19) in replay → bullet time (§10); ScreenShot (0x22) → FUN_00467900; option 0x18 (default
-P) toggles `race+0x2c` only with the developer flag `DAT_004bd0c0`.
+Other race keys (Race_HandleMiscKeys (0x420dc0)): Switch Cam (option 0x1a) cycles the camera `(+0x254+1) % 5` (not in replay);
+Slo-Motion (option 0x19) in replay → bullet time (§10); ScreenShot (0x22) → cpScreenShot::takeScreenShot (0x467900); option 0x18 (default
+P) toggles `race+0x2c` only with the developer flag `g_DevFlag` (0x4bd0c0).
 
-## 9. Sun lens flare (00414960 at load, 00414b30 per frame from FUN_0041a510)
+## 9. Sun lens flare (00414960 at load, 00414b30 per frame from cpHarleyCam::update (0x41a510))
 
 Only if the level has a node named `SUN` (`hudR+0x938`). Five flare models in the **world** scene
 (`race+0x330`): Lens_Flare_04, _03, _02, _02, _01 (`hudR+0x93c..0x94c`). Each frame: `d` = unit vector camera→sun,
@@ -235,28 +235,28 @@ Lens_Flare_01..04.cmx are absent from resource.rod, so `hudR+0x938` stays 0. The
 | 11 Start_GO | green | 00427820 |
 | 5 Revs | first race frame | race.md |
 | 6 / 7 | lose / win | race.md |
-| 0x10 bullet_time_enter | Slo-Motion pressed in replay while bullet time is off: timer `+0x120 = 6.0`, scale 1.0 | FUN_00424aa0 |
-| 0x12 bullet_time_exit | Slo-Motion pressed while timer > 1.0 (timer = 1.0); also each frame with timer ≤ 1.0 if its slot is idle | FUN_00424aa0, FUN_00424b20 |
-| 0x11 bullet_time_inside | each frame with 1.0 < timer ≤ 5.0 if its slot is idle | FUN_00424b20 |
+| 0x10 bullet_time_enter | Slo-Motion pressed in replay while bullet time is off: timer `+0x120 = 6.0`, scale 1.0 | Race_ToggleBulletTime (0x424aa0) |
+| 0x12 bullet_time_exit | Slo-Motion pressed while timer > 1.0 (timer = 1.0); also each frame with timer ≤ 1.0 if its slot is idle | Race_ToggleBulletTime (0x424aa0), Race_UpdateBulletTime (0x424b20) |
+| 0x11 bullet_time_inside | each frame with 1.0 < timer ≤ 5.0 if its slot is idle | Race_UpdateBulletTime (0x424b20) |
 
-Bullet time (FUN_00424b20, replay): timer −= dt; crossing below 1.01 from above clamps it to 1.01. Time scale
+Bullet time (Race_UpdateBulletTime (0x424b20), replay): timer −= dt; crossing below 1.01 from above clamps it to 1.01. Time scale
 divisor: timer > 5 → `max((1 − (timer−5)·0.5)·3, 1)` (1.5 → 3); 1 < timer ≤ 5 → dt × 1/3; timer ≤ 1 →
 `max(timer·1.5, 1)`. Total 6 s real time.
 
 ## 11. Developer overlay (00420ae0)
 
-When `race+0x14` (dev flag): `"FPS %.1f"`, `"TRI OUT %.1f"`, `"TRI SORT %.1f"` (strings 0x4899e8/d8/c4) with
+When `race+0x14` (dev flag): `"FPS %.1f"`, `"TRI OUT %.1f"`, `"TRI SORT %.1f"` (strings s_FmtFps 0x4899e8/d8/c4) with
 00413a90 at grid (0,5), (0,6), (0,7) → first glyph centres (49.8,172.9), (49.8,198.4), (49.8,223.8). Not shown
 in retail play.
 
 ## 12. UNKNOWN
 
 - (Resolved: HUD letter quads vs the D3D8 trace `frame_race.txt` HUD pass from line ~5540840: "YOUR CAR" 7 quads,
-  ET "0.00" + speed "000.0" 9 quads (5 draws, one 20-vertex batch), gear 1 quad (own texture, FUN_00414470) = 17
+  ET "0.00" + speed "000.0" 9 quads (5 draws, one 20-vertex batch), gear 1 quad (own texture, cpFont3D::printGear (0x414470)) = 17
   letter quads, the same 17 as the port's RenderDoc frame. The 22 vs ~18 draw difference is batching and a
   different moment (test track: no OPPONENT text, no boost LEDs in both), not an extra element.)
-- (Resolved: the countdown lights are cumulative. FUN_00427820 only un-hides amber 1..3 / green (latch flags
-  `+0x68..+0x74`) at e = 27/58/89/120 and hides them all together at e ≥ 151 (`[0x4797e8]`), the tree at 180;
+- (Resolved: the countdown lights are cumulative. Hud_UpdateCountdownLights (0x427820) only un-hides amber 1..3 / green (latch flags
+  `+0x68..+0x74`) at e = 27/58/89/120 and hides them all together at e ≥ 151 (`k_CountdownThresh151 [0x4797e8]`), the tree at 180;
   reference race_tree_quick shows all three ambers lit.)
 
 - (Resolved by the D3D8 trace `analysis/reference/apitrace/frame_race.md` @5540916 and the race reference frames:

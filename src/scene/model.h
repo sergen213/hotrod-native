@@ -1,7 +1,7 @@
 // CMX scenes on the GPU (Model) and their placed, animated, styled instances (ModelInstance).
 //
 // Shading reproduces the original pipeline (Cine3D cpModelInstance::process @100144c0 -> dx.dll
-// srD3DTriMeshPipeline::renderMeshModel @1001c920 -> cpD3D8 extCommand FUN_100014d0), per submesh chosen by
+// srD3DTriMeshPipeline::renderMeshModel @1001c920 -> cpD3D8 extCommand cpD3D8_extCommand (0x100014d0)), per submesh chosen by
 // the ORIGINAL texture name (case-sensitive strstr, like dx.dll):
 //  - "CANDYCOAT_" (car paint, rims, low-poly parked cars): extCommand 0x99999992
 //      stage0 = BLENDTEXTUREALPHA(texture, TFACTOR)  => mix(TFACTOR.rgb, tex.rgb, tex.a)   (vertex colour ignored)
@@ -47,7 +47,7 @@ struct ShaderMapping {
 };
 ShaderMapping mapShader(const formats::cmx::ShaderState& s, const formats::cmx::Mesh& mesh);
 
-// Per-level state used by candy-coat surfaces (cfg/Specularity.ini, FUN_00424cf0 / FUN_0046d380).
+// Per-level state used by candy-coat surfaces (cfg/Specularity.ini, Level_GetSpecularityRow (0x424cf0) / Race_LoadRace (0x46d380)).
 struct Environment {
     render::TextureHandle envMap = 0;
     glm::vec3 specular{0.0f};
@@ -94,7 +94,7 @@ public:
         glm::vec3 center{0.0f}; // render space, mesh local
         float radius = 0.0f;
         // Vertex/UV animated meshes (cpMeshModel keys): CPU copy + source (VertexLoc, UV) index per vertex.
-        bool prelit = false; // has vertex colours (dx.dll FUN_10004680 flag 2) => lighting = vertex colour
+        bool prelit = false; // has vertex colours (dx.dll cpSound3D::update_3d_effect (0x10004680) flag 2) => lighting = vertex colour
         bool animated = false;
         std::vector<render::Vertex> vertices;
         std::vector<std::uint32_t> indices;

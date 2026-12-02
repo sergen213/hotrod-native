@@ -12,7 +12,7 @@ double classicThrottle(const InputState& s, int sensitivity)
 
 std::optional<double> ClassicSteering::update(const InputState& s, double dt)
 {
-    // Ramps advance from the previous frame's key flags, then this frame's keys use them (FUN_004214f0).
+    // Ramps advance from the previous frame's key flags, then this frame's keys use them (Race_UpdatePlayerInput (0x4214f0)).
     left_ = leftHeld_ ? std::min(left_ + dt * 4.0, 2.5) : 0.1;
     right_ = rightHeld_ ? std::max(right_ - dt * 4.0, -2.5) : -0.1;
     leftHeld_ = s.down(Action::SteerLeft) && !s.analog(Action::SteerLeft);

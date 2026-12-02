@@ -51,7 +51,7 @@ void startDragEvent(MenuSystem& m, int bracket)
     m.switchTo(sid::Dragstrip);
 }
 
-void shopperEventsBack(MenuSystem& m) // FUN_00451660
+void shopperEventsBack(MenuSystem& m) // Shopper_EventsBack (0x451660)
 {
     auto& h = hub();
     auto* c = m.services().career;

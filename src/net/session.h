@@ -2,7 +2,7 @@
 //   LanBrowser  = "Get sessions" / "Join internet" enumeration (EnumSessions DPENUMSESSIONS_AVAILABLE)
 //   NetSession  = host ("%s's Game", max 2 players) / join, reliable ordered messages, keep-alive, host migration
 // Everything is non-blocking and polled from the game loop (the original used a receive thread feeding a
-// mutex-protected queue drained once per frame by FUN_00410fe0; same observable ordering).
+// mutex-protected queue drained once per frame by Net_PollMessages (0x410fe0); same observable ordering).
 #pragma once
 
 #include <chrono>

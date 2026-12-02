@@ -20,7 +20,7 @@ using IniLine = std::vector<std::string>;
 
 enum class Category : std::uint16_t { Engine = 0, Body = 1, Chassis = 2 };
 
-// gGenCarInfo record (FUN_00405990), one per cfg/cars/*.ini in NTFS name order.
+// gGenCarInfo record (Data_LoadCarInis (0x405990)), one per cfg/cars/*.ini in NTFS name order.
 struct GenCar {
     std::string year;  // CAR_YEAR (display only)
     std::string model; // CAR_MODEL (display only)
@@ -30,7 +30,7 @@ struct GenCar {
     std::vector<IniLine> extra; // lines after the 4 read ones (none in retail)
 };
 
-// Slot table record (FUN_0045a3a0), files Slots_Engine/Body/Chassis appended in that order.
+// Slot table record (Parts_LoadSlots (0x45a3a0)), files Slots_Engine/Body/Chassis appended in that order.
 struct Slot {
     std::string id;   // ENGINE_00, BODY_00, CHASSIS_00 ...
     std::string name; // garage label
@@ -43,7 +43,7 @@ struct Slot {
     std::vector<int> parts;         // catalogue indices in list order
 };
 
-// Parts catalogue record (FUN_0045c0f0, part object 0xf0 bytes).
+// Parts catalogue record (cpParts::load (0x45c0f0), part object 0xf0 bytes).
 struct PartDef {
     std::string id;       // token 0 of the list line (case-sensitive key)
     std::string listName; // token 1 (unused by logic)
@@ -63,7 +63,7 @@ struct PartDef {
     std::vector<IniLine> extra; // lines beyond PART_CLUTCH (none in retail)
 };
 
-// cfg/racers/RacerNN.ini (FUN_00465940; 0x80-byte record).
+// cfg/racers/RacerNN.ini (Racers_LoadDatabase (0x465940); 0x80-byte record).
 struct Racer {
     int classIdx = 0; // Racers.ini CLASS_E..A -> 0..4
     std::string ini;

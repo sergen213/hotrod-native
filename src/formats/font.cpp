@@ -30,7 +30,7 @@ std::optional<Font2D> loadFont2D(const core::Vfs& vfs, std::string_view dir, dou
         auto img = core::decodeImage(*bytes, path, error);
         if (!img) return std::nullopt;
         Glyph g;
-        // ftol truncation, as FUN_00413070 does for the resize.
+        // ftol truncation, as cpFont2D::loadGlyph (0x413070) does for the resize.
         g.width = static_cast<int>(img->width * scale);
         g.height = static_cast<int>(img->height * scale);
         g.image = std::move(*img);

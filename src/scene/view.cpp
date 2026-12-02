@@ -27,7 +27,7 @@ std::unique_ptr<SceneView> SceneView::create(SceneContext& ctx, const ViewSpec& 
         if (!v->level_) return nullptr;
         v->level_->setTextureDetailLow(spec.textureDetailLow);
     } else {
-        // Garage 3D car (HotRod menu init @0x456750 area, garage apitrace): env map IMAGES\CANDYCOAT_01.TGA,
+        // Garage 3D car (HotRod menu init cpMenuSystem::updateInput+0x30 @0x456750 area, garage apitrace): env map IMAGES\CANDYCOAT_01.TGA,
         // material specular 0.8 / power 500, AMBIENT white, all lights off.
         v->env_.envMap = ctx.textures.file("images/CANDYCOAT_01.TGA");
         v->env_.specular = glm::vec3(0.8f);

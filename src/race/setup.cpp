@@ -22,7 +22,7 @@ std::string tireName(const game::GameData& d, int idx)
     return "Stock_B";
 }
 
-// FUN_0041e830: m_time = T - (rand() % 6) * 0.1f; the accel table keeps T.
+// Race_SpawnAiOpponent (0x41e830): m_time = T - (rand() % 6) * 0.1f; the accel table keeps T.
 void jitterOpponent(game::Career& career, RaceSetup& s)
 {
     if (!s.opponent) return;
@@ -79,7 +79,7 @@ CarSpec carSpec(const game::Career& career, const game::Car& c)
     const physics::Tweaks tw{static_cast<float>(car->tweak[0]), static_cast<float>(car->tweak[1]),
                              static_cast<float>(car->tweak[2])};
     s.mods = physics::modsFromParts(parts, tw, career.raceable(*car));
-    s.quarterTime = s.mods.hp * 700.0f + 180.0f; // FUN_00406360 (clamped to 17 by grabCarStats)
+    s.quarterTime = s.mods.hp * 700.0f + 180.0f; // cpCarStats::getGarageHorsepower (0x406360) (clamped to 17 by grabCarStats)
     const int n2o = d.findSlot("ENGINE_17");
     s.nitroLevel = n2o >= 0 && car->findSlotPart(d, n2o) >= 0 ? 1 : 0;
     const int rimSlot = d.findSlot("CHASSIS_04");
@@ -96,7 +96,7 @@ RaceSetup showroomSetup(game::Career& career, const core::Vfs& vfs, const game::
     s.level = "AUTOSALES.LVL";
     s.player = carSpec(career, car);
     s.carStats = loadCarStats(vfs);
-    s.burnoutPick = career.rng().rand() % 3; // FUN_0041e570 player car init
+    s.burnoutPick = career.rng().rand() % 3; // Race_CreatePlayerCar (0x41e570) player car init
     return s;
 }
 
@@ -109,7 +109,7 @@ RaceSetup quickRaceSetup(game::Career& career, const core::Vfs& vfs)
     s.player = randomCarSpec(career.data(), q.player);
     s.opponent = randomCarSpec(career.data(), q.opponent);
     s.carStats = loadCarStats(vfs);
-    s.burnoutPick = career.rng().rand() % 3; // player car init (FUN_0041e570 before the AI)
+    s.burnoutPick = career.rng().rand() % 3; // player car init (Race_CreatePlayerCar (0x41e570) before the AI)
     jitterOpponent(career, s);
     return s;
 }
@@ -132,9 +132,9 @@ RaceSetup streetRaceSetup(game::Career& career, const core::Vfs& vfs, int racer,
                 list && r.decalIndex >= 0 && r.decalIndex < static_cast<int>(list->size()))
                 o.decal = (*list)[static_cast<std::size_t>(r.decalIndex)];
         o.rims = tireName(d, r.tires);
-        o.mods = physics::Mods::uniform(physics::modValue(r.time)).clamped(); // FUN_00418fb0
+        o.mods = physics::Mods::uniform(physics::modValue(r.time)).clamped(); // Race_SetCarRecordTimeAndMods (0x418fb0)
         o.quarterTime = r.time;
-        o.nitroLevel = 1; // FUN_004660f0 (racer row -> car record) sets +0xd0 nitro level = 1 for every racer
+        o.nitroLevel = 1; // Racers_BuildCarRecord (0x4660f0) (racer row -> car record) sets +0xd0 nitro level = 1 for every racer
         s.opponent = o;
     }
     s.carStats = loadCarStats(vfs);

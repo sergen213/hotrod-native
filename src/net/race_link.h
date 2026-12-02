@@ -20,7 +20,7 @@ public:
 
     bool isHost() const { return net_ && net_->isHost(); } // host = SPAWNPOINT01 (lane 0), client = lane 1
 
-    void loaded(); // FUN_00410210, once
+    void loaded(); // Mp_SendLoaded (0x410210), once
     // Polls the session (only race messages are consumed; lobby/chat are kept for the lobby), sends `player`.
     void tick(const physics::VehicleSim& player, double clock, double dt);
 

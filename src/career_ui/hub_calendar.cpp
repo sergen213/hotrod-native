@@ -13,7 +13,7 @@ constexpr int kWeekRid[4] = {15, 24, 35, 46};
 constexpr int kCells[28] = {7, 8, 9, 10, 11, 12, 13, 17, 18, 19, 20, 21, 22, 23,
                             28, 29, 30, 31, 32, 33, 34, 39, 40, 41, 42, 43, 44, 45};
 constexpr std::uint8_t kRowKey[4] = {0xfc, 0xf8, 0xf4, 0xf0};
-// FUN_00433880 type strings (with the trailing period, unlike the career screen).
+// Calendar_Frame (0x433880) type strings (with the trailing period, unlike the career screen).
 constexpr const char* kType[5] = {"20-22 sec.", "15-20 sec.", "12-15 sec.", "sub 12 sec.", "sub 10 sec."};
 
 class CalendarScreen final : public Screen {
@@ -55,7 +55,7 @@ public:
             for (std::size_t i = 0; i < ev.size() && i < 4; ++i) // only the first 4 records (i*0x1c <= 0x6f)
                 if (ev[i].week == week_) row_ = static_cast<int>(i);
         }
-        if (menu_.claimVoiceTip(15)) { // DAT_004a0dc8
+        if (menu_.claimVoiceTip(15)) { // g_VoiceTipPlayed_Calendar (0x4a0dc8)
             menu_.playSound(snd::RacingEventsTip);
         }
     }
@@ -189,7 +189,7 @@ private:
         week_ = cal.week;
         day_ = cal.day;
     }
-    int monthStart() const { return static_cast<int>(((week_ >> 2) % 12 + static_cast<std::uint32_t>(month_)) * 4); } // FUN_00435450
+    int monthStart() const { return static_cast<int>(((week_ >> 2) % 12 + static_cast<std::uint32_t>(month_)) * 4); } // Calendar_MonthStartWeek (0x435450)
     std::uint32_t rowWeek(int i) const { return week_ / 48 * 48 + static_cast<std::uint32_t>(monthStart() + i); }
     const game::Event* eventAt(int i)
     {
@@ -220,7 +220,7 @@ private:
         menu_.stopSound(snd::RacingEventsTip);
     }
 
-    void registerEvent() // FUN_00435330
+    void registerEvent() // Calendar_RegisterEvent (0x435330)
     {
         auto* c = career();
         if (!c) return;
@@ -237,7 +237,7 @@ private:
         hub().shopperFrom = sid::Calendar;
     }
 
-    void skip() // FUN_00435030 + rest of the YES branch of 00434e50
+    void skip() // Career_SkipToRaceDay (0x435030) + rest of the YES branch of 00434e50
     {
         auto* c = career();
         if (!c) return;

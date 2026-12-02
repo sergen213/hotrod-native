@@ -221,7 +221,7 @@ InputConfig InputConfig::defaults()
         for (auto s : bs) c.bindings[idx(a)].push_back(*parseBinding(s));
     };
     using enum Action;
-    // Keyboard: original defaults (FUN_004163b0). Gamepad: original PadA/B/X/Y = buttons 1..4, PadUp/PadDown,
+    // Keyboard: original defaults (cpGameOptions::resetKeyBindings (0x4163b0)). Gamepad: original PadA/B/X/Y = buttons 1..4, PadUp/PadDown,
     // PadLeft/PadRight, plus analog stick/triggers. Joystick/wheel: original buttons 1..4, Y = combined pedals
     // (up/negative = R.Pedal gas, down = L.Pedal brake), X = steering.
     add(Accelerate, {"key:W", "pad:a", "pad:dpup", "padaxis:righttrigger+", "joy:0", "joyaxis:1-"});

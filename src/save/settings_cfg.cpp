@@ -14,7 +14,7 @@ GameOptions GameOptions::defaults()
                                   {8, 0, 2},  {9, 0, 2},   {10, 1, 2}, {11, 0, 2}, {12, 0, 2},  {13, 1, 2}, {14, 6, 12},
                                   {15, 1, 2}, {16, 6, 12}, {17, 0, 2}, {46, 0, 2}, {47, 0, 2}};
     for (const auto& e : t) g.define(static_cast<int>(e[0]), e[1], e[2]);
-    // Key bindings 18..45: DirectInput scan codes, numChoices 1 (FUN_004163b0).
+    // Key bindings 18..45: DirectInput scan codes, numChoices 1 (cpGameOptions::resetKeyBindings (0x4163b0)).
     const std::uint32_t keys[28] = {0x11, 0x1e, 0x20, 0x1f, 0x39, 0x3c, 0x19, 0x32, 0x3b, 0x12, 0x10, 0x2e, 0x22, 0x30,
                                     0x0f, 0x01, 0x58, 0x3d, 0x12, 0x1b, 0x1f, 0x16, 0, 0, 0, 0, 0x12, 0x16};
     for (int i = 0; i < 28; ++i) g.define(18 + i, keys[i], 1);

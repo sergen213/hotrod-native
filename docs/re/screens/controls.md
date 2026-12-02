@@ -5,7 +5,7 @@
 | item | value |
 |---|---|
 | screen id | 0x02 |
-| vtable | 0x4799f0 |
+| vtable | vt_ControlsMenu 0x4799f0 |
 | ctor | 00435510 (backdrop `menu\controller\controls_background.jpg`, `controls_hit.tga`, `controls_ref.tga`) |
 | slot 0 dtor | 00435740 |
 | slot 1 hover | 0042ffa0 (default) |
@@ -18,7 +18,7 @@
 
 Entry point: options 0x01 rid 2 (00446050).
 
-Member state: +0x384..+0x3b0 = 12 dword "capturing" flags (one per action, `DAT_0048a630` = 12);
+Member state: +0x384..+0x3b0 = 12 dword "capturing" flags (one per action, `k_NumControlActions` (0x48a630) = 12);
 +0x3b4 = capture active; +0x3bc = list scroll offset (0..2); +0x3c0.. = hash DIK → element index of a key-name
 glyph image.
 
@@ -67,7 +67,7 @@ Glyph-image hash (+0x3c0, built in enter): DIK → element index
 Binding-list cells (REF only, no elements). Row *r* = 0..9 (HIT keys of the left cells: c0, bc, ba, b8, b4, b0,
 ac, a8, a4, a0; right cells have no HIT):
 
-| row | label rid (left, `DAT_0048a6bc`) | key rid (right) | label rect |
+| row | label rid (left, `k_ControlsLabelRids` (0x48a6bc)) | key rid (right) | label rect |
 |---|---|---|---|
 | 0 | 16 | 17 | (217,262,380,285) / (382,262,545,285) |
 | 1 | 18 | 19 | y 287–310 |
@@ -84,7 +84,7 @@ ac, a8, a4, a0; right cells have no HIT):
 
 ## 4. Actions and option variables
 
-Bindable actions (`DAT_0048a634` option index, `DAT_0048a664` label), default DIK (FUN_004163b0):
+Bindable actions (`k_ControlActionOptionIdx` (0x48a634) option index, `k_ControlActionLabels` (0x48a664) label), default DIK (cpGameOptions::resetKeyBindings (0x4163b0)):
 
 | action | label | option | default key |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Bindable actions (`DAT_0048a634` option index, `DAT_0048a664` label), default DI
 | 10 | Slo-Motion | 0x19 | 0x32 M |
 | 11 | Skip Key | 0x23 | 0x3d F3 |
 
-Other defaults set by FUN_004163b0 (not shown on this screen): 0x15 = 0x1f S, 0x17 = 0x3c F2, 0x18 = 0x19 P,
+Other defaults set by cpGameOptions::resetKeyBindings (0x4163b0) (not shown on this screen): 0x15 = 0x1f S, 0x17 = 0x3c F2, 0x18 = 0x19 P,
 0x1d = 0x2e C, 0x1e = 0x22 G, 0x20 = 0x0f Tab. Controller inputs (value = bound action's option index):
 0x24 button1 = 0x12 (Accelerate), 0x25 button2 = 0x1b (Shift Up), 0x26 button3 = 0x1f (Boost),
 0x27 button4 = 0x16 (Brake), 0x28–0x2b buttons 5–8 = 0 (none), 0x2c up = 0x12, 0x2d down = 0x16.
@@ -111,7 +111,7 @@ Controller type = option 2: 0 none, 1 joystick, 2 gamepad, 3 wheel. Sensitivity 
 ## 5. Buttons (click 00435d40)
 
 If capture is active (+0x3b4) the generic option handler is skipped and **every registered button is ignored**;
-only the unregistered bar/row cells below work. Otherwise FUN_004305a0 first (no optVars → never consumes).
+only the unregistered bar/row cells below work. Otherwise cpMenu::click (0x4305a0) first (no optVars → never consumes).
 
 | rid / key | behaviour |
 |---|---|
@@ -119,12 +119,12 @@ only the unregistered bar/row cells below work. Otherwise FUN_004305a0 first (no
 | rid 1 (Wheel) | option 2 = 3 |
 | rid 0xe (Gamepad) | option 2 = 2 |
 | rid 0xf (None) | option 2 = 0 |
-| rid 2 (−) | if option 3 != 0: option 3 −= 1 (FUN_004166a0 dir 1) |
+| rid 2 (−) | if option 3 != 0: option 3 −= 1 (cpGameOptions::cycle (0x4166a0) dir 1) |
 | rid 3 (+) | if option 3 < 9: option 3 += 1 |
 | rid 0x16 (up) | if scroll > 0: scroll −= 1 |
 | rid 0x1d (down) | if scroll < 2: scroll += 1 |
 | rid 0x26 (Back) | → 0x01 options |
-| rid 0x27 (Default Keys) | clear capture flags, FUN_004163b0 (restore all key + controller bindings above), +0x3b4 = 0 |
+| rid 0x27 (Default Keys) | clear capture flags, cpGameOptions::resetKeyBindings (0x4163b0) (restore all key + controller bindings above), +0x3b4 = 0 |
 | HIT keys 0xec,0xe8,0xe4,0xe0,0xdc,0xd8,0xd4,0xd0,0xcc,0xc8 (bars 1..10) | cancel capture if active; option 3 = bar index 0..9 |
 | HIT keys 0xc0,0xbc,0xba,0xb8,0xb4,0xb0,0xac,0xa8,0xa4,0xa0 (rows 0..9) | clear all capture flags; flag[scroll + row] = 1; +0x3b4 = 1 (start capture for that action) |
 
@@ -140,7 +140,7 @@ The selection (none/joystick/gamepad/wheel) and sensitivity take effect immediat
 
 ### Binding list 00437180 (every frame, after capture handling; arg `cap` = index of the capturing action, or 13 when none)
 
-`blink = sin(GetTickCount() * 0.01)` (double 0x4796a8 = 0.01; period ≈ 628 ms). For each visible row
+`blink = sin(GetTickCount() * 0.01)` (double k_BlinkTickScale 0x4796a8 = 0.01; period ≈ 628 ms). For each visible row
 `r = 0..9`, action `a = r + scroll`, `v = option[actionOpt[a]]`, label cell `L = REF[leftRid[r]]`,
 key cell `K = REF[leftRid[r] + 1]`:
 
@@ -154,7 +154,7 @@ key cell `K = REF[leftRid[r] + 1]`:
    - else → `"%c"` with the character the keyboard DIK→char table (§9a) gives for `v` (0 if absent), font +0xb4;
      `w = width + 4`.
 4. Controller suffix (font +0xb4) at `x = trunc(K.x0 + w)`, `y = K.y0 + 4`, by option 2 and
-   `c = FUN_00438090(actionOpt[a])` (first of options 0x24..0x2b, then 0x2c, 0x2d whose value equals the action
+   `c = Controls_FindOptionForAction (0x438090)(actionOpt[a])` (first of options 0x24..0x2b, then 0x2c, 0x2d whose value equals the action
    option; 0 = none):
 
 | type | c = 0x24..0x2b | 0x2c | 0x2d | extra |
@@ -168,12 +168,12 @@ key cell `K = REF[leftRid[r] + 1]`:
 
 For the first action `i` (0..11) whose capture flag is set:
 1. `old = option[actionOpt[i]]`.
-2. Controller: FUN_00437fd0 polls device `DAT_004906a0`: if an axis device is present, Y < 0 → 0x2c, Y > 0 → 0x2d
+2. Controller: Controls_PollControllerCapture (0x437fd0) polls device `g_InputSystem` (0x4906a0): if an axis device is present, Y < 0 → 0x2c, Y > 0 → 0x2d
    (raw value, no dead zone in this code); else first pressed button 0..7 → 0x24 + n. If non-zero:
-   FUN_004380f0(code, actionOpt[i]) clears every option 0x24..0x2d that currently holds `actionOpt[i]`, then
+   Controls_AssignActionCode (0x4380f0)(code, actionOpt[i]) clears every option 0x24..0x2d that currently holds `actionOpt[i]`, then
    `option[code] = actionOpt[i]`; clear all capture flags, +0x3b4 = 0; return (no list drawn this frame).
 3. Keyboard: for DIK k = 0..255 except 1 (Esc can never be bound): if `pressed(k)` and (k has a glyph image, or
-   the DIK→char table maps k to a char c whose glyph is loaded in font +0xb4 (FUN_004134d0)): clear capture
+   the DIK→char table maps k to a char c whose glyph is loaded in font +0xb4 (Ui_FontHasGlyph (0x4134d0))): clear capture
    flags, +0x3b4 = 0, `option[actionOpt[i]] = k` (later keys in the same frame overwrite).
 4. Swap: if the new value differs from `old`, every **other** action whose option equals the new value gets `old`.
 After the loop: Esc pressed → clear capture flags, +0x3b4 = 0. Then draw the list (§6).
@@ -187,15 +187,15 @@ Esc pressed: capture active → cancel capture; else → 0x01 options.
 Framework only (click 1 also for bar/row cells since their HIT keys are non-zero; hover sound 3 only on
 registered rollovers).
 
-## 9a. Keyboard object facts (FUN_0046ec70, vtable 0x47a04c)
+## 9a. Keyboard object facts (App_Construct (0x46ec70), vtable vt_MenuKeyboard 0x47a04c)
 
-Key state byte `+0x36[dik]`: set to 1 by the input poll (FUN_0046d850) on a press edge, cleared on release.
+Key state byte `+0x36[dik]`: set to 1 by the input poll (MenuKeyboard_Poll (0x46d850)) on a press edge, cleared on release.
 vfunc +0x04 (0046e810) = `state != 0` (pending press, not consumed); +0x0c (0046e830) = return `state != 0`
 **and clear it** (consume); +0x08 (0046e850) = set state (inject). So a press is seen by exactly one `+0x0c`
 call; later `+0x0c` calls in the same frame return false (Esc in update cancels capture, the frame's Esc check
 then sees nothing).
 
-DIK → char table (`+0x248` hash, entries `{next, u8 dik, u8 char}`), built in FUN_0046ec70:
+DIK → char table (`+0x248` hash, entries `{next, u8 dik, u8 char}`), built in App_Construct (0x46ec70):
 
 | chars | DIKs |
 |---|---|
@@ -204,7 +204,7 @@ DIK → char table (`+0x248` hash, entries `{next, u8 dik, u8 char}`), built in 
 | `;` `'` `,` `.` `-` `=` `[` `]` `\` `/` | 27, 28, 33, 34, 0c, 0d, 1a, 1b, 2b, 35 |
 | keypad `.` `0`–`9` | 53; 0 52, 1 4f, 2 50, 3 51, 4 4b, 5 4c, 6 4d, 7 47, 8 48, 9 49 |
 
-`=` and `\` have no loaded font glyph (ui.md §5), so those two keys cannot be bound (FUN_004134d0 returns 0).
+`=` and `\` have no loaded font glyph (ui.md §5), so those two keys cannot be bound (Ui_FontHasGlyph (0x4134d0) returns 0).
 Keys in neither this table nor the glyph-image hash (e.g. right Ctrl/Alt/Shift, Caps Lock, keypad operators)
 cannot be bound. Keypad digits display as the plain digit.
 

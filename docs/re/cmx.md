@@ -93,7 +93,7 @@ field of the file's `type` is created. Field tags are dispatched by `Field::impo
 | 7 | u32 len, char[len] | field name (NUL included) |
 | other | type-specific (below), else `u32 len, len bytes` skipped |
 
-Every typed field importer falls back to `FUN_1000d8e0`: tag **100** u32 (retail 0) and tag **110** u32
+Every typed field importer falls back to `srCmxField_importBaseTags` (0x1000d8e0): tag **100** u32 (retail 0) and tag **110** u32
 (retail 1). Anything still unhandled is skipped as `u32 len + bytes` — the parser does the same and counts
 them (`File::unknownTagCount`, 0 for retail).
 
@@ -300,12 +300,12 @@ with a left-handed projection. A right-handed renderer must mirror one axis (cmx
 
 ## Game usage (HotRod.exe)
 
-Car assembly (`FUN_00401370`, `FUN_004293d0`, `FUN_0042a3c0`): loads `Car_BrakeLight_01.cmx` at nodes
+Car assembly (`cpAiVehicle::assemble` (0x401370), `cpJeep::init` (0x4293d0), `cpJeep::attachShadow` (0x42a3c0)): loads `Car_BrakeLight_01.cmx` at nodes
 `BRAKELIGHT_01/02`, `Car_DiskBrake_01.CMX` at the four `TIRE_{FRONT,BACK}_{LEFT,RIGHT}`, `FX_TAILPIPEFLAME_01.CMX`
 at `BOOST_NODE_01/02`, `Car_LicensePlate_01.CMX` at `LICENSEPLATE_01`, `Car_Shadow.CMX`. Wheels are separate files
 (`hub_01/02`, `race_01..04`, `Stock_B`, `ww`, each `_L`/`_R`) placed at the tyre nodes. Each car file also has an
 `ACCESSORIES<car>` node (spelling varies: `ACESSORIESCARB`, `ACCESORIES`). HUD files are loaded by
-`FUN_004135f0`, `LETTER.CMX` by `FUN_00414650`.
+`Hud_LoadCmxModels` (0x4135f0), `LETTER.CMX` by `cpFont3D::loadLetterCmx` (0x414650).
 
 ## Verification
 

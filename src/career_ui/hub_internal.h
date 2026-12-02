@@ -1,6 +1,6 @@
 // Shared state and helpers of the career hub screens (calendar, map, racers, career/awards, magazine, stats and the
 // four Auto Shopper pages). These mirror globals of HotRod.exe that several screens read or poke (race setup track
-// DAT_004a04f0, once-per-session voice-tip flags, the shopper's +0x388/+0x38c fields written by callers after a switch).
+// g_RaceLocation (0x4a04f0), once-per-session voice-tip flags, the shopper's +0x388/+0x38c fields written by callers after a switch).
 #pragma once
 
 #include <cstdint>
@@ -32,7 +32,7 @@ inline constexpr int RubberStamp = 0x0c, OpponentTip = 0x17, RacingEventsTip = 0
 }
 
 struct HubState {
-    int track = 0; // DAT_004a04f0 lo16: 0..4 street locations, 5 drag strip
+    int track = 0; // g_RaceLocation (0x4a04f0) lo16: 0..4 street locations, 5 drag strip
     // Shopper events / HR fields (+0x388 event index, +0x38c came-from screen) written by callers after the switch.
     int shopperEvent = -1, shopperFrom = -1;
     // Street race in progress (Stats screen + rematch): the racers draw, selected slot, racer id, pink slip,
@@ -47,7 +47,7 @@ HubState& hub();
 // Starts a street race against slot `sel` of `rs` (Career::startStreetRace + race setup), then Last Minute 0x0d.
 // False when the model refuses (no car / no money).
 bool startStreetRace(MenuSystem& m, const game::RacersScreen& rs, int sel, bool pinkSlip);
-// FUN_00417a10 + FUN_004184e0 + switch to the dragstrip ladder 0x0e.
+// cpGameStats::init (0x417a10) + cpGameStats::startDrag (0x4184e0) + switch to the dragstrip ladder 0x0e.
 void startDragEvent(MenuSystem& m, int bracket);
 
 // Factories.
@@ -62,7 +62,7 @@ std::unique_ptr<Screen> makeShopperParts(MenuSystem& m);
 std::unique_ptr<Screen> makeShopperEvents(MenuSystem& m);
 std::unique_ptr<Screen> makeShopperHotRod(MenuSystem& m);
 
-// FUN_00451660: Back of the events/HR pages.
+// Shopper_EventsBack (0x451660): Back of the events/HR pages.
 void shopperEventsBack(MenuSystem& m);
 
 } // namespace hr::career_ui

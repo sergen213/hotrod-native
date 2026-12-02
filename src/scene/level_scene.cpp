@@ -32,14 +32,14 @@ LevelLook readLevelLook(const core::Vfs& vfs, std::string_view levelFile)
 {
     LevelLook look;
     const std::string file = fileName(levelFile);
-    // Row r of Specularity.ini selects row r of ambients.ini (FUN_00424cf0 / FUN_0041f540).
+    // Row r of Specularity.ini selects row r of ambients.ini (Level_GetSpecularityRow (0x424cf0) / Level_LoadShowroom (0x41f540)).
     auto spec = vfs.readText("cfg/Specularity.ini");
     auto amb = vfs.readText("cfg/ambients.ini");
     if (!spec) return look;
     core::Tokenizer ts(*spec);
     for (std::size_t r = 0; r < ts.lineCount(); ++r) {
         if (!iequals(ts.token(r, 0), file)) continue;
-        constexpr float k = 0.0039216f; // _DAT_00479760
+        constexpr float k = 0.0039216f; // 0x479760
         look.found = true;
         look.specular = glm::vec3(ts.floatToken(r, 1), ts.floatToken(r, 2), ts.floatToken(r, 3)) * k;
         look.specularPower = ts.floatToken(r, 4);
@@ -190,7 +190,7 @@ void LevelScene::render(render::IRenderer& r, const Camera& cam, const render::R
     dc.env = &env_;
     dc.maxMipLevel = maxMipLevel_;
     if (skyNode_ >= 0) {
-        // "sky Scene": own camera, clip 0.05..10000 (FUN_0041fdf0 @0x420715), no fog, nothing else in it.
+        // "sky Scene": own camera, clip 0.05..10000 (Level_LoadRace (0x41fdf0) @0x420715), no fog, nothing else in it.
         Camera sky = cam;
         // Race trace: sky projection m11 1.569685 vs main 1.920982 (65 vs 55 deg) with the same view. The sky
         // camera copies the main view-plane window but keeps its own distance [INFERENCE: constant ratio].

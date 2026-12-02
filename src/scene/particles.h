@@ -29,7 +29,7 @@ public:
     void setEmitting(bool on) { emitting_ = on; }
     void setRotation(const glm::mat3& renderRotation); // cpParticleSystemEntity::setRotation
     void update(double frames);                          // advance by dt in key frames
-    // cpParticleSystemEntity::emit(1000.0, t) as called by HotRod.exe FUN_0045bd60: sets the emitter parent and
+    // cpParticleSystemEntity::emit(1000.0, t) as called by HotRod.exe Race_EmitEffect (0x45bd60): sets the emitter parent and
     // rotation, then emits one particle from every emitter now (EmitRate ignored).
     void emitBurst(const glm::mat4& renderWorld, const glm::mat3& renderRotation);
     void draw(const DrawContext& ctx);

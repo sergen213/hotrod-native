@@ -22,17 +22,17 @@ inline constexpr int KeyHit = 2, WorkOnIt = 0x0d, GarageTip = 0x14, LastMinuteTi
                      PartsTip = 0x19;
 }
 
-// Once-per-session voice tips: DAT_004a0dbc garage, DAT_004a0dd0 parts store, DAT_004a0dcc paint shop,
-// DAT_004a0dc0 last minute.
+// Once-per-session voice tips: g_VoiceTipPlayed_Garage (0x4a0dbc) garage, g_VoiceTipPlayed_PartsStore (0x4a0dd0) parts store, g_VoiceTipPlayed_PaintShop (0x4a0dcc) paint shop,
+// g_VoiceTipPlayed_LastMinute (0x4a0dc0) last minute.
 
 // Performance read-outs of a car (cpCarStats getters with the car's own tweaks, race.md §12).
 struct CarReadout {
-    int hp = 0;            // FUN_00406360: trunc(hp * 700 + 180)
-    double traction = 0;   // FUN_00406920 input: (wheel + suspension traction) / 2
+    int hp = 0;            // cpCarStats::getGarageHorsepower (0x406360): trunc(hp * 700 + 180)
+    double traction = 0;   // cpCarStats::getHandlingLabel (0x406920) input: (wheel + suspension traction) / 2
 };
 CarReadout carReadout(const game::Career& c, const game::Car& car);
 
-// One decal of the paint shop list (FUN_004325b0): the TGA, its 55x55 "_GUI.jpg" thumbnail and the texture's
+// One decal of the paint shop list (cpMenu3DCar::loadCar (0x4325b0)): the TGA, its 55x55 "_GUI.jpg" thumbnail and the texture's
 // runtime name saved in car+0x94.
 struct DecalEntry {
     int visual = -1;     // index into scene::CarVisual::decals()
@@ -45,11 +45,11 @@ std::vector<DecalEntry> paintShopDecals(const core::Vfs& vfs, const std::vector<
 // File name part of a decal name (after the last '/' or '\').
 std::string decalFile(std::string_view name);
 
-// FUN_004484c0 (h degrees, s, v in [0,1]) and FUN_004486e0 (grey: s = 0, hue -1).
+// Paint_HsvToRgb (0x4484c0) (h degrees, s, v in [0,1]) and Paint_RgbToHsv (0x4486e0) (grey: s = 0, hue -1).
 glm::vec3 hsvToRgb(float h, float s, float v);
 glm::vec3 rgbToHsv(glm::vec3 rgb);
 
-// cpMenu3D car scene (FUN_004325b0 load, FUN_00432400 unload, FUN_00431c10 render) drawn into a REF rect.
+// cpMenu3D car scene (cpMenu3DCar::loadCar (0x4325b0) load, cpMenu3DCar::unloadCar (0x432400) unload, cpMenu3DCar::render (0x431c10) render) drawn into a REF rect.
 // GPU objects are released before the menu painter detaches from its renderer.
 class CarStage {
 public:

@@ -1,4 +1,4 @@
-// Race loading screen (FUN_0046ce90 drawLoading(percent), docs/re/screens/loading.md): one blocking frame per call
+// Race loading screen (0x46ce90 drawLoading(percent), docs/re/screens/loading.md): one blocking frame per call
 // with menu\loading\loading.jpg and the three-piece bar (32 + percent*7.36 + 32 px at y 538 of the 800x600 canvas).
 #pragma once
 

@@ -23,16 +23,16 @@ inline constexpr std::size_t kChatMax = 63;            // original char[64] (str
 inline constexpr std::size_t kTextMax = 63;            // cmx / decal / rims names
 inline constexpr std::size_t kMaxFrame = 1024;         // largest accepted frame body
 
-// Game message ids 0..6 are the original's (dispatch FUN_00410f30); 0x80+ are transport messages of this port
+// Game message ids 0..6 are the original's (dispatch Net_DispatchGameMessage (0x410f30)); 0x80+ are transport messages of this port
 // that replace DirectPlay's own session/player handling.
 enum class MsgType : std::uint8_t {
-    LobbyState = 0, // FUN_00411540 -> FUN_00411110: player + car + lobby settings (0x128 bytes originally)
-    Chat = 1,       // FUN_00410a70 / FUN_00410ae0 -> FUN_00410b50: {name[32], text[64]}
-    CarState = 2,   // FUN_00423a10 -> FUN_00423e40: remote car pose, every race frame
-    StartRace = 3,  // FUN_004103f0 -> FUN_004106d0: host pressed RACE!!
-    Loaded = 4,     // FUN_00410210 -> FUN_00410250: race level loaded (countdown gate)
-    FinishTime = 5, // FUN_00424760 -> FUN_00424900: ET (100.0 = disqualified)
-    Kick = 6,       // FUN_00410390 -> FUN_004103d0: third player is sent back to the main menu
+    LobbyState = 0, // Mp_SendLobbyState (0x411540) -> Mp_OnLobbyStateMsg (0x411110): player + car + lobby settings (0x128 bytes originally)
+    Chat = 1,       // Mp_SendChat (0x410a70) / Mp_SendChatAsSpeaker (0x410ae0) -> Mp_OnChatMsg (0x410b50): {name[32], text[64]}
+    CarState = 2,   // Mp_SendCarState (0x423a10) -> Mp_OnCarState (0x423e40): remote car pose, every race frame
+    StartRace = 3,  // Mp_SendStartRace (0x4103f0) -> Mp_OnStartRace (0x4106d0): host pressed RACE!!
+    Loaded = 4,     // Mp_SendLoaded (0x410210) -> Mp_OnLoaded (0x410250): race level loaded (countdown gate)
+    FinishTime = 5, // Mp_SendFinishTime (0x424760) -> Mp_OnFinishTime (0x424900): ET (100.0 = disqualified)
+    Kick = 6,       // Mp_SendKick (0x410390) -> Mp_ShutdownAndReturnToMenu (0x4103d0): third player is sent back to the main menu
     Hello = 0x80,   // client -> host: magic, version, player name
     Welcome = 0x81, // host -> client: host name, session name
     Reject = 0x82,  // host -> client: reason, then close
@@ -42,7 +42,7 @@ enum class MsgType : std::uint8_t {
 enum class RejectReason : std::uint8_t { Full = 1, Version = 2, BadHello = 3 };
 
 // Car record as the lobby message carries it (original: message +0x34, the 0xF0-byte car record of
-// FUN_00408b20 — quarter time, CMX string, paint, decal, nitro level, seven mods).
+// Car_BuildRaceCarRecord (0x408b20) — quarter time, CMX string, paint, decal, nitro level, seven mods).
 struct CarInfo {
     std::string cmx = "CARA_01";
     std::array<float, 3> color{0.75f, 0.1f, 0.1f};
@@ -57,20 +57,20 @@ struct CarInfo {
 
 // Type 0 (0x128 bytes in the original; offsets are the original message offsets).
 struct LobbyState {
-    std::string name;            // +0x00 char[32] player name (DAT_004a0c38)
+    std::string name;            // +0x00 char[32] player name (g_ProfileName (0x4a0c38))
     bool ready = false;          // +0x20 racer-1 ready flag of the sender
     int track = 0;               // +0x24 u16 location 0..5 (host's value is authoritative)
     bool isHost = false;         // +0x28
     bool notifyGameSpy = false;  // +0x2c
     bool racing = false;         // +0x30 u16 "peers are racing" (lobby system chat lines)
     CarInfo car;                 // +0x34 car record
-    int betTier = 0;             // +0x124 u16 FUN_004605c0(rep)
-    int rep = 0;                 // +0x126 u16 profile rep + car rep (FUN_00463b60)
+    int betTier = 0;             // +0x124 u16 Profile_UpdateRespectLevel (0x4605c0)(rep)
+    int rep = 0;                 // +0x126 u16 profile rep + car rep (Profile_GetTotalRespect (0x463b60))
     bool operator==(const LobbyState&) const;
 };
 
 struct ChatLine {
-    std::string name; // "Judge" for prize lines (FUN_00410ae0)
+    std::string name; // "Judge" for prize lines (Mp_SendChatAsSpeaker (0x410ae0))
     std::string text;
 };
 
@@ -99,7 +99,7 @@ struct Hello {
 };
 struct Welcome {
     std::string hostName;
-    std::string sessionName; // "%s's Game" (@0x48873c)
+    std::string sessionName; // "%s's Game" (s_SessionNameFmt @0x48873c)
 };
 
 // UDP discovery (DirectPlay EnumSessions with DPENUMSESSIONS_AVAILABLE: only joinable sessions answer).

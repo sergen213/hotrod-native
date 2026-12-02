@@ -1,4 +1,4 @@
-// Menu keyboard object (HotRod.exe keyboard interface DAT_004bd0b0, vtable 0x47a04c; docs/re/screens/controls.md §9a).
+// Menu keyboard object (HotRod.exe keyboard interface g_Keyboard (0x4bd0b0), vtable vt_MenuKeyboard 0x47a04c; docs/re/screens/controls.md §9a).
 // Keys are DirectInput scan codes (DIK) because the original screen code, SETTINGS.CFG bindings and the
 // DIK->char table are expressed in them. A press edge sets a per-DIK "pending" byte; pending() peeks it,
 // consume() returns and clears it (only the first check in a frame sees a press), inject() sets it.
@@ -19,7 +19,7 @@ inline constexpr int Escape = 0x01, Backspace = 0x0e, Tab = 0x0f, Q = 0x10, Y = 
 int dikFromScancode(int sdlScancode);
 // DIK -> SDL_Scancode (0 when none); inverse of dikFromScancode.
 int scancodeFromDik(int dik);
-// Keyboard DIK->char table built by FUN_0046ec70 (digits, upper-case letters, punctuation, keypad digits/'.').
+// Keyboard DIK->char table built by App_Construct (0x46ec70) (digits, upper-case letters, punctuation, keypad digits/'.').
 // Returns 0 when the DIK is not in the table.
 char dikChar(int dik);
 

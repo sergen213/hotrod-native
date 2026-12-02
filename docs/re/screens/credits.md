@@ -5,11 +5,11 @@
 | item | value |
 |---|---|
 | screen id | 0x07 |
-| vtable | 0x479a40 |
+| vtable | vt_CreditsMenu 0x479a40 |
 | ctor | 004386b0 (backdrop `menu\credits\credits_background.jpg`, `credits_hit.tga`, `credits_ref.tga`) |
 | slot 0 dtor | 00438740 |
 | slot 1 hover | 0042ffa0 (default) |
-| slot 2 drawStatics | 0043f630 (default FUN_004304a0) |
+| slot 2 drawStatics | 0043f630 (default cpMenu::drawStatics (0x4304a0)) |
 | slot 3 click | 00438770 |
 | slot 5 update | 00438810 (Esc → options) |
 | slot 6 enter | 004387e0 |
@@ -30,7 +30,7 @@ Backdrop `menu\credits\credits_background.jpg` 800x600 — the complete credits 
 
 ## 4. Buttons (00438770)
 
-FUN_004305a0 first (no optVar → never consumes). rid 0 → FUN_00438830 → 0x01 options.
+cpMenu::click (0x4305a0) first (no optVar → never consumes). rid 0 → Menu_SwitchToOptions (0x438830) → 0x01 options.
 
 ## 5–7. Text, dynamic images, popups
 
@@ -38,7 +38,7 @@ None.
 
 ## 8. Keyboard
 
-Esc (0x01) pressed → 0x01 options (00438810 → FUN_00438830).
+Esc (0x01) pressed → 0x01 options (00438810 → Menu_SwitchToOptions (0x438830)).
 
 ## 9. Sounds
 

@@ -1,5 +1,5 @@
-// cpGameSounds (HotRod.exe DAT_004a0358, table FUN_00416950, docs/re/audio.md §4): the 31 menu/race sounds and
-// voice tips, plus the menu ambience loop (FUN_00457da0).
+// cpGameSounds (HotRod.exe g_GameSounds (0x4a0358), table cpGameSounds::loadTable (0x416950), docs/re/audio.md §4): the 31 menu/race sounds and
+// voice tips, plus the menu ambience loop (cpMenuSystem::create (0x457da0)).
 #pragma once
 
 #include <array>
@@ -30,12 +30,12 @@ const std::array<GameSoundEntry, 31>& gameSoundTable();
 
 class GameSounds {
 public:
-    // Loads every entry (FUN_00416950) and the menu ambience. Missing files are reported in `errors`.
+    // Loads every entry (cpGameSounds::loadTable (0x416950)) and the menu ambience. Missing files are reported in `errors`.
     GameSounds(SoundSystem& sys, std::string* errors = nullptr);
 
-    void play(GameSound id);       // FUN_00416820: restart; voice tips suppressed when voice tips are off
-    void playIfIdle(GameSound id); // FUN_004167b0
-    void stop(GameSound id);       // FUN_00416900
+    void play(GameSound id);       // cpGameSounds::play (0x416820): restart; voice tips suppressed when voice tips are off
+    void playIfIdle(GameSound id); // cpGameSounds::playIfIdle (0x4167b0)
+    void stop(GameSound id);       // cpGameSounds::stop (0x416900)
     bool isPlaying(GameSound id) const;
     void setVoiceTipsEnabled(bool on) { voiceTips_ = on; } // !option 0x2f
 

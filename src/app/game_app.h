@@ -1,5 +1,5 @@
 // The renderer-independent game stack of the executable: options, saves, career data, audio, input and the menu
-// system (HotRod.exe FUN_0046de10 init order, docs/re/screens/startup.md §2). Windows/renderers come and go
+// system (HotRod.exe Game_Main (0x46de10) init order, docs/re/screens/startup.md §2). Windows/renderers come and go
 // (renderer restart, self-test backends); attach()/detach() hand the menu painter to the current renderer.
 #pragma once
 
@@ -58,7 +58,7 @@ public:
     }
     // One rendered menu frame.
     void frame(double dt, int winW, int winH);
-    // Exit saves (FUN_0046db80): ProfileMaster.cfg, SETTINGS.CFG, HiScores.cfg (+ settings.json, input.json).
+    // Exit saves (Game_Shutdown (0x46db80)): ProfileMaster.cfg, SETTINGS.CFG, HiScores.cfg (+ settings.json, input.json).
     void shutdown();
 
     ui::MenuSystem& menu() { return *menu_; }

@@ -131,26 +131,26 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
   `analysis/reference/audio/fa_*.mkv`): both stay until a key or click, exactly as the port does. The old
   references were taken before the click had registered; both were retaken (manifest `# fidelity-audit` rows).
 - Voice tips were "once per process" in the port; the original keeps the once-flags in the **profile**
-  (`voiceTipPlayed`, profile +0x15c, e.g. DAT_004a0d8c = [0] main menu, saved with it). Wine audio capture:
+  (`voiceTipPlayed`, profile +0x15c, e.g. g_Profile_VoiceTipPlayed (0x4a0d8c) = [0] main menu, saved with it). Wine audio capture:
   a profile that had heard the welcome/profile tips got neither after a restart, while its first garage visit
   still played the garage tip. All ten screens now use `MenuSystem::claimVoiceTip(index)` on the loaded profile
   (`src/ui/menu.{h,cpp}`, `src/ui/screens/{main,profile}.cpp`, `src/career_ui/{garage,lastminute,paintshop,
   partstore,hub_calendar,hub_map,hub_racers,hub_shopper}.cpp`, removed `GarageTips`/`HubState` flags).
-- Drag strip CURRENT STANDING showed "D.Q." before qualifying; FUN_004193f0 returns 1st for stage 0 before the
+- Drag strip CURRENT STANDING showed "D.Q." before qualifying; Career_GetDragPlacement (0x4193f0) returns 1st for stage 0 before the
   qualified check (`src/game/career.cpp`, `tests/data/re/race_rules.json`, `tests/unit/game_rules.cpp`).
 
 - Race HUD: the tach needle was never visible (drawn in the same pass before the cluster quad). The cluster now
   draws in its own pass, and the needle material (srShader 0x80c533, SRC_ALPHA/ONE + alpha test) maps to an
   unblended alpha-tested wedge as in the D3D8 trace (`frame_race` @5540916). `src/race/hud.cpp`,
   `src/scene/model.cpp`.
-- Showroom (dealer "View car", garage "View car"): camera reimplemented from `FUN_0041dce0` — orbit radius 1.65
+- Showroom (dealer "View car", garage "View car"): camera reimplemented from `Showroom_Update` (0x41dce0) — orbit radius 1.65
   around SPAWNPOINT01, polar 60°, FOV 65°, auto spin 5.5°/s, stick sets spin; car placed at the spawn location
   without the spawn rotation. `src/race/view.{h,cpp}`, `src/race/race_mode.{h,cpp}`.
 - Best times: finished non-quick races were never inserted into the high-score table (reference shows both test
   track runs). `src/race/race_mode.{h,cpp}` (`RaceServices::recordHiScore`), `src/app/game_app.cpp`.
 - Reference `race_loading.png` was a frame of the previous stats screen; replaced with the loading screen frame.
 - Showroom camera tilt: stick Y (port: analog MenuDown − MenuUp, ×1000 = DirectInput lY range) moves the polar
-  angle by 2·lY·dt, clamped 40..80° (`FUN_0041dce0`). `src/race/race_mode.{h,cpp}`.
+  angle by 2·lY·dt, clamped 40..80° (`Showroom_Update` (0x41dce0)). `src/race/race_mode.{h,cpp}`.
 - Race-start loading fade timing (see Sounds and transitions). `src/formats/cmx.cpp`.
 - Self-test ops for the audit: `audio_events` (`src/ui/selftest_ops.cpp`, event log in `src/audio/game_sounds.{h,cpp}`),
   `race_drive.showroom_action`, `ui_title`, `ui_loading` (`src/ui/selftest_ops.cpp`), `race_drive.watch_flyover`
@@ -158,8 +158,8 @@ GL and VK agree on every screen (max 0.1 RMSE apart).
 
 ## Sounds and transitions
 
-Every `cpGameSounds` call site in HotRod.exe (103 `call` sites of play 0x416820 / play-if-idle 0x4167b0 /
-stop 0x416900 / ambience 0x457da0 / 0x457430, found by disassembly because several functions are missing from the
+Every `cpGameSounds` call site in HotRod.exe (103 `call` sites of play 0x416820 / play-if-idle cpGameSounds::playIfIdle 0x4167b0 /
+stop 0x416900 / ambience cpMenuSystem::create 0x457da0 / cpMenuSystem::leaveMenus 0x457430, found by disassembly because several functions are missing from the
 Ghidra dump) was matched to its port counterpart:
 
 | Trigger (original) | Port | Status |

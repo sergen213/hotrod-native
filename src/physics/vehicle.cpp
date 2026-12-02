@@ -8,13 +8,13 @@ namespace hr::physics {
 
 namespace {
 // HotRod.exe
-constexpr double kGearSpd[5]{3.0, 7.0, 10.0, 14.0, 20.0}; // FUN_004698b0 -> this+0x16c..0x17c
-constexpr double kNeutralMax = 10000.0;                    // [0x479fb8]
-constexpr double kBogK20 = 0.004000000189989805;           // [0x479fe0] f32
-constexpr double kBogK30 = 0.008333333767950535;           // [0x479fd8] f32
-constexpr double kNitroTime = 2.0;                         // [0x477288]
-constexpr double kPeelTime = 2.5;                          // [0x4797b8]
-constexpr double kSteerMax = 2.5;                          // this+0xc0
+constexpr double kGearSpd[5]{3.0, 7.0, 10.0, 14.0, 20.0}; // Car_LoadAccelTable (0x4698b0) -> this+0x16c..0x17c
+constexpr double kNeutralMax = 10000.0;                    // k_NeutralMaxSpeed [0x479fb8]
+constexpr double kBogK20 = 0.004000000189989805;           // k_BogK20 [0x479fe0] f32
+constexpr double kBogK30 = 0.008333333767950535;           // k_BogK30 [0x479fd8] f32
+constexpr double kNitroTime = 2.0;                         // k_NitroTime2 [0x477288]
+constexpr double kPeelTime = 2.5;                          // k_PeelTime [0x4797b8]
+constexpr double kSteerMax = 2.5;                          // steering limit (cpVehiclePhysics +0xc0)
 // CinePhysics / IVP substitute (APPROX where noted in physics.md)
 constexpr double kG = 9.81;
 constexpr double kBodyMass = 1.0, kWheelMass = 0.2, kExtraGravity = 0.3;
@@ -36,7 +36,7 @@ constexpr double kLimitSlope = 2.69, kLimitTorque0 = 2.5, kLimitTrigger = 1.6;
 // off the car brakes at the traction rate down to this speed (WineRef ai60/fast_rocco1).
 constexpr double kCoastFloor = 10.44;
 // shortcut: measured, mechanism unknown (docs/re/physics.md §6 "Launch wheelie"): while the nudge window is open
-// (0x1a8 < 1.5 s after launch, gear < 2; asm 0x46a1a7) the traction is scaled by a factor that falls linearly with
+// (0x1a8 < 1.5 s after launch, gear < 2; asm Car_Update+0x877 0x46a1a7) the traction is scaled by a factor that falls linearly with
 // the nudge pitch L from 1 (L = 0) to kWheelieFactor (L >= kWheelieLFull).
 constexpr double kWheelieFactor = 0.38, kWheelieLFull = 0.1;
 
@@ -226,13 +226,13 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
             events_ |= EvOutOfLane;
         }
     }
-    // FUN_00468f10
+    // cpVehiclePhysics::updateShiftTimer (0x468f10)
     if (shiftT_ > 0.0) {
         shiftT_ -= dt;
         if (shiftT_ < 0.0) shiftT_ = 0.0;
     }
     thr_ = (thrFlag_ && gear_ >= 0) ? -0.75 : 0.0;
-    // FUN_00468e40
+    // cpVehiclePhysics::centerSteering (0x468e40)
     if (steer_ != 0.0) {
         if (!steering_) {
             const double d = dt * 5.0;
@@ -242,12 +242,12 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
             thr_ *= std::min(1.0, 1.0 - std::abs(steer_) * 0.4 + 0.7);
         }
     }
-    // vtable+0x2c: player engine sound FUN_0042aee0 (AI slot is an empty function)
+    // vtable+0x2c: player engine sound cpJeep::updateEngineSound (0x42aee0) (AI slot is an empty function)
     if (setup_.player) {
         tachCall(started);
         if (gear_ > 3) tachCall(started);
     }
-    // FUN_0046a610
+    // Car_UpdateNitro (0x46a610)
     if (setup_.hasNitro && nitroOn_) {
         nitroT_ += dt;
         if (nitroT_ >= kNitroTime) {
@@ -256,7 +256,7 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
             events_ |= EvNitroOff;
         }
     }
-    // FUN_0046acc0
+    // Physics_UpdatePeelOut (0x46acc0)
     if (peelOn_) {
         peelT_ += dt;
         if (peelT_ >= kPeelTime) {
@@ -264,9 +264,9 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
             peelT_ = 0.0;
         }
     }
-    if (broken_) handbrake(); // FUN_0046bdf0
-    if (hb_ || !thrFlag_) thr_ = 0.0; // FUN_00469880
-    // speed cap (+0x180)
+    if (broken_) handbrake(); // Physics_UpdateBrokenDown (0x46bdf0)
+    if (hb_ || !thrFlag_) thr_ = 0.0; // Car_UpdateThrottleValue (0x469880)
+    // speed cap (cpVehiclePhysics +0x180)
     const double gm = gearTopSpeed(gear_);
     double rate = double(gear_ < 3 ? m_.gearLo : m_.gearHi) * 0.1 + 0.3 + double(m_.hp);
     if (nitroOn_) rate *= 2.1;
@@ -315,11 +315,11 @@ void VehicleSim::update(bool started, bool raceOver, const float* lane)
         }
     }
     jeepHb_ = hb_;
-    // FUN_00468a80
+    // cpVehiclePhysics::resetFrameInputs (0x468a80)
     hb_ = false;
     thrFlag_ = false;
     steering_ = false;
-    // HUD FUN_00426dc0 reads the player tach once per frame
+    // HUD Hud_Update (0x426dc0) reads the player tach once per frame
     if (setup_.player) tachCall(started);
 }
 
@@ -405,11 +405,11 @@ bool carsTouch(const VehicleSim& a, const VehicleSim& b, double aOff, double bOf
     const auto box = [](const VehicleSim& c, double off) {
         return Box{c.laneX(), c.distance() + off, std::sin(c.heading()), std::cos(c.heading())};
     };
-    const auto inside = [](const Box& o, double px, double py) { // FUN_0046b690
+    const auto inside = [](const Box& o, double px, double py) { // Physics_PointInCarBox (0x46b690)
         const double dx = px - o.x, dy = py - o.y;
         return std::abs(dx * o.fy - dy * o.fx) <= kHalfWidth && std::abs(dx * o.fx + dy * o.fy) <= kHalfLength;
     };
-    const auto hits = [&](const Box& from, const Box& into) { // FUN_0046b7e0 corners
+    const auto hits = [&](const Box& from, const Box& into) { // Physics_CarCornersHitBox (0x46b7e0) corners
         for (const double sw : {-1.0, 1.0})
             for (const double sl : {-1.0, 1.0}) {
                 const double px = from.x + sw * kHalfWidth * from.fy + sl * kHalfLength * from.fx;

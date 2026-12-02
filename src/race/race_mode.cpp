@@ -78,7 +78,7 @@ std::unique_ptr<RaceMode> RaceMode::create(const RaceServices& svc, const RaceSe
         painter->attach(svc.renderer);
     }
     ui::LoadingScreen loading(*painter);
-    loading.draw(10, winW, winH); // FUN_0046d380
+    loading.draw(10, winW, winH); // Race_LoadRace (0x46d380)
     RaceSetup setup = setupIn;
     if (setup.carStats.accel[0][0] == 0.0f) setup.carStats = loadCarStats(*svc.vfs);
     const bool wear = setup.type == RaceType::Street || setup.type == RaceType::DragQualify ||
@@ -132,21 +132,21 @@ void RaceMode::simTick()
     const input::InputState& st = svc_.input->tick();
     const double dt = physics::kSimDt;
     const RaceType type = session_->setup().type;
-    if (st.pressed(Action::Escape) && type != RaceType::Multiplayer) { // FUN_00420dc0 (option 0x21)
+    if (st.pressed(Action::Escape) && type != RaceType::Multiplayer) { // Race_HandleMiscKeys (0x420dc0) (option 0x21)
         paused_ = !paused_;
         hud_->setEscape(paused_);
     }
-    if (type == RaceType::Showroom) { // FUN_0041dce0: no race, only the car on the lot; Esc leaves
+    if (type == RaceType::Showroom) { // Showroom_Update (0x41dce0): no race, only the car on the lot; Esc leaves
         paused_ = false;
         if (st.pressed(Action::Escape)) done_ = true;
-        // The turntable spins at 5.5 deg/s (0x478808) in the direction of the last stick deflection; a deflection
+        // The turntable spins at 5.5 deg/s (k_TurntableSpinRate 0x478808) in the direction of the last stick deflection; a deflection
         // spins at -clamp(lX, -40, 40) times that (DirectInput lX range +-1000). The port feeds the steer axis.
         spin_ = spin_ > 0 ? 1.0 : spin_ < 0 ? -1.0 : spin_;
         if (const double x = st.steer(); x != 0) spin_ = -std::clamp(x * 1000.0, -40.0, 40.0);
         orbit_ += spin_ * dt * 5.5;
         if (orbit_ >= 360.0) orbit_ -= 360.0;
         else if (orbit_ < 0) orbit_ += 360.0;
-        // Stick Y tilts the camera: polar _DAT_004896d8 += 2 * lY * dt, clamped to [40, 80] deg (0x478818, 0x4796e8).
+        // Stick Y tilts the camera: polar _DAT_004896d8 += 2 * lY * dt, clamped to [40, 80] deg (k_CamPolarMinDeg 0x478818, k_CamPolarMaxDeg 0x4796e8).
         // The port's stick Y is the analog MenuDown - MenuUp pair (lY positive = down), scaled to the lY range.
         polar_ += 2.0 * (st.value(Action::MenuDown) - st.value(Action::MenuUp)) * 1000.0 * dt;
         polar_ = std::clamp(polar_, 40.0, 80.0);
@@ -158,7 +158,7 @@ void RaceMode::simTick()
     const bool replay = session_->replay();
     if (!replay && st.pressed(Action::SwitchCam)) view_->switchCamera();
     auto* gs = svc_.gameSounds;
-    if (replay && st.pressed(Action::SloMotion)) { // FUN_00424aa0
+    if (replay && st.pressed(Action::SloMotion)) { // Race_ToggleBulletTime (0x424aa0)
         if (bullet_ <= 0.0) {
             bullet_ = 6.0;
             if (gs) gs->play(audio::GameSound::BulletTimeEnter);
@@ -219,8 +219,8 @@ void RaceMode::simTick()
         if (snd & SndBrakeMedium) engine_->play(C::BrakeMedium);
         if (snd & SndBrakeHard) engine_->play(C::BrakeHard);
     }
-    // FUN_004229d0 ev 1, type 7: winning the Hot Rod Tour final (curStage 3, qualified, stages 1-2 won, week % 48 == 20)
-    // arms the cover sequence (race+0xc = 10). The cheat flag DAT_004bcf94 has no port counterpart.
+    // Race_ResultEvent (0x4229d0) ev 1, type 7: winning the Hot Rod Tour final (curStage 3, qualified, stages 1-2 won, week % 48 == 20)
+    // arms the magazine-cover sequence (cover counter cpHarleyGame +0xc = 10). The cheat flag g_CheatFlag (0x4bcf94) has no port counterpart.
     if (!coverChecked_ && session_->setup().type == RaceType::DragStage && session_->state() == 1) {
         coverChecked_ = true;
         const auto* c = svc_.career;
@@ -229,19 +229,19 @@ void RaceMode::simTick()
     if (session_->leaveRequested()) leave();
 }
 
-void RaceMode::leave() // FUN_00423160
+void RaceMode::leave() // Race_ProcessResults (0x423160)
 {
     if (!applied_ && session_->setup().type != RaceType::Showroom) {
         applied_ = true;
         result_ = session_->result();
         gLast = {session_->setup().type, session_->state(), result_, true};
         if (svc_.career) svc_.career->applyRaceResult(result_);
-        // FUN_004229d0 ev 1 (player crossed the line): every mode but the quick race enters the best times.
+        // Race_ResultEvent (0x4229d0) ev 1 (player crossed the line): every mode but the quick race enters the best times.
         if (svc_.recordHiScore && session_->setup().type != RaceType::QuickRace && session_->player().finished() &&
             result_.playerET > 0.0)
             svc_.recordHiScore(result_.playerET);
     }
-    if (!quit_ && session_->replayWanted()) { // FUN_0041b140 + FUN_004230d0
+    if (!quit_ && session_->replayWanted()) { // cpHarleyCam::toggleReplay (0x41b140) + Race_RestartForReplay (0x4230d0)
         session_->startReplay();
         view_->restart(true);
         hud_->restart(true);
@@ -282,7 +282,7 @@ void RaceMode::takeCover()
         return;
     }
     auto& p = c->profile();
-    // FUN_00467a40: iluScale(800, 600), then ilOverlayImage(template, 0, 0) and ilSaveImage.
+    // Magazine_ComposeCoverImage (0x467a40): iluScale(800, 600), then ilOverlayImage(template, 0, 0) and ilSaveImage.
     core::Image img{800, 600, std::vector<std::uint8_t>(800u * 600u * 4u)};
     for (std::uint32_t y = 0; y < img.height; ++y)
         for (std::uint32_t x = 0; x < img.width; ++x) {
@@ -322,7 +322,7 @@ bool RaceMode::step(int w, int h)
 bool RaceMode::frame(double realDt, int w, int h)
 {
     double dt = std::min(realDt, 0.1); // [0x477dc8]
-    if (bullet_ > 0.0) { // FUN_00424b20 (replay bullet time)
+    if (bullet_ > 0.0) { // Race_UpdateBulletTime (0x424b20) (replay bullet time)
         bullet_ -= dt;
         const double div = bullet_ > 5.0 ? std::max((1.0 - (bullet_ - 5.0) * 0.5) * 3.0, 1.0)
                          : bullet_ > 1.0 ? 3.0
@@ -354,7 +354,7 @@ int RaceMode::nextScreen() const
                                                                             : ui::screen_id::ShopperCars;
     case RaceType::Multiplayer: return ui::screen_id::MultiLobby;
     case RaceType::DragQualify: return ui::screen_id::Dragstrip;
-    case RaceType::DragStage: { // FUN_00423160: all four won in the tour week -> magazine cover
+    case RaceType::DragStage: { // Race_ProcessResults (0x423160): all four won in the tour week -> magazine cover
         const auto* c = svc_.career;
         if (c && c->dragDone() && std::ranges::all_of(c->dragWon(), [](int w) { return w != 0; }) && c->tourWeek())
             return ui::screen_id::Magazine;

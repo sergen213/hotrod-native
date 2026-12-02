@@ -18,7 +18,7 @@ constexpr const char* kModels[] = {
     "HUD_Lights_04_R.cmx", "HUD_Lights_05_R.cmx", "HUD_WIN.CMX", "HUD_You_Qualified.CMX", "HUD_LOSE.CMX",
     "HUD_Disqualified.CMX", "HUD_ESCAPE.CMX", "HUD_BlackFade_01.cmx", "HUD_Replay_01.CMX"};
 constexpr float kLetterHalf = 0.197f; // LETTER.CMX quad
-constexpr float kModelZ = 7.6f;       // every HUD model is loaded at (0, 0, 7.6) (0x413612)
+constexpr float kModelZ = 7.6f;       // every HUD model is loaded at (0, 0, 7.6) (Hud_LoadCmxModels+0x22 0x413612)
 constexpr float kCameraZ = -0.7f;
 
 } // namespace
@@ -172,7 +172,7 @@ void Hud::digits(float col, float row, std::string_view text) // 00414010
 void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession& s)
 {
     letters_.clear();
-    if (!replay_) { // FUN_00426dc0 text
+    if (!replay_) { // Hud_Update (0x426dc0) text
         const bool opp = s.hasOpponent();
         print(44.05f, -7.45f, "YOUR CAR");
         if (opp) print(-11.15f, -7.45f, "OPPONENT");

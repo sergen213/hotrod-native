@@ -5,11 +5,11 @@
 | item | value |
 |---|---|
 | screen id | 0x1f |
-| vtable | 0x479b04 |
+| vtable | vt_HiScoresMenu 0x479b04 |
 | ctor | 0043f290 (backdrop `menu\hiscores\best_times_background.jpg`, `best_times_hit.tga`, `best_times_ref.tga`) |
 | slot 0 dtor | 0043f320 |
 | slot 1 hover | 0042ffa0 (default) |
-| slot 2 drawStatics | 0043f630 (default FUN_004304a0) |
+| slot 2 drawStatics | 0043f630 (default cpMenu::drawStatics (0x4304a0)) |
 | slot 3 click | 0043f640 |
 | slot 5 update | 0043f6a0 (Esc → main) |
 | slot 6 enter | 0043f6c0 |
@@ -43,27 +43,27 @@ Text-cell rects (no elements, used only as text anchors):
 | 8 | 16: (139,433,421,450) | 17: (434,433,657,450) |
 | 9 | 18: (139,459,421,475) | 19: (434,459,657,475) |
 
-## 4. Buttons (0043f640; no FUN_004305a0 call)
+## 4. Buttons (0043f640; no cpMenu::click (0x4305a0) call)
 
-rid 0x14 → FUN_004524d0 → 0x00 main.
+rid 0x14 → Menu_BackToMain (0x4524d0) → 0x00 main.
 
 ## 5. Text fields (frame 0043f350)
 
-For each entry `i = 0 .. count-1` of the best-times list `DAT_004a0a70` (vector of 0x60-byte records
-`{char name[80]; double time;}` at +8/+0xc; count = size/0x60), read via FUN_004266b0(list, i, &name, &time):
+For each entry `i = 0 .. count-1` of the best-times list `g_HiScores` (0x4a0a70) (vector of 0x60-byte records
+`{char name[80]; double time;}` at +8/+0xc; count = size/0x60), read via HiScores_GetEntry (0x4266b0)(list, i, &name, &time):
 
 | field | x | y | font | format | source |
 |---|---|---|---|---|---|
-| name | `REF[2i].x0 + 4` | `REF[2i].y0` | +0xb4 (FUN_00456520) | `"%s"` (name passed as the format string itself) | record +0x00 |
+| name | `REF[2i].x0 + 4` | `REF[2i].y0` | +0xb4 (Ui_DrawTextf (0x456520)) | `"%s"` (name passed as the format string itself) | record +0x00 |
 | time | `REF[2i+1].x0 + 0x18` (+24) | `REF[2i+1].y0` | +0xb4 | `"%4.2f"` | record +0x50 (double, seconds) |
 
 Left-aligned, no highlighting. Rows with no entry are blank. A name containing `%` would be interpreted as a
 printf format (original behaviour).
 
-List maintenance (for context): FUN_004265d0(list, name, time) inserts sorted ascending by time (first record
+List maintenance (for context): HiScores_Insert (0x4265d0)(list, name, time) inserts sorted ascending by time (first record
 with `time > new` gets the new one before it) and truncates to 10 entries; called from the race finish code
-FUN_004229d0 with the elapsed time `(+0x278 − +0x268)` when game mode `DAT_004a04e8 != 5` (quick races are not
-recorded). Loaded at start-up from `HiScores.cfg` (FUN_00426280; file format: save/profile doc).
+Race_ResultEvent (0x4229d0) with the elapsed time `(+0x278 − +0x268)` when game mode `g_RaceType (0x4a04e8) != 5` (quick races are not
+recorded). Loaded at start-up from `HiScores.cfg` (HiScores_Load (0x426280); file format: save/profile doc).
 
 ## 6–7. Dynamic images, popups
 

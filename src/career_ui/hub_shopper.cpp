@@ -70,7 +70,7 @@ public:
             const auto& p = c->profile();
             for (int i = 0; i < 6; ++i) {
                 const auto& car = p.lot[static_cast<std::size_t>(i)];
-                const int model = c->data().findCar(car.iniStr()); // FUN_004080f0
+                const int model = c->data().findCar(car.iniStr()); // Car_GetModelIndex (0x4080f0)
                 if (model >= 0 && model < models_) at(24 + model, kPicRid[i]);
                 if (p.lotSold[static_cast<std::size_t>(i)]) at(1, kPicRid[i]);
                 if (i == sel_) at(2, kPicRid[i]);
@@ -227,7 +227,7 @@ public:
         addRollover("menu\\shopper_parts\\shopper_parts_autodeals_roll.jpg", 0, 0xff000000);
         addRollover("menu\\shopper_parts\\shopper_parts_events_roll.jpg", 2, 0xf8000000);
         addRollover("menu\\shopper_parts\\shopper_parts_back_roll.jpg", 0x23, 0xb8000000);
-        if (menu_.claimVoiceTip(19)) { // DAT_004a0dd8
+        if (menu_.claimVoiceTip(19)) { // g_VoiceTipPlayed_Shopper (0x4a0dd8)
             menu_.playSound(snd::ShopperTip);
         }
     }
@@ -598,7 +598,7 @@ public:
     }
 
 private:
-    // FUN_00451660(this) reads this screen's own +0x388, which enter set to the tour event: a tour registered on
+    // Shopper_EventsBack (0x451660)(this) reads this screen's own +0x388, which enter set to the tour event: a tour registered on
     // race day (calendar skip / map) goes straight to the dragstrip.
     void back()
     {

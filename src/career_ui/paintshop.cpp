@@ -20,7 +20,7 @@ constexpr std::array<int, 8> kTileRid = {1, 2, 7, 8, 12, 13, 15, 16};
 constexpr std::array<std::uint8_t, 8> kTileKey = {0xe8, 0xe4, 0xe0, 0xdc, 0xd8, 0xd4, 0xd0, 0xcc};
 constexpr std::array<int, 3> kSliderRid = {22, 23, 24};          // tint, intensity, brightness
 constexpr std::array<std::uint8_t, 3> kSliderKey = {0xb4, 0xb0, 0xac};
-constexpr float kRotSpeed = 1.1775f; // 0x479c80 rad/s
+constexpr float kRotSpeed = 1.1775f; // k_PaintShopRotSpeed 0x479c80 rad/s
 constexpr float kResetYaw = -1.57f;
 
 glm::mat4 rotY(float a) { return glm::rotate(glm::mat4(1.0f), a, glm::vec3(0, 1, 0)); }
@@ -60,7 +60,7 @@ public:
         addRollover("menu\\paintshop\\paint_buyit_roll.jpg", 26, 0x98000000);
         addRollover("menu\\paintshop\\paint_back_roll.jpg", 27, 0xa8000000);
         if (menu_.initialising()) return;
-        if (menu_.claimVoiceTip(16)) { // DAT_004a0dcc
+        if (menu_.claimVoiceTip(16)) { // g_VoiceTipPlayed_PaintShop (0x4a0dcc)
             menu_.playSound(gsnd::PaintTip);
         }
         stage_.unload();
@@ -75,7 +75,7 @@ public:
         // shortcut: paint shop camera distance = car bounding radius, tuned on paintshop_decal.png (not traced).
         stage_.dist = stage_.radius();
         if (const auto* vfs = menu_.services().vfs) decals_ = paintShopDecals(*vfs, stage_.car()->decals());
-        const glm::vec3 hsv = rgbToHsv({car->rgb[0], car->rgb[1], car->rgb[2]}); // FUN_004486e0
+        const glm::vec3 hsv = rgbToHsv({car->rgb[0], car->rgb[1], car->rgb[2]}); // Paint_RgbToHsv (0x4486e0)
         tint_ = 1.0f - hsv.x * (1.0f / 360.0f);
         intensity_ = hsv.y;
         brightness_ = hsv.z;
@@ -230,7 +230,7 @@ public:
         }
         if (pr.index == 0 && menu_.keyboard().consume(ui::dik::Escape)) {
             stage_.unload();
-            menu_.stopSound(gsnd::PaintTip); // FUN_004484a0
+            menu_.stopSound(gsnd::PaintTip); // PaintShop_OnBack (0x4484a0)
             menu_.switchTo(sid::Garage);
         }
     }
@@ -261,10 +261,10 @@ private:
         return static_cast<int>(r.x0) + static_cast<int>(static_cast<float>(r.x1 - r.x0) * value(i));
     }
     glm::vec3 previewRgb() const { return hsvToRgb(360.0f - tint_ * 360.0f, intensity_, brightness_); }
-    int totalCost() const { return cost_[static_cast<std::size_t>(std::clamp(gloss_, 1, 3) - 1)] + (decalOn_ ? decalCost_ : 0); } // FUN_00448830
-    int totalHours() const { return hours_[static_cast<std::size_t>(std::clamp(gloss_, 1, 3) - 1)] + (decalOn_ ? decalHours_ : 0); } // FUN_00448850
+    int totalCost() const { return cost_[static_cast<std::size_t>(std::clamp(gloss_, 1, 3) - 1)] + (decalOn_ ? decalCost_ : 0); } // PaintShop_GetTotalCost (0x448830)
+    int totalHours() const { return hours_[static_cast<std::size_t>(std::clamp(gloss_, 1, 3) - 1)] + (decalOn_ ? decalHours_ : 0); } // PaintShop_GetTotalHours (0x448850)
 
-    bool buy() // FUN_00448870
+    bool buy() // PaintShop_Buy (0x448870)
     {
         auto* c = career();
         if (!c) return false;

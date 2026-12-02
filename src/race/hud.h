@@ -19,9 +19,9 @@ public:
     static std::unique_ptr<Hud> create(scene::SceneContext& ctx, std::string& error);
     ~Hud();
 
-    void restart(bool replay);       // FUN_00427f10 race start / FUN_00428030 replay start
-    void update(const RaceSession& s, double dt); // per sim tick: tree, banners, fade (FUN_00426dc0 logic part)
-    void setEscape(bool shown);       // exit dialog (FUN_004277e0 / FUN_00427800)
+    void restart(bool replay);       // Hud_RestartRace (0x427f10) race start / Hud_RestartReplay (0x428030) replay start
+    void update(const RaceSession& s, double dt); // per sim tick: tree, banners, fade (Hud_Update (0x426dc0) logic part)
+    void setEscape(bool shown);       // exit dialog (Hud_ShowEscapeDialog (0x4277e0) / Hud_HideEscapeDialog (0x427800))
     // Draws the HUD into `rect` (the 4:3 area of the window) after the world.
     void draw(render::IRenderer& r, const render::Rect& rect, const RaceSession& s);
 
@@ -33,8 +33,8 @@ private:
         render::TextureHandle tex;
         glm::vec3 pos; // Cine world (camera at z -0.7)
     };
-    void print(float col, float row, std::string_view text);  // FUN_00413da0 font, Z 13.5
-    void digits(float col, float row, std::string_view text); // FUN_00414010 digits, Z 9.0
+    void print(float col, float row, std::string_view text);  // cpFont3D::print (0x413da0) font, Z 13.5
+    void digits(float col, float row, std::string_view text); // cpFont3D::printDigits (0x414010) digits, Z 9.0
     void glyph(render::TextureHandle t, float x, float y, float z);
 
     scene::SceneContext* ctx_ = nullptr;

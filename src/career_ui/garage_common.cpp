@@ -13,7 +13,7 @@ namespace hr::career_ui {
 
 CarReadout carReadout(const game::Career& c, const game::Car& car)
 {
-    const race::CarSpec s = race::carSpec(c, car); // same getters as FUN_00408b20 (tweaks, engine-complete rule)
+    const race::CarSpec s = race::carSpec(c, car); // same getters as Car_BuildRaceCarRecord (0x408b20) (tweaks, engine-complete rule)
     return {static_cast<int>(s.quarterTime), (static_cast<double>(s.mods.wTrac) + s.mods.sTrac) * 0.5};
 }
 
@@ -28,13 +28,13 @@ std::vector<DecalEntry> paintShopDecals(const core::Vfs& vfs, const std::vector<
     std::vector<DecalEntry> out;
     for (std::size_t i = 0; i < list.size(); ++i) {
         const std::string& tga = list[i];
-        // FUN_004325b0: ".tga" -> "_GUI" + ".jpg" (the modding guide's icon naming).
+        // cpMenu3DCar::loadCar (0x4325b0): ".tga" -> "_GUI" + ".jpg" (the modding guide's icon naming).
         std::string thumb = tga.substr(0, tga.size() - 4) + "_GUI.jpg";
         if (!vfs.exists(thumb)) {
             core::log::warn("paint shop: decal {} has no thumbnail {}; skipped", tga, thumb);
             continue;
         }
-        // [INFERENCE] runtime name = the Paintshop scan path (FUN_00408350 dir + "\" + file), FindFirstFile case.
+        // [INFERENCE] runtime name = the Paintshop scan path (Paint_ScanDecalDirRecursive (0x408350) dir + "\" + file), FindFirstFile case.
         std::string orig = tga;
         const auto dirEnd = tga.find_last_of('/');
         for (const auto& f : vfs.list(tga.substr(0, dirEnd), false))
@@ -95,14 +95,14 @@ CarStage::~CarStage()
     unload();
 }
 
-void CarStage::unload() // FUN_00432400
+void CarStage::unload() // cpMenu3DCar::unloadCar (0x432400)
 {
     car_.reset();
     ctx_.reset();
     renderer_ = nullptr;
 }
 
-bool CarStage::load(const game::Career& c, const game::Car& car) // FUN_004325b0
+bool CarStage::load(const game::Career& c, const game::Car& car) // cpMenu3DCar::loadCar (0x4325b0)
 {
     unload();
     auto* r = menu_.painter().renderer();

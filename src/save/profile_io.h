@@ -18,10 +18,10 @@ inline constexpr std::size_t kCarBlockSize = 0x130;
 inline constexpr std::size_t kPartRecordSize = 0x5c;
 inline constexpr std::size_t kEventRecordSize = 0x1c;
 
-// FUN_0045e970 body: parse into a profile (part IDs looked up in the catalogue; unknown IDs keep def = -1 where the
-// original would crash). Car parts are re-added with slot replacement (FUN_00407190). Returns false when truncated.
+// Profile_Load (0x45e970) body: parse into a profile (part IDs looked up in the catalogue; unknown IDs keep def = -1 where the
+// original would crash). Car parts are re-added with slot replacement (Car_AddPart (0x407190)). Returns false when truncated.
 bool parseProfile(const std::vector<std::uint8_t>& bytes, const game::GameData& data, game::Profile& out, std::string& error);
-// FUN_0045f630 body. Parts Galore is padded/truncated to 15 records (default part "NONE").
+// Profile_Save (0x45f630) body. Parts Galore is padded/truncated to 15 records (default part "NONE").
 std::vector<std::uint8_t> serializeProfile(const game::Profile& p);
 
 std::string profileFileName(int index); // "PlayerProfile%02u.cfg"

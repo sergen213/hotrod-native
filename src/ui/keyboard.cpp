@@ -38,7 +38,7 @@ constexpr std::pair<int, int> kMap[] = { // {SDL_Scancode, DIK}
     {SDL_SCANCODE_INSERT, 0xd2}, {SDL_SCANCODE_DELETE, 0xd3},
 };
 
-constexpr std::pair<int, char> kChars[] = { // FUN_0046ec70
+constexpr std::pair<int, char> kChars[] = { // App_Construct (0x46ec70)
     {0x02, '1'}, {0x03, '2'}, {0x04, '3'}, {0x05, '4'}, {0x06, '5'}, {0x07, '6'}, {0x08, '7'}, {0x09, '8'},
     {0x0a, '9'}, {0x0b, '0'}, {0x1e, 'A'}, {0x30, 'B'}, {0x2e, 'C'}, {0x20, 'D'}, {0x12, 'E'}, {0x21, 'F'},
     {0x22, 'G'}, {0x23, 'H'}, {0x17, 'I'}, {0x24, 'J'}, {0x25, 'K'}, {0x26, 'L'}, {0x32, 'M'}, {0x31, 'N'},

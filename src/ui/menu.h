@@ -1,6 +1,6 @@
 // cpMenuSystem / cpMenu reimplementation (HotRod.exe, docs/re/ui.md). Screens are cpMenu subclasses with the
 // original virtual slots; MenuSystem owns them, the input state, fonts, cursor and the per-frame order of
-// FUN_00457140. Screens of other modules are added through registerScreen() (ui/registry.h) without editing hr_ui.
+// cpMenuSystem::run (0x457140). Screens of other modules are added through registerScreen() (ui/registry.h) without editing hr_ui.
 #pragma once
 
 #include <array>
@@ -83,15 +83,15 @@ struct Services {
     audio::GameSounds* sounds = nullptr;
     input::InputSystem* input = nullptr;
     std::filesystem::path inputConfigPath;
-    int gameMode = 0; // DAT_004a04e8: 0 career, 3 multiplayer, 4/5 quick race variants (game.md)
+    int gameMode = 0; // g_RaceType (0x4a04e8): 0 career, 3 multiplayer, 4/5 quick race variants (game.md)
     // App hooks.
     std::function<void()> applyAudio;                    // options/settings volumes -> mixer
     std::function<bool(std::string& error)> applyVideo;  // settings.display/renderer -> window + renderer restart
     std::function<void()> quit;                          // PostMessageA(WM_CLOSE)
-    // DAT_004a0354 = 1: leave the menus and load the race prepared in the career/race setup.
+    // g_RaceStartRequested (0x4a0354) = 1: leave the menus and load the race prepared in the career/race setup.
     // Returns false when no race module is registered (the menu stays).
     std::function<bool()> startRace;
-    // Main menu QUICK RACE (FUN_00440a60): prepares and starts a quick race. False when unavailable.
+    // Main menu QUICK RACE (MainMenu_QuickRace (0x440a60)): prepares and starts a quick race. False when unavailable.
     std::function<bool()> quickRace;
 };
 
@@ -113,7 +113,7 @@ struct Popup {
     int x = 0, y = 0;
 };
 
-// FUN_00431190 out-params: index = first visible popup index + 1 (0 = none), yes = answered yes/OK.
+// Menu_PollPopupAnswer (0x431190) out-params: index = first visible popup index + 1 (0 = none), yes = answered yes/OK.
 // answered (port addition) distinguishes "no" from "not answered this frame".
 struct PopupResult {
     int index = 0;
@@ -132,8 +132,8 @@ public:
     int id() const { return id_; }
 
     // cpMenu vtable slots (ui.md §1).
-    virtual void hover(std::uint32_t key, int dx, int dy); // 1: default FUN_0042ffa0
-    virtual void drawStatics();                            // 2: default FUN_004304a0
+    virtual void hover(std::uint32_t key, int dx, int dy); // 1: default cpMenu::hover (0x42ffa0)
+    virtual void drawStatics();                            // 2: default cpMenu::drawStatics (0x4304a0)
     virtual void click(std::uint32_t key) = 0;             // 3
     virtual void postCursor(std::uint32_t) {}              // 4
     virtual void update() {}                               // 5
@@ -148,36 +148,36 @@ public:
     const std::vector<formats::menumap::Rect>& hits() const { return hits_; }
     const std::vector<Element>& elements() const { return elements_; }
     const std::string& backdrop() const { return backdrop_; }
-    // HIT lookup + pick key (FUN_0042fc90, FUN_00457140).
+    // HIT lookup + pick key (cpMenu::hitTest (0x42fc90), cpMenuSystem::run (0x457140)).
     std::uint32_t pickKeyAt(int x, int y) const;
-    // Element by registered pick key (FUN_0042feb0), -1 when none.
+    // Element by registered pick key (cpMenu::findElementByPickKey (0x42feb0)), -1 when none.
     int elementByKey(std::uint32_t key) const;
     // Canvas centre of the first registered element whose rid matches (self-tests); nullopt when none.
     std::optional<std::pair<int, int>> buttonCentre(int rid) const;
     const std::vector<Popup>& popups() const { return popups_; }
 
 protected:
-    // FUN_0042e2f0: (re)load REF/HIT, clear elements/popups, reset last hover key.
+    // cpMenu::enter (0x42e2f0): (re)load REF/HIT, clear elements/popups, reset last hover key.
     void load();
     int addRollover(std::string image, int rid, std::uint32_t pickKey, int optVar = 0, int optDir = 0,
-                    bool blend = false);                                                          // FUN_00430bf0
-    int addStatic(std::string image, int rid, int optVar = 0, int optValue = 0, bool blend = false); // FUN_00430620
-    int addPopup(std::string image, bool* visible, int kind, int x, int y);                         // FUN_00430890
+                    bool blend = false);                                                          // cpMenu::addRollover (0x430bf0)
+    int addStatic(std::string image, int rid, int optVar = 0, int optValue = 0, bool blend = false); // cpMenu::addStatic (0x430620)
+    int addPopup(std::string image, bool* visible, int kind, int x, int y);                         // cpMenu::addPopup (0x430890)
     // Adds a hotspot that is not in the HIT file (port additions only; the original never does this).
     void addHit(formats::menumap::Rect r) { hits_.push_back(r); }
 
     const formats::menumap::Rect& ref(int rid) const;
-    void drawElement(int index);                 // at REF[rid] (FUN_00430050)
-    void drawElementAt(int index, int x, int y); // FUN_00430230
+    void drawElement(int index);                 // at REF[rid] (cpMenu::drawElement (0x430050))
+    void drawElementAt(int index, int x, int y); // cpMenu::drawElementAt (0x430230)
     void drawImage(std::string_view path, int x, int y, bool blend);
     // Text with font 0 (+0xb4), 1 (+0xb8, small) or 2 (+0xbc).
     void print(int font, int x, int y, std::string_view text);
     int textWidth(int font, std::string_view text) const;
 
-    bool genericClick(std::uint32_t key); // FUN_004305a0: cycles an optVar; true when consumed
-    void drawPopup();                     // FUN_00430f00
-    bool popupBlocking();                 // FUN_00431050 (draws the hovered Yes/No roll)
-    PopupResult popupInput();             // FUN_00431190
+    bool genericClick(std::uint32_t key); // cpMenu::click (0x4305a0): cycles an optVar; true when consumed
+    void drawPopup();                     // cpMenu::drawPopup (0x430f00)
+    bool popupBlocking();                 // Menu_IsPopupBlocking (0x431050) (draws the hovered Yes/No roll)
+    PopupResult popupInput();             // Menu_PollPopupAnswer (0x431190)
 
     MenuSystem& menu_;
     std::uint32_t lastHover_ = 0; // +0x370
@@ -204,15 +204,15 @@ public:
     Painter& painter() { return painter_; }
     const MenuFont& font(int which) const { return which == 1 ? small_ : large_; }
 
-    // Fonts + every registered screen (one enter() pre-pass with initialising() = true, FUN_00457da0),
+    // Fonts + every registered screen (one enter() pre-pass with initialising() = true, cpMenuSystem::create (0x457da0)),
     // then current = main. False when the fonts cannot be loaded.
     bool build(std::string& error);
-    bool initialising() const { return initialising_; } // DAT_004a0a9c
-    // Auto voice tip of a screen (profile +0x15c voiceTipPlayed[index], e.g. DAT_004a0d8c = [0] main menu): true once
+    bool initialising() const { return initialising_; } // g_MenuPreloading (0x4a0a9c)
+    // Auto voice tip of a screen (profile +0x15c voiceTipPlayed[index], e.g. g_Profile_VoiceTipPlayed (0x4a0d8c) = [0] main menu): true once
     // per *profile* (the flags are saved with it), never during the init pre-pass; marks the tip played.
     bool claimVoiceTip(int index);
 
-    // FUN_00456690: unload current, enter the new screen (instantaneous). Unregistered ids show a
+    // cpMenuSystem::switchScreen (0x456690): unload current, enter the new screen (instantaneous). Unregistered ids show a
     // "not yet available" placeholder and log an error.
     void switchTo(int id);
     int current() const { return current_; }
@@ -223,14 +223,14 @@ public:
     // Title video (startup.md §3). Off: the first frame shows the current screen.
     void setTitleEnabled(bool on) { titleActive_ = on; }
     bool titleActive() const { return titleActive_; }
-    int titleCounter() const { return titleCounter_; } // menuSys+0xc4
+    int titleCounter() const { return titleCounter_; } // title-sequence counter, starts at 3 (cpMenuSystem +0xc4)
 
     // Input (menuSys +0x3c..+0x5c).
     void handleEvent(const SDL_Event& e);
     Keyboard& keyboard() { return keyboard_; }
     int mouseX() const { return mouseX_; }
     int mouseY() const { return mouseY_; }
-    bool leftClicked() const { return leftClick_; } // DAT_004a0b60
+    bool leftClicked() const { return leftClick_; } // g_MenuLeftClicked (0x4a0b60)
     void clearLeftClick() { leftClick_ = false; }
     bool rightClicked() const { return rightClick_; }
     bool leftHeld() const { return leftHeld_; }
@@ -240,13 +240,13 @@ public:
     void setCursorFrozen(bool f) { cursorFrozen_ = f; } // +0x38
     void moveCursor(int x, int y);                       // canvas coordinates (clamped like the original)
     void injectClick() { leftClick_ = true; }            // self-tests / gamepad accept
-    double frameDt() const { return dt_; }               // DAT_004a0bf0
+    double frameDt() const { return dt_; }               // g_MenuFrameDt (0x4a0bf0)
     double time() const { return time_; }                // seconds since start (GetTickCount * 0.001)
     // Framebuffer size of the current frame (3D viewports of the garage / paint shop scale REF rects with it).
     int windowWidth() const { return winW_; }
     int windowHeight() const { return winH_; }
 
-    // One menu frame (FUN_00457140) into the painter's renderer, framebuffer winW x winH.
+    // One menu frame (cpMenuSystem::run (0x457140)) into the painter's renderer, framebuffer winW x winH.
     void frame(double dt, int winW, int winH);
 
     // cpGameSounds wrappers (no-op without audio). ids = audio::GameSound values.
@@ -261,9 +261,9 @@ public:
     float gamma() const { return gamma_; }
 
     void requestQuit();
-    // DAT_004a0354 = 1: at the end of this frame the menus are left (ambience stopped) and services.startRace runs.
+    // g_RaceStartRequested (0x4a0354) = 1: at the end of this frame the menus are left (ambience stopped) and services.startRace runs.
     void requestRace() { raceRequested_ = true; }
-    // Saves SETTINGS.CFG (FUN_00416520) and settings.json; logs failures.
+    // Saves SETTINGS.CFG (cpGameOptions::save (0x416520)) and settings.json; logs failures.
     void saveOptions();
     void saveSettings();
 

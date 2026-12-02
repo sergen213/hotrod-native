@@ -1,35 +1,35 @@
 # Screen 0x0e — Dragstrip (event ladder)
 
-Class vtable `0x479a94` (slots: 0 dtor 00439790, 1 hover 0043a1c0, 2 drawStatics 004397c0, 3 click 0043a200,
+Class vtable vt_DragstripMenu `0x479a94` (slots: 0 dtor 00439790, 1 hover 0043a1c0, 2 drawStatics 004397c0, 3 click 0043a200,
 4 no-op 0042e190, 5 update 0043a950, 6 enter 0043a550, 7 frame 00454020 (empty)). Ctor 004396f0.
 Helper: leave to garage 0043a980.
 
-## Event state (globals in race setup `DAT_004a04e0`)
+## Event state (globals in race setup `g_GameStats` (0x4a04e0))
 
 | global | meaning |
 |---|---|
-| `DAT_004a080c` (+0x32c) stage | 0 qualifying, 1..3 elimination stage 1..3, 4 done |
-| `DAT_004a0814` (+0x334) | qualified (qualifying won) |
-| `DAT_004a0818/081c/0820` | stage 1/2/3 won |
-| `DAT_004a0828[4]` (doubles) | recorded time per stage (0.0 = none) |
-| `DAT_004a0848[]` (doubles) | value passed to race setup FUN_00418670 (stage 0 uses `[1]` = `DAT_004a0850`, stage n uses `[n]`) — meaning UNKNOWN |
+| `g_DragCurStage` (0x4a080c) (+0x32c) stage | 0 qualifying, 1..3 elimination stage 1..3, 4 done |
+| `g_DragStageWon` (0x4a0814) (+0x334) | qualified (qualifying won) |
+| `g_DragStage1Won (0x4a0818)/081c/0820` | stage 1/2/3 won |
+| `g_DragStageET (0x4a0828)[4]` (doubles) | recorded time per stage (0.0 = none) |
+| `g_DragTargetTime (0x4a0848)[]` (doubles) | value passed to race setup cpGameStats::buildDragOpponent (0x418670) (stage 0 uses `[1]` = `g_DragTargetTime1` (0x4a0850), stage n uses `[n]`) — meaning UNKNOWN |
 
-Post-race FUN_00423160 for type 6 (qualifying): `time[stage] = DAT_004a07d0`; lost (`DAT_004a07d4 == 0`) → stage = 4,
-else `won[stage] = 1`, stage++. Type 7: `time[stage] = DAT_004a07d0`, `won[stage] = DAT_004a07d4 != 0`, stage++.
-Both: stage = 4 if the car fails FUN_00406130 (part broken). Then switch 0x0e, except type 7 when stage == 4, all four
-won and `week % 48 == 20` → magazine 0x1e (week = date / 36, FUN_00462000).
+Post-race Race_ProcessResults (0x423160) for type 6 (qualifying): `time[stage] = g_PlayerET (0x4a07d0)`; lost (`g_LastRaceWon (0x4a07d4) == 0`) → stage = 4,
+else `won[stage] = 1`, stage++. Type 7: `time[stage] = g_PlayerET (0x4a07d0)`, `won[stage] = g_LastRaceWon (0x4a07d4) != 0`, stage++.
+Both: stage = 4 if the car fails cpCarStats::isRaceable (0x406130) (part broken). Then switch 0x0e, except type 7 when stage == 4, all four
+won and `week % 48 == 20` → magazine 0x1e (week = date / 36, Calendar_SplitHours (0x462000)).
 
-Placing FUN_004193f0 (r1..r3 = stage wins): stage 0 → 1 (checked first: an unrun qualifying shows "1st", dragstrip reference); not qualified → -1 (DQ); stage 1 → 1; stage 2 → r1 ? 1 : 3;
+Placing Career_GetDragPlacement (0x4193f0) (r1..r3 = stage wins): stage 0 → 1 (checked first: an unrun qualifying shows "1st", dragstrip reference); not qualified → -1 (DQ); stage 1 → 1; stage 2 → r1 ? 1 : 3;
 stage 3 → r1&&r2: 1, exactly one: 3, none: 5; stage 4 → r1&&r2: 2-r3, exactly one: 4-r3, none: 6-r3; other → 0.
 
 ## Entry
 
 | from | condition |
 |---|---|
-| post-race FUN_00423160 | race type 6/7 (see above) |
+| post-race Race_ProcessResults (0x423160) | race type 6/7 (see above) |
 | Last Minute 0x0d "back/race done" | Last Minute's return screen `+0x3b0 = 0x0e` set by rid 13 here |
-| Calendar FUN_00434e50 / Map FUN_004416a0 | registered event this week: FUN_004184e0(setup, event.class) then switch 0x0e |
-| Events/HR back FUN_00451660 | came from map (`+0x38c == 9`) and the event is registered |
+| Calendar Calendar_Update (0x434e50) / Map Map_OnClick (0x4416a0) | registered event this week: cpGameStats::startDrag (0x4184e0)(setup, event.class) then switch 0x0e |
+| Events/HR back Shopper_EventsBack (0x451660) | came from map (`+0x38c == 9`) and the event is registered |
 
 ## Art
 
@@ -75,14 +75,14 @@ Backdrop `menu\dragstrip\dragstrip_background.jpg`; REF `DRAGSTRIP_REF.REF` 18 r
 
 ## Enter (0043a550)
 
-Resets +0x384 (event ptr), +0x388, +0x38c (winnings) = 0 and registers elements. Unless preload (`DAT_004a0a9c`):
-- `+0x384 = FUN_004620f0(player, -1)`: the player's event record (0x1c bytes: +0 week, +4 u16 title, +0xc registered,
+Resets +0x384 (event ptr), +0x388, +0x38c (winnings) = 0 and registers elements. Unless preload (`g_MenuPreloading` (0x4a0a9c)):
+- `+0x384 = Career_FindEventForWeek (0x4620f0)(player, -1)`: the player's event record (0x1c bytes: +0 week, +4 u16 title, +0xc registered,
   +0x14 bracket class 0..4, +0x18 u16 placing) for the current week; asserts if none.
-- if stage == 4 and placing `p = FUN_004193f0() > 0`: `event.placing = p`; if `p < 4` trophy counter
-  `DAT_004a0d48[p]++` (player+0x118+4p); prize = FUN_00463d00(class, p) added to money (and lifetime earnings) via
-  FUN_00463e70; `+0x38c = prize`. Runs on every enter while stage == 4.
+- if stage == 4 and placing `p = Career_GetDragPlacement (0x4193f0)() > 0`: `event.placing = p`; if `p < 4` trophy counter
+  `g_ProfileClockHours (0x4a0d48)[p]++` (player+0x118+4p); prize = Career_GetBracketFeePrize (0x463d00)(class, p) added to money (and lifetime earnings) via
+  Profile_AddMoney (0x463e70); `+0x38c = prize`. Runs on every enter while stage == 4.
 
-Prize/fee table FUN_00463d00(class 0..4 clamped, place; place > 3 → 0); place 0 is the entry fee:
+Prize/fee table Career_GetBracketFeePrize (0x463d00)(class 0..4 clamped, place; place > 3 → 0); place 0 is the entry fee:
 
 | class | fee (0) | 1st | 2nd | 3rd |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ Prize/fee table FUN_00463d00(class 0..4 clamped, place; place > 3 → 0); place 
 If no event (+0x384 null): default statics only.
 
 1. Banner: element `23 + event.title` (title 0..13 → `dragstrip_event_NN`) at rid 0. Asserts title <= 14.
-2. Font +0xb4 (FUN_00456520) at `REF[1] + (4,4)`: class 0 `20-22 sec.`, 1 `15-20 sec.`, 2 `12-15 sec.`, 3 `sub 12 sec.`;
+2. Font +0xb4 (Ui_DrawTextf (0x456520)) at `REF[1] + (4,4)`: class 0 `20-22 sec.`, 1 `15-20 sec.`, 2 `12-15 sec.`, 3 `sub 12 sec.`;
    class 4 (tour) draws nothing.
 3. `REF[2] + (4,4)`: stage 0 `Qualify`; stage 4 `Done`; else `Stage %d` (stage).
 4. If stage != 0: rid 3 shows msg_qualified (idx 8) if qualified else msg_disqualified (idx 9).
@@ -114,7 +114,7 @@ If no event (+0x384 null): default statics only.
 6. Only if qualified: win (idx 6) / loss (idx 7) results — stage 4: rid 11 by stage-3 win, then falls through;
    stage >= 3: rid 8 by stage-2 win; stage >= 2: rid 6 by stage-1 win.
 7. Times: for i in 0..stage-1, stop at the first `time[i] == 0.0`; **only when not qualified** (the code tests
-   `DAT_004a0814`, not a per-stage flag) draws `%4.2f` of `time[i]` at `REF[{4,7,9,12}[i]] + (4,4)`, font +0xb4.
+   `g_DragStageWon` (0x4a0814), not a per-stage flag) draws `%4.2f` of `time[i]` at `REF[{4,7,9,12}[i]] + (4,4)`, font +0xb4.
    (So times appear only after a failed qualifying.)
 8. `$%d` of +0x38c at `REF[15]` (no offset), font +0xb4.
 9. Buttons: stage 4 → idx 2 (garage back, rid 16); else idx 0 (last minute, rid 13) and idx 1 (race, rid 14).
@@ -129,8 +129,8 @@ Stage 4: keys 0xff and 0xfc ignored. Stage < 4: key 0xf8 ignored. Otherwise defa
 
 | rid | action |
 |---|---|
-| 13 Last Minute / 14 Race | (stage < 4 asserted) FUN_00408b20(current car) + FUN_00417b80(setup) load the car into the race setup; stage 0: FUN_00418670(setup, …, (float)`DAT_004a0850`), type = 6; else FUN_00418670(setup, …, (float)`DAT_004a0848[stage]`), type = 7; FUN_00417a10(setup); `DAT_004a04f0 lo16 = 5`; level name FUN_004183a0 → `DAT_004bd0ac+0x138`. rid 13: switch 0x0d and `lastMinute.+0x3b0 = 0x0e` (return here). rid 14: `DAT_004a0354 = 1` (start the race) |
-| 16 Back to Garage | only stage 4: 0043a980 = FUN_004628c0(player, 8) (advance the clock 8 hours, week rollover regenerates weekly content), switch 0x0c |
+| 13 Last Minute / 14 Race | (stage < 4 asserted) Car_BuildRaceCarRecord (0x408b20)(current car) + cpGameStats::setPlayerCar (0x417b80)(setup) load the car into the race setup; stage 0: cpGameStats::buildDragOpponent (0x418670)(setup, …, (float)`g_DragTargetTime1` (0x4a0850)), type = 6; else cpGameStats::buildDragOpponent (0x418670)(setup, …, (float)`g_DragTargetTime (0x4a0848)[stage]`), type = 7; cpGameStats::init (0x417a10)(setup); `g_RaceLocation (0x4a04f0) lo16 = 5`; level name cpGameStats::getTrackLevelName (0x4183a0) → `g_RaceGame (0x4bd0ac)+0x138`. rid 13: switch 0x0d and `lastMinute.+0x3b0 = 0x0e` (return here). rid 14: `g_RaceStartRequested (0x4a0354) = 1` (start the race) |
+| 16 Back to Garage | only stage 4: 0043a980 = Career_AdvanceClock (0x4628c0)(player, 8) (advance the clock 8 hours, week rollover regenerates weekly content), switch 0x0c |
 
 ## Update / keyboard (0043a950)
 
@@ -142,5 +142,5 @@ Framework click/hover only.
 
 ## UNKNOWN
 
-- `DAT_004a0848` table semantics (passed as float to FUN_00418670; likely opponent/bracket target time).
+- `g_DragTargetTime` (0x4a0848) table semantics (passed as float to cpGameStats::buildDragOpponent (0x418670); likely opponent/bracket target time).
 - Whether `time[i]` slots are cleared between events (affects the DQ-only time display).

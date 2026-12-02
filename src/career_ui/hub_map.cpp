@@ -47,7 +47,7 @@ public:
         addRollover("menu\\map\\map_lake_roll.jpg", 3, 0xff000000);
         addRollover("menu\\map\\map_dragstrip_roll.jpg", 7, 0xec000000);
         addRollover("menu\\map\\map_back_roll.jpg", 9, 0xe8000000);
-        if (menu_.claimVoiceTip(9)) { // DAT_004a0db0
+        if (menu_.claimVoiceTip(9)) { // g_VoiceTipPlayed_RaceMap (0x4a0db0)
             menu_.playSound(snd::StartingRaceTip);
         }
     }
@@ -94,7 +94,7 @@ public:
         if (kb.consume(ui::dik::Escape)) {
             back();
         } else if (kb.consume(ui::dik::Enter)) {
-            // FUN_00441bf0: leftover debug shortcut, sets DAT_004a0354 without configuring a track [INFERENCE].
+            // Map_DebugStartRace (0x441bf0): leftover debug shortcut, sets g_RaceStartRequested (0x4a0354) without configuring a track [INFERENCE].
             menu_.stopSound(snd::StartingRaceTip);
             menu_.requestRace();
         }

@@ -1,6 +1,6 @@
-// MSVCRT rand()/srand() as used by HotRod.exe (IAT rand 0x476884, srand 0x4768c4; docs/re/economy.md "RNG").
+// MSVCRT rand()/srand() as used by HotRod.exe (IAT rand __imp_rand 0x476884, srand __imp_srand 0x4768c4; docs/re/economy.md "RNG").
 // One instance is shared by every game-logic call site so the call order matches the original exactly.
-// The original seeds once with srand(time(NULL)) in FUN_0046de10; tests seed explicitly.
+// The original seeds once with srand(time(NULL)) in Game_Main (0x46de10); tests seed explicitly.
 #pragma once
 
 #include <cstdint>

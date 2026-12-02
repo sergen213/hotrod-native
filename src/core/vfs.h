@@ -55,7 +55,7 @@ std::vector<RodEntryCheck> verifyRodArchive(const IArchive& archive);
 // True for sources opened with openRodArchive.
 bool isRodArchive(const IArchive& archive);
 
-// srFileManager::addPath dirs registered by HotRod.exe main FUN_0046de10, in order (docs/re/data.md §1.1).
+// srFileManager::addPath dirs registered by HotRod.exe main Game_Main (0x46de10), in order (docs/re/data.md §1.1).
 inline const std::vector<std::string>& originalSearchPaths()
 {
     static const std::vector<std::string> p{"cfg", "sounds", "ogg", "images", "pkg", "cmx", "levels"};

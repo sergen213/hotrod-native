@@ -5,7 +5,7 @@
 | item | value |
 |---|---|
 | screen id | 0x04 |
-| vtable | 0x479de4 |
+| vtable | vt_SoundMenu 0x479de4 |
 | ctor | 004516e0 (backdrop `menu\sound\sound_background.jpg`, hit/ref TGAs) |
 | slot 0 dtor | 00451770 |
 | slot 1 hover | 0042ffa0 (default) |
@@ -17,7 +17,7 @@
 
 Entry point: options 0x01 rid 0 (00446050).
 
-Working copy (global, not per screen): `DAT_0048e614` u16 = SFX level `S`, `DAT_0048e616` u16 = CD level `C`.
+Working copy (global, not per screen): `g_SoundSfxLevel` (0x48e614) u16 = SFX level `S`, `g_SoundCdLevel` (0x48e616) u16 = CD level `C`.
 
 ## 2. Art
 
@@ -44,17 +44,17 @@ SFX-off box 0x40 (rid 24 rect); CD-off box 0x38 (rid 25 rect). Hovering rids 0x1
 (default hover), the boxes for options 0xd/0xf have no hover.
 
 Enter also: `S = option 0xe`, `C = option 0x10`; `sndSetPrimaryVolume(option0xe * 0.1)`,
-CD volume FUN_0042dff0(DAT_004a0a90, option0x10 * 0.1) (clamped to [0,1]) — regardless of the on/off options.
+CD volume Audio_SetCdVolume (0x42dff0)(g_CdAudio (0x4a0a90), option0x10 * 0.1) (clamped to [0,1]) — regardless of the on/off options.
 
 ## 4. Buttons (click 00451a80)
 
-First prints debug `"value: 0x%x\n"` to srOut (no UI effect), then FUN_004305a0 (no optVars).
+First prints debug `"value: 0x%x\n"` to srOut (no UI effect), then cpMenu::click (0x4305a0) (no optVars).
 
 By rid (registered elements other than 0, 1, 0xc, 0xd):
 
 | rid | behaviour |
 |---|---|
-| 0x1a | option 0x2e toggled; menu ambience (`DAT_004a0bdc+0x20c`) volume = 1.0 if now 0, else 0.1 |
+| 0x1a | option 0x2e toggled; menu ambience (`g_MenuSound (0x4a0bdc)+0x20c`) volume = 1.0 if now 0, else 0.1 |
 | 0x1b | option 0x2f toggled (voice tips 0x13–0x1e suppressed when 1) |
 | 0x1c | → 0x01 options |
 
@@ -105,7 +105,7 @@ Esc pressed → 0x01 options (00438810).
 ## 9. Sounds
 
 Framework only; volume changes apply immediately (primary = all DirectSound effects, CD = music channel
-`DAT_004a0a90`).
+`g_CdAudio` (0x4a0a90)).
 
 ## 10. UNKNOWN
 

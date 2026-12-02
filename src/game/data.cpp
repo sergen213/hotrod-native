@@ -115,7 +115,7 @@ bool GameData::load(const core::Vfs& vfs, std::string& error, std::optional<std:
         }
     }
 
-    // Slots (FUN_0045a3a0): Engine, Body, Chassis; a line needs >= 4 tokens.
+    // Slots (Parts_LoadSlots (0x45a3a0)): Engine, Body, Chassis; a line needs >= 4 tokens.
     const std::pair<const char*, Category> slotFiles[] = {
         {"cfg/Slots_Engine.ini", Category::Engine}, {"cfg/Slots_Body.ini", Category::Body}, {"cfg/Slots_Chassis.ini", Category::Chassis}};
     for (auto [file, cat] : slotFiles) {
@@ -145,7 +145,7 @@ bool GameData::load(const core::Vfs& vfs, std::string& error, std::optional<std:
         return false;
     }
 
-    // Parts catalogue (FUN_0045c0f0): slot order x list order; list line needs >= 3 tokens.
+    // Parts catalogue (cpParts::load (0x45c0f0)): slot order x list order; list line needs >= 3 tokens.
     for (int si = 0; si < static_cast<int>(slots.size()); ++si) {
         auto& slot = slots[si];
         auto list = L.open(slot.ini); // relative to cfg via addPath
@@ -197,7 +197,7 @@ bool GameData::load(const core::Vfs& vfs, std::string& error, std::optional<std:
         }
     }
 
-    // Cars (FUN_00405990): disk cfg\cars\*.ini in FindFirstFile (NTFS, case-insensitive name) order.
+    // Cars (Data_LoadCarInis (0x405990)): disk cfg\cars\*.ini in FindFirstFile (NTFS, case-insensitive name) order.
     {
         std::vector<core::FileInfo> files;
         for (auto& f : vfs.list("cfg/cars", false)) {
@@ -227,7 +227,7 @@ bool GameData::load(const core::Vfs& vfs, std::string& error, std::optional<std:
         }
     }
 
-    // Racers (FUN_00465940).
+    // Racers (Racers_LoadDatabase (0x465940)).
     {
         auto idx = L.open("cfg/racers/Racers.ini");
         if (!idx) return false;
@@ -276,7 +276,7 @@ bool GameData::load(const core::Vfs& vfs, std::string& error, std::optional<std:
         return false;
     }
 
-    // Decal map (FUN_00408350): disk Paintshop/<CMX>/*.tga, FindNextFile (name) order.
+    // Decal map (Paint_ScanDecalDirRecursive (0x408350)): disk Paintshop/<CMX>/*.tga, FindNextFile (name) order.
     for (const auto& f : vfs.list("paintshop", true)) {
         const auto& p = f.originalPath;
         auto last = p.find_last_of("/\\");

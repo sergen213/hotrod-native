@@ -2,7 +2,7 @@
 
 | item | value |
 |---|---|
-| class vtable | 0x479b90 |
+| class vtable | vt_MapMenu 0x479b90 |
 | ctor | 004410f0 |
 | dtor (slot 0) | 00441180 |
 | hover (slot 1) | 00441400 |
@@ -14,16 +14,16 @@
 | helpers | 00441bd0 back, 00441bf0 Enter key, 00463df0 isRaceDay |
 
 Entry points:
-- Garage "race" button rid 0x3e (0043d360): when not multiplayer (`DAT_004a04e8 != 3`), a current car exists
-  (FUN_00463ad0) and it is complete (FUN_00406130) -> 0x09 (else garage shows its own popup flag `+0x40c`).
-- Racers Back rid 0x14 / Esc (FUN_00455fe0, stops voice tip 0x17).
-- Shopper events/HR back (FUN_00451660) when the shopper's return target `+0x38c == 9` and the event is
+- Garage "race" button rid 0x3e (0043d360): when not multiplayer (`g_RaceType (0x4a04e8) != 3`), a current car exists
+  (Career_GetCurrentCar (0x463ad0)) and it is complete (cpCarStats::isRaceable (0x406130)) -> 0x09 (else garage shows its own popup flag `+0x40c`).
+- Racers Back rid 0x14 / Esc (RacersScreen_BackToMap (0x455fe0), stops voice tip 0x17).
+- Shopper events/HR back (Shopper_EventsBack (0x451660)) when the shopper's return target `+0x38c == 9` and the event is
   still unregistered.
 
 Backdrop `menu\map\map_background.jpg`; `MAP_REF.REF` 10 records, `MAP_HIT.HIT` 8 records.
 
-State: `+0x384` number of unlocked street locations `= DAT_004a0d88 + 1` (profile +0x158);
-`+0x388` race-day flag = FUN_00463df0(profile): 1 iff an event exists for the current week and
+State: `+0x384` number of unlocked street locations `= g_Profile_UnlockedLocations (0x4a0d88) + 1` (profile +0x158);
+`+0x388` race-day flag = Career_IsRaceDay (0x463df0)(profile): 1 iff an event exists for the current week and
 `clock % 36` is 28 or 29 (start of day 7), else 0. Both set on enter.
 
 ## Elements (enter 00441c10)
@@ -64,34 +64,34 @@ All blend 0 (opaque). REF rid 6 (34,347,263,499) 230x153 is unused by code (matc
 ## Hover (00441400)
 
 Local map pick key -> location#: 0xf8->0, 0xf0->1, 0xf4->2, 0xfc->3, 0xff->4. If the key is a location
-with `location# >= unlocked`: nothing drawn, no sound. Otherwise default hover (FUN_0042ffa0).
+with `location# >= unlocked`: nothing drawn, no sound. Otherwise default hover (cpMenu::hover (0x42ffa0)).
 
 ## Click (004416a0)
 
-After FUN_004305a0. Locked location keys (as in hover) are ignored. Switch on rid:
+After cpMenu::click (0x4305a0). Locked location keys (as in hover) are ignored. Switch on rid:
 
 | rid | action |
 |---|---|
-| 0 / 5 / 8 / 1 / 3 | FUN_00417a10(race setup `DAT_004a04e0`, reset); track `DAT_004a04f0 (u16)` = 0 / 1 / 2 / 3 / 4; FUN_00465940(`DAT_004a1768`) (loads `cfg\racers\Racers.ini` once); stop voice tip 0x1e; -> Racers 0x0b |
+| 0 / 5 / 8 / 1 / 3 | cpGameStats::init (0x417a10)(race setup `g_GameStats` (0x4a04e0), reset); track `g_RaceLocation (0x4a04f0) (u16)` = 0 / 1 / 2 / 3 / 4; Racers_LoadDatabase (0x465940)(`g_RacerDb` (0x4a1768)) (loads `cfg\racers\Racers.ini` once); stop voice tip 0x1e; -> Racers 0x0b |
 | 2 | play voice tip 0x1e (Starting_a_Race.ogg) |
-| 7 | race day (`+0x388 != 0`): stop 0x1e; FUN_00417a10; track = 5; find the schedule record with `week == clock/36`: if `registered == 0`: event id 0 (HR) -> Shopper HR 0x15, else -> Shopper events 0x14 with shopper `+0x388 = record index`; in both cases shopper return target `+0x38c = 9`. If registered: if `eventId != 0` or current car `+0x6c (u16) > 1`: FUN_004184e0(race setup, record.class) -> Dragstrip 0x0e; else nothing. Not race day -> Calendar 0x0f. |
-| 9 | FUN_00441bd0: stop 0x1e -> Garage 0x0c |
+| 7 | race day (`+0x388 != 0`): stop 0x1e; cpGameStats::init (0x417a10); track = 5; find the schedule record with `week == clock/36`: if `registered == 0`: event id 0 (HR) -> Shopper HR 0x15, else -> Shopper events 0x14 with shopper `+0x388 = record index`; in both cases shopper return target `+0x38c = 9`. If registered: if `eventId != 0` or current car `+0x6c (u16) > 1`: cpGameStats::startDrag (0x4184e0)(race setup, record.class) -> Dragstrip 0x0e; else nothing. Not race day -> Calendar 0x0f. |
+| 9 | Map_BackToGarage (0x441bd0): stop 0x1e -> Garage 0x0c |
 
-Track ids written to `DAT_004a04f0`: 0 country road, 1 office park, 2 main street, 3 river, 4 lake, 5 drag strip
+Track ids written to `g_RaceLocation` (0x4a04f0): 0 country road, 1 office park, 2 main street, 3 river, 4 lake, 5 drag strip
 (the Racers screen uses 0..4 to pick `racer_location_*` and racer ids `track*10 + n`).
 
 ## Keyboard (update 00441b90)
 
-- Esc (1): FUN_00441bd0 (stop 0x1e, -> Garage).
-- Enter (0x1c): FUN_00441bf0: stop 0x1e and set `DAT_004a0354 = 1` (the leave-menus/start-race request flag
+- Esc (1): Map_BackToGarage (0x441bd0) (stop 0x1e, -> Garage).
+- Enter (0x1c): Map_DebugStartRace (0x441bf0): stop 0x1e and set `g_RaceStartRequested (0x4a0354) = 1` (the leave-menus/start-race request flag
   also set by the garage test-drive path, 0043d360) without configuring a track [INFERENCE: leftover debug shortcut].
 
 ## Sound
 
-Enter: if `DAT_004a0a9c == 0` (not during menu-system start-up) and once-flag `DAT_004a0db0 == 0`:
+Enter: if `g_MenuPreloading (0x4a0a9c) == 0` (not during menu-system start-up) and once-flag `g_VoiceTipPlayed_RaceMap (0x4a0db0) == 0`:
 set it and play 0x1e (Starting_a_Race.ogg). Voice tip button replays it.
 
 ## UNKNOWN
 
-- Who increments `DAT_004a0d88` (unlocked locations) — outside the UI.
+- Who increments `g_Profile_UnlockedLocations` (0x4a0d88) (unlocked locations) — outside the UI.
 - Meaning of car `+0x6c` (u16, must be >= 2 to race an HR event) — car record owned by car/garage RE.

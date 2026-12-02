@@ -1,4 +1,4 @@
-// The race as an app mode (cpHarleyGame between DAT_004a0354 = 1 and FUN_00423160): loading screen, fixed 60 Hz
+// The race as an app mode (cpHarleyGame between g_RaceStartRequested (0x4a0354) = 1 and Race_ProcessResults (0x423160)): loading screen, fixed 60 Hz
 // RaceSession driven by hr_input, RaceView + Hud rendering, engine and game sounds, pause/exit dialog, the
 // post-race replay with bullet time, and the hand-back to the menus (career result applied, next screen).
 //
@@ -50,8 +50,8 @@ struct RaceServices {
     bool textureDetailLow = false;           // game option 8 == 0: D3DTSS_MAXMIPLEVEL 1
     ui::Painter* painter = nullptr;          // attached menu painter for the loading bar (nullable: own one)
     std::filesystem::path saveDir;           // magazine covers are written under <saveDir>/<profile covers dir>
-    std::function<bool()> saveProfile;       // FUN_0045f630, run after a cover is earned (nullable)
-    std::function<void(double)> recordHiScore; // FUN_004265d0: best-times list insert under the profile name (nullable)
+    std::function<bool()> saveProfile;       // Profile_Save (0x45f630), run after a cover is earned (nullable)
+    std::function<void(double)> recordHiScore; // HiScores_Insert (0x4265d0): best-times list insert under the profile name (nullable)
 };
 
 // The race the next RaceMode::create() of the app runs (set by Quick Race, Racers, Dragstrip).
@@ -62,7 +62,7 @@ bool hasPendingRace();
 // gGameStats after the last race (read by the result screens).
 struct LastRace {
     RaceType type = RaceType::None;
-    int state = 0; // race+0x32c
+    int state = 0; // result state, race.md §6 (cpHarleyGame +0x32c)
     game::RaceResult result;
     bool valid = false;
 };
@@ -100,7 +100,7 @@ private:
     void simTick();
     void render(int winW, int winH, double alpha);
     void leave();
-    void takeCover(); // FUN_0041cca0 @0x41d105: COVER%i.JPG = screenshot scaled to 800x600 under magazine_%02i.tga
+    void takeCover(); // Race_UpdateScene (0x41cca0) @0x41d105: COVER%i.JPG = screenshot scaled to 800x600 under magazine_%02i.tga
 
     RaceServices svc_;
     std::unique_ptr<scene::SceneContext> ctx_;
@@ -113,7 +113,7 @@ private:
     game::RaceResult result_;
     bool applied_ = false, done_ = false, paused_ = false, quit_ = false, coverChecked_ = false;
     int cover_ = 0; // race scene +0x0c: 10 when the Hot Rod Tour final is won, counts down per frame, shot at 1
-    double acc_ = 0, bullet_ = 0, orbit_ = 0, spin_ = 1.0, polar_ = 60.0; // showroom azimuth, spin, polar (FUN_0041dce0)
+    double acc_ = 0, bullet_ = 0, orbit_ = 0, spin_ = 1.0, polar_ = 60.0; // showroom azimuth, spin, polar (Showroom_Update (0x41dce0))
 };
 
 // Registers QuickStats (0x06) and Dragstrip (0x0e) with ui::registerScreen.

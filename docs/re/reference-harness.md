@@ -83,7 +83,7 @@ Registry written by setup (32-bit view, `HKLM\Software\Wow6432Node\…` under Wi
 | symptom | cause | fix |
 |---|---|---|
 | window is 1024x768, 3D drawn in the top-left 800x600, rest of the window unchanged (brown) | `CreateWindowExA` uses a fixed 0x400x0x300 client rect (HotRod 0x46f6xx, cpGameApp ctor 0046ec70); menus are stretched to the full client area, the 3D viewport uses `RES_WIDTH/HEIGHT` 800x600 | none needed: `cap.sh` crops nothing; analysis crops `800x600+0+0` for 3D frames |
-| game freezes whenever another Wine process exits | the message loop FUN_0046e790 calls `WaitMessage` while `app+0x30` (active) is 0; `WM_ACTIVATEAPP(0)` clears it when `app+0x32` (fullscreen flag, set via vtable slot 0x24) is set. Under plain Xwayland the game kept being deactivated | run inside a **Wine virtual desktop** (`explorer /desktop=HotRodRef,1024x768`); `wkey.exe` attaches to that desktop (`OpenDesktopA`+`SetThreadDesktop`) |
+| game freezes whenever another Wine process exits | the message loop App_MessageLoop (0x46e790) calls `WaitMessage` while `app+0x30` (active) is 0; `WM_ACTIVATEAPP(0)` clears it when `app+0x32` (fullscreen flag, set via vtable slot 0x24) is set. Under plain Xwayland the game kept being deactivated | run inside a **Wine virtual desktop** (`explorer /desktop=HotRodRef,1024x768`); `wkey.exe` attaches to that desktop (`OpenDesktopA`+`SetThreadDesktop`) |
 | W (accelerate) ignored, F3/Esc work | Wine exposed a USB keyboard (VID_3434 PID_0522) as a DirectInput joystick and `CONTROLLER -1` auto-selects it | `CONTROLLER 0` in `cfg/gameoptions.ini`; WineBus `DisableHidraw=1`, `DisableInput=1`, `Enable SDL=0` |
 | game cursor lands in the wrong place | the game reads relative DirectInput mouse deltas ×2, Wine applies pointer acceleration and stops deltas at the screen edge | `HKCU\Control Panel\Mouse\MouseSpeed=0`, relative steps ≤ 5 mickeys, homing into the cursor clamp (§4) |
 | `FULL_SCREEN 1` | — | `FULL_SCREEN 0` (windowed; DXVK reports `Windowed: true`, back buffer X8R8G8B8 + D16 although `RES_DEPTH 16`) |
@@ -187,7 +187,7 @@ Tach (pixel-read) rise rate, x100 rpm/s while 25..55: 1st gear ≈ 34.4 (all fiv
 ### 6.4 Live vehicle memory log (`memlog.exe`)
 Linux tools cannot read the guest (`/proc/<pid>/mem` EACCES, Yama ptrace_scope=1), but a Wine process can:
 `ReadProcessMemory` goes through wineserver, which holds ptrace rights. `memlog.c` (built by `build.sh`) finds the
-first object whose first dword is a given vtable (player vehicle 0x479824) in committed RW memory, then polls every
+first object whose first dword is a given vtable (player vehicle vt_PlayerVehicle 0x479824) in committed RW memory, then polls every
 1 ms and prints a line whenever a field changes; with `MEMLOG_RAW=<file>` it also writes raw records
 `float ms, vehicle[0x400], jeep[0x400]` (jeep = `*(vehicle+0xd4)`). `fpsrun.sh` starts it when
 `HR_MEMLOG="180:f 14c:i 2e0:f d4>4c:f"` is set → `<run>/memlog.txt`, `memlog.bin`; `memlog_race.csv` is the race
@@ -241,13 +241,13 @@ Note: one fps60 attempt died with `VK_ERROR_DEVICE_LOST` right after DXVK enable
 
 ### 6.5 Low-lag timed runs (`timedrun.sh`, `wkey timed`)
 `wkey timed <upshift-ms,...|tach:x> [brake <release-ms>]` drives a race from the game's own memory
-(ReadProcessMemory, §6.4): race object `DAT_004bd0ac`, started `+0x298`, race clock `+0x278`, green time `+0x268`,
+(ReadProcessMemory, §6.4): race object `g_RaceGame` (0x4bd0ac), started `+0x298`, race clock `+0x278`, green time `+0x268`,
 vehicle `+0x310`. 1st gear (E) is pressed as soon as `started` becomes 1; upshifts when race clock − green ≥ the
 given times (or when the game tach `vehicle+0x2e0` ≥ x). `brake`: Space held during the countdown, 1st gear when
 the countdown is 3.0..2.1 s (legal with Brake held), Space released `release-ms` after green. One line per game
 frame: `t gear cap(0x180) tach(0x2e0) speed(jeep+0x4c) z(vehicle+0x24)` (+ wheel/body IVP speeds with
-`WKEY_WHEELS=1`), `# gear N at t` when the game's gear field changes, and `result playerET (0x4a07d0) topSpeed
-(0x4a07e0, displayed mph max)`. The E tap is held `WKEY_TAP` ms (default 60; a 30 ms tap was missed at 30 fps) and
+`WKEY_WHEELS=1`), `# gear N at t` when the game's gear field changes, and `result playerET (g_PlayerET 0x4a07d0) topSpeed
+(g_RaceTopSpeed 0x4a07e0, displayed mph max)`. The E tap is held `WKEY_TAP` ms (default 60; a 30 ms tap was missed at 30 fps) and
 released by the poll loop, so no frame is skipped. `timedrun.sh <fps> <row|quick> <dir> <runs> <args>` loads the
 profile and repeats Test Track → Race! → driver → F3 → Go to Garage.
 
@@ -287,7 +287,7 @@ falls between rows at 60 fps and kept the last-loaded STOCKE selected (garage sc
 profile snapshot (`analysis/reference/saves/s03_before_ai60` = STOCKE before these races), starts the game, goes
 Garage → RACE!! → location pin → racer → Race! → Last Minute Race! and runs `wkey timed`, which also logs the AI car
 (`race+0x318`, after `ai`: z, speed jeep+0x4c, gear +0x14c, cap +0x180, tach +0x2e0, body core speed[3]) and prints
-`oppET` (0x4a07cc). The street roster is re-rolled on every visit to the racers screen (also after restoring the
+`oppET` (g_OpponentET 0x4a07cc). The street roster is re-rolled on every visit to the racers screen (also after restoring the
 same saves), so racers are matched by a name template (exit 2 = not on the street this visit). `wkey racerslots`
 prints the racers screen's track `+0x396`, slot values `+0x398[6]` (racer id = slot + track·10) and selected slot
 `+0x384`; display x positions 105/227/331/453/575/698 map to array slots 2/5/0/4/1/3. A part blow-up of the player car
@@ -298,7 +298,7 @@ Country Road and Drag Strip are unlocked until `respectMilestone` (file 0x150, m
 save was edited to 4 (`saves/s04_moisdne_tier4`, a fixture, not a played career). Drag strip: Calendar → REGISTER
 (Auto Shopper Upcoming Events: brackets 20-22 / 15-20 / 12-15 / sub-12 with fee; checkbox + REGISTER! + YES) →
 SKIP → YES → Dragstrip 0x0e (`screens/dragstrip.png`). The stage-3 run needed **one memory write** (`wkey poke`):
-curStage 0x4a080c = 3 and stageWon[0] 0x4a0814 = 1 on the dragstrip screen before Race!, since no 180 hp car
+curStage g_DragCurStage 0x4a080c = 3 and stageWon[0] g_DragStageWon 0x4a0814 = 1 on the dragstrip screen before Race!, since no 180 hp car
 qualifies sub-12; the bracket target table (11.0/9.8/9.0) was not touched.
 
 | opponent (TIME in Racer##.ini / target) | location | AI ET at 60 fps | AI first motion | AI max speed (t) | file (`runs/ai60/`) |

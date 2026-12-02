@@ -27,15 +27,15 @@ public:
     int count() const { return count_; }
     int currentIndex() const { return current_; }
 
-    // FUN_0045fd80: missing file => the original writes the current *profile* (quirk) and keeps zeros.
+    // Profile_LoadMaster (0x45fd80): missing file => the original writes the current *profile* (quirk) and keeps zeros.
     bool loadMaster(const game::Career* career = nullptr);
-    bool saveMaster() const; // FUN_0045fe20
-    std::vector<Summary> list(const game::Profile& current) const; // FUN_0045fe80 (at most 8)
-    bool load(int index, game::Career& career);                    // FUN_0045e970
-    bool saveCurrent(const game::Career& career) const;            // FUN_0045f630
-    bool create(std::string_view name, game::Career& career);      // FUN_0045e530 + FUN_0044c400; false when count >= 8
-    bool remove(int index, game::Career& career);                  // FUN_0044cf30
-    bool differsFromFile(int index, const game::Profile& p) const; // FUN_0045fc70
+    bool saveMaster() const; // Profile_SaveMaster (0x45fe20)
+    std::vector<Summary> list(const game::Profile& current) const; // Profile_BuildList (0x45fe80) (at most 8)
+    bool load(int index, game::Career& career);                    // Profile_Load (0x45e970)
+    bool saveCurrent(const game::Career& career) const;            // Profile_Save (0x45f630)
+    bool create(std::string_view name, game::Career& career);      // Profile_Create (0x45e530) + ProfileMenu_CommitName (0x44c400); false when count >= 8
+    bool remove(int index, game::Career& career);                  // ProfileMenu_RemoveProfile (0x44cf30)
+    bool differsFromFile(int index, const game::Profile& p) const; // Profile_DiffersFromFile (0x45fc70)
 
     std::filesystem::path profilePath(int index) const;
 

@@ -54,7 +54,7 @@ public:
         } else {
             v_ = {0.0, 0.5, 0.0};
         }
-        if (menu_.claimVoiceTip(13)) { // DAT_004a0dc0
+        if (menu_.claimVoiceTip(13)) { // g_VoiceTipPlayed_LastMinute (0x4a0dc0)
             menu_.playSound(gsnd::LastMinuteTip);
         }
     }
@@ -155,8 +155,8 @@ private:
         for (std::size_t i = 0; i < 3; ++i) car->tweak[i] = v_[i];
         auto p = race::takePendingRace();
         if (!p) return; // the caller prepares the race (garage test track, racers, dragstrip)
-        p->player = race::carSpec(*c, *car); // FUN_00408b20 with the new tweaks
-        // FUN_004628c0(career, 2) unless a drag event; street races already got their 2 h in Career::startStreetRace.
+        p->player = race::carSpec(*c, *car); // Car_BuildRaceCarRecord (0x408b20) with the new tweaks
+        // Career_AdvanceClock (0x4628c0)(career, 2) unless a drag event; street races already got their 2 h in Career::startStreetRace.
         if (p->type == game::RaceType::TestTrack) c->advanceTime(2);
         race::setPendingRace(std::move(*p));
         menu_.requestRace();

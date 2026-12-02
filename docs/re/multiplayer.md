@@ -3,7 +3,7 @@
 Sources: `analysis/decomp/HotRod/decomp.c` (Ghidra 12), objdump of `HotRod.exe`, constants read from the PE.
 Modules `cpDPFrame.cpp` (0x40dc40..0x40ff10), `cpDPMessages.cpp` (0x4103d0..0x411b00), `cpDPSession.cpp`
 (0x412070..0x412ed0), `cpGameSpyQuery.cpp` (0x417100..0x417700), GameSpy QR1 SDK (0x46e3a0..0x46f000),
-remote car `cpJeepNet` (vtable 0x4798ec). UI side: `screens/multiplayer.md`. Race side: `race.md` §6 (type 3).
+remote car `cpJeepNet` (vtable vt_cpJeepNet 0x4798ec). UI side: `screens/multiplayer.md`. Race side: `race.md` §6 (type 3).
 Tags as in `research.md`: [VERIFIED] read in code, [INFERENCE] reasoned, UNKNOWN.
 
 ## 1. Summary
@@ -26,61 +26,61 @@ GUIDs (read from HotRod.exe):
 
 | address | GUID | identity |
 |---|---|---|
-| 0x47a138 | d1eb6d20-8923-11d0-9d97-00a0c90a43cb | CLSID_DirectPlay |
-| 0x47a148 | 0ab1c531-4745-11d1-a7a1-0000f803abfc | IID_IDirectPlay4A |
-| 0x47a108 | 2fe8f810-b2a5-11d0-a787-0000f803abfc | CLSID_DirectPlayLobby |
-| 0x47a118 | 2db72491-652c-11d1-a7a8-0000f803abfc | IID_IDirectPlayLobby3A |
-| 0x47a128 | 36e95ee0-8577-11cf-960c-0080c7534e82 | DPSPGUID_TCPIP |
-| 0x47a0f8 | 07d916c0-e0af-11cf-9c4e-00a0c905425e | DPAID_ServiceProvider |
-| 0x47a0e8 | c4a54da0-e0af-11cf-9c4e-00a0c905425e | DPAID_INet |
-| 0x47a0d8 | e4524541-8ea5-11d1-8a96-006097b01411 | DPAID_INetPort |
-| 0x477e38 | **4de1b25b-baf0-42f6-aac5-71405827e671** | application GUID (`guidApplication`, DPFrame+8) |
+| k_CLSID_DirectPlay 0x47a138 | d1eb6d20-8923-11d0-9d97-00a0c90a43cb | CLSID_DirectPlay |
+| k_IID_IDirectPlay4A 0x47a148 | 0ab1c531-4745-11d1-a7a1-0000f803abfc | IID_IDirectPlay4A |
+| k_CLSID_DirectPlayLobby 0x47a108 | 2fe8f810-b2a5-11d0-a787-0000f803abfc | CLSID_DirectPlayLobby |
+| k_IID_IDirectPlayLobby3A 0x47a118 | 2db72491-652c-11d1-a7a8-0000f803abfc | IID_IDirectPlayLobby3A |
+| k_DPSPGUID_TCPIP 0x47a128 | 36e95ee0-8577-11cf-960c-0080c7534e82 | DPSPGUID_TCPIP |
+| k_DPAID_ServiceProvider 0x47a0f8 | 07d916c0-e0af-11cf-9c4e-00a0c905425e | DPAID_ServiceProvider |
+| k_DPAID_INet 0x47a0e8 | c4a54da0-e0af-11cf-9c4e-00a0c905425e | DPAID_INet |
+| k_DPAID_INetPort 0x47a0d8 | e4524541-8ea5-11d1-8a96-006097b01411 | DPAID_INetPort |
+| k_DPlayApplicationGuid 0x477e38 | **4de1b25b-baf0-42f6-aac5-71405827e671** | application GUID (`guidApplication`, DPFrame+8) |
 
-Framework object `DAT_0049a950` (0x280 bytes, ctor `FUN_0040dc40`), created when the main menu MULTIPLAYER button
-is pressed. `FUN_0040e080` first asks `IDirectPlayLobby3::GetConnectionSettings` whether the game was **lobby
+Framework object `g_NetFramework` (0x49a950) (0x280 bytes, ctor `cpDPFrame::cpDPFrame` (0x40dc40)), created when the main menu MULTIPLAYER button
+is pressed. `cpDPFrame::checkLobbyLaunch` (0x40e080) first asks `IDirectPlayLobby3::GetConnectionSettings` whether the game was **lobby
 launched** (GameSpy Arcade / any DirectPlay lobby: "Lobbied Session", "Launching Lobby[ as Host]"); then race type
-3 is set directly (0x40e288). Otherwise "Not Lobbied" and the setup screens run.
+3 is set directly (cpDPFrame::checkLobbyLaunch+0x208 0x40e288). Otherwise "Not Lobbied" and the setup screens run.
 
 | step | function | DirectPlay call |
 |---|---|---|
-| connect | `FUN_0040eb70(net, "Internet TCP/IP", address)` | `CoCreateInstance(CLSID_DirectPlay, IID_IDirectPlay4A)`, enumerates connections, builds a DPADDRESS (`FUN_0040e6e0`: SP + INet host string), `InitializeConnection` (vtbl +0x98) |
-| enumerate | `FUN_0040ef00` | `EnumSessions(desc{guidApplication}, timeout 0 = SP default, cb 0x40ee40, flags 0x81 = AVAILABLE \| RETURNSTATUS)`; blocking. Record = guidInstance + name (+0x10) + dwUser1 (+0x110) |
-| host | `FUN_0040e9e0(net, name, 1)` | `Open(desc, DPOPEN_CREATE)`; desc: `dwFlags 0x44` = MIGRATEHOST \| KEEPALIVE, `dwMaxPlayers 2`, `lpszSessionName "%s's Game"` (@0x48873c), **`dwUser1 = 3`** (race type multiplayer) |
-| join | `FUN_0040e870(net, index)` | `Open(desc{guidInstance}, DPOPEN_JOIN)`; race type := session dwUser1 |
-| player | `FUN_00412cb0` | `CreatePlayer(DPNAME{short = player name}, event, NULL, 0, flags)`: host `0x100` (DPPLAYER_SERVERPLAYER), client 0 |
-| receive | thread `LAB_00412d80` | waits on the player event, `Receive(DPRECEIVE_ALL, buf 0x800)` until empty, copies each message into a mutex (`"GameSyncMutex"`) protected queue (`FUN_00410b70`) |
-| dispatch | `FUN_00410fe0` | main thread drains the queue once per frame (lobby postCursor and race frame end) |
-| send | `FUN_00411a70` | `SendEx(from = own id, to = 0 (all) or player, DPSEND_GUARANTEED, buf, 20 + size, prio 0, timeout 0)` |
-| shutdown | `FUN_00412e80` | stops the thread, releases objects |
+| connect | `cpDPFrame::connect (0x40eb70)(net, "Internet TCP/IP", address)` | `CoCreateInstance(CLSID_DirectPlay, IID_IDirectPlay4A)`, enumerates connections, builds a DPADDRESS (`cpDPFrame::buildDPAddress` (0x40e6e0): SP + INet host string), `InitializeConnection` (vtbl +0x98) |
+| enumerate | `cpDPFrame::enumSessions` (0x40ef00) | `EnumSessions(desc{guidApplication}, timeout 0 = SP default, cb cpDPFrame::enumSessionsCallback 0x40ee40, flags 0x81 = AVAILABLE \| RETURNSTATUS)`; blocking. Record = guidInstance + name (+0x10) + dwUser1 (+0x110) |
+| host | `cpDPFrame::hostSession (0x40e9e0)(net, name, 1)` | `Open(desc, DPOPEN_CREATE)`; desc: `dwFlags 0x44` = MIGRATEHOST \| KEEPALIVE, `dwMaxPlayers 2`, `lpszSessionName "%s's Game"` (s_SessionNameFmt @0x48873c), **`dwUser1 = 3`** (race type multiplayer) |
+| join | `cpDPFrame::joinSession (0x40e870)(net, index)` | `Open(desc{guidInstance}, DPOPEN_JOIN)`; race type := session dwUser1 |
+| player | `cpDPSession::createPlayer` (0x412cb0) | `CreatePlayer(DPNAME{short = player name}, event, NULL, 0, flags)`: host `0x100` (DPPLAYER_SERVERPLAYER), client 0 |
+| receive | thread `Net_ReceiveThreadProc` (0x412d80) | waits on the player event, `Receive(DPRECEIVE_ALL, buf 0x800)` until empty, copies each message into a mutex (`"GameSyncMutex"`) protected queue (`Net_QueueReceivedMessage` (0x410b70)) |
+| dispatch | `Net_PollMessages` (0x410fe0) | main thread drains the queue once per frame (lobby postCursor and race frame end) |
+| send | `Net_SendMessage` (0x411a70) | `SendEx(from = own id, to = 0 (all) or player, DPSEND_GUARANTEED, buf, 20 + size, prio 0, timeout 0)` |
+| shutdown | `Net_Shutdown` (0x412e80) | stops the thread, releases objects |
 
-System messages (`FUN_00410e50`, `idFrom == 0`):
+System messages (`Net_HandleSystemMessage` (0x410e50), `idFrom == 0`):
 
 | DPSYS | value | handling |
 |---|---|---|
 | HOST | 0x101 | host migration: if not in a race clear "racing"; host flag := 1; clear both ready flags; send lobby state |
-| CREATEPLAYERORGROUP | 3 | re-enumerate players (`FUN_00412a20`), send lobby state; host with more than one remote: send **Kick (6)** to the new player and `DestroyPlayer` it |
-| DESTROYPLAYERORGROUP | 5 | in a race: remote car marked gone (`FUN_00424950`); remove from the player map, re-enumerate |
+| CREATEPLAYERORGROUP | 3 | re-enumerate players (`cpDPSession::enumeratePlayers` (0x412a20)), send lobby state; host with more than one remote: send **Kick (6)** to the new player and `DestroyPlayer` it |
+| DESTROYPLAYERORGROUP | 5 | in a race: remote car marked gone (`Mp_OnRemoteCarDestroyed` (0x424950)); remove from the player map, re-enumerate |
 | SESSIONLOST etc. | — | not handled |
 
-Player map: `DAT_004a01c8` (0x82c bytes) hash `+0x810` dpid → record; record layout in `screens/multiplayer.md`
+Player map: `g_LobbyPeerManager` (0x4a01c8) (0x82c bytes) hash `+0x810` dpid → record; record layout in `screens/multiplayer.md`
 (+4 name, +0x104/+0x108 loaded flags, +0x120 ready, +0x124 is host, +0x128 lane, +0x12c car record, +0x21c bet
 tier, +0x21e rep).
 
 ## 3. Game messages [VERIFIED]
 
 Every message is `{u32 idFrom, u32 idTo, u32 (local pointer, garbage on the wire), u32 size, u32 type}` (20 bytes)
-followed by `size` payload bytes (`FUN_00411a70`). Dispatch `FUN_00410f30` on `type`; unknown → assert
+followed by `size` payload bytes (`Net_SendMessage` (0x411a70)). Dispatch `Net_DispatchGameMessage` (0x410f30) on `type`; unknown → assert
 "Unknown Game Message".
 
 | type | name | sender (when) | payload | receiver |
 |---|---|---|---|---|
-| 0 | lobby state | `FUN_00411540`: every lobby click, every 5 s in the lobby (`[0x4796d0]=5.0`), garage/profile Back, on DPSYS 3/0x101 | 0x128 bytes, below | `FUN_00411110`: copies into the remote record, mirrors ready → racer-2 ready; a message from the host also sets track, race type 3, GameSpy flag and "racing". In a race with "racing" = 0 the remote car is reset (`FUN_0042bd20`) |
-| 1 | chat | `FUN_00410a70` (Enter in the lobby), `FUN_00410ae0` (speaker "Judge") | `char name[32]; char text[64]` (strncpy) | `FUN_00410b50` → add chat line |
-| 2 | car state | `FUN_00423a10` each race frame (timer `t -= dt·30`, reset 0.1 → effectively every frame) | 0x108 bytes, below | `FUN_00423e40` → remote car snapshot queue (+0x460) |
-| 3 | start race | `FUN_004103f0` host RACE!! | 0x68: `u32 ids[8]` (own id, then remotes), `u32 0`, `u32 order[17]` (1..n) — unused by the receiver | `FUN_004106d0`: clear ready, set up own + remote car, lanes (client lane 1 / host lane 0), level name, `DAT_004a0354 = 1` (load race) |
-| 4 | loaded | `FUN_00410210` once, first race frame (race+0x674) | 10 bytes (unused) | `FUN_00410250`: remote record +0x108 = 1 |
-| 5 | finish time | `FUN_00424760` on local finish (ET) or disqualification (**100.0**) | `double et` | `FUN_00424900`: race+0x2d0 = et; clears "last won" if the remote was faster |
-| 6 | kick | `FUN_00410390` host to a third player | 10 bytes (unused) | `FUN_004103d0`: shut network, main menu |
+| 0 | lobby state | `Mp_SendLobbyState` (0x411540): every lobby click, every 5 s in the lobby (`[0x4796d0]=5.0`), garage/profile Back, on DPSYS 3/0x101 | 0x128 bytes, below | `Mp_OnLobbyStateMsg` (0x411110): copies into the remote record, mirrors ready → racer-2 ready; a message from the host also sets track, race type 3, GameSpy flag and "racing". In a race with "racing" = 0 the remote car is reset (`0x42bd20`) |
+| 1 | chat | `Mp_SendChat` (0x410a70) (Enter in the lobby), `Mp_SendChatAsSpeaker` (0x410ae0) (speaker "Judge") | `char name[32]; char text[64]` (strncpy) | `Mp_OnChatMsg` (0x410b50) → add chat line |
+| 2 | car state | `Mp_SendCarState` (0x423a10) each race frame (timer `t -= dt·30`, reset 0.1 → effectively every frame) | 0x108 bytes, below | `Mp_OnCarState` (0x423e40) → remote car snapshot queue (+0x460) |
+| 3 | start race | `Mp_SendStartRace` (0x4103f0) host RACE!! | 0x68: `u32 ids[8]` (own id, then remotes), `u32 0`, `u32 order[17]` (1..n) — unused by the receiver | `Mp_OnStartRace` (0x4106d0): clear ready, set up own + remote car, lanes (client lane 1 / host lane 0), level name, `g_RaceStartRequested (0x4a0354) = 1` (load race) |
+| 4 | loaded | `Mp_SendLoaded` (0x410210) once, first race frame (race+0x674) | 10 bytes (unused) | `Mp_OnLoaded` (0x410250): remote record +0x108 = 1 |
+| 5 | finish time | `Mp_SendFinishTime` (0x424760) on local finish (ET) or disqualification (**100.0**) | `double et` | `Mp_OnFinishTime` (0x424900): race+0x2d0 = et; clears "last won" if the remote was faster |
+| 6 | kick | `Mp_SendKick` (0x410390) host to a third player | 10 bytes (unused) | `Mp_ShutdownAndReturnToMenu` (0x4103d0): shut network, main menu |
 
 ### Lobby state (type 0, 0x128 bytes)
 
@@ -91,17 +91,17 @@ followed by `size` payload bytes (`FUN_00411a70`). Dispatch `FUN_00410f30` on `t
 | 0x24 | u16 | track 0..5 |
 | 0x28 | u32 | is host |
 | 0x2c | u32 | Notify GameSpy |
-| 0x30 | u16 | peers racing (lobby `DAT_0049e980`) |
-| 0x34 | 0xF0 | car record (`FUN_00408b20`, physics.md §2): +0 quarter time, +8 **MSVC6 `std::string` object** (CMX name), +0x18.. paint floats, +0x30 char[160], +0xd0 u16 nitro level, +0xd4..+0xec seven mods |
-| 0x124 | u16 | bet tier (`FUN_004605c0`) |
-| 0x126 | u16 | rep (`FUN_00463b60`) |
+| 0x30 | u16 | peers racing (lobby `g_LobbyPeersRacing` (0x49e980)) |
+| 0x34 | 0xF0 | car record (`Car_BuildRaceCarRecord` (0x408b20), physics.md §2): +0 quarter time, +8 **MSVC6 `std::string` object** (CMX name), +0x18.. paint floats, +0x30 char[160], +0xd0 u16 nitro level, +0xd4..+0xec seven mods |
+| 0x124 | u16 | bet tier (`Profile_UpdateRespectLevel` (0x4605c0)) |
+| 0x126 | u16 | rep (`Profile_GetTotalRespect` (0x463b60)) |
 
 Quirk [VERIFIED code, consequence INFERENCE]: the car record embeds a `std::string` by value, so the sender's heap
 pointer travels over the wire and the receiver does `string::assign(remoteObject)` — it copies `len` bytes from
 that foreign address in its own process. Both machines run the same exe with similar heap layouts, so this
 usually reads *some* string (possibly the receiver's own car name); it may also crash.
 
-### Car state (type 2, 0x108 bytes, static buffer 0x4a08e0)
+### Car state (type 2, 0x108 bytes, static buffer g_MpCarStateBuffer 0x4a08e0)
 
 | off | content |
 |---|---|
@@ -122,13 +122,13 @@ for 2700 frame units (= 90 s) it is marked dead (+0x7e0).
 
 1. Host lobby RACE!! (remote present and remote ready; local ready not required) → type 3, both load the level.
 2. First race frame: each side sends **Loaded (4)**.
-3. `FUN_004244c0` (every frame): until every remote record has +0x108 (or +0x104) set, the countdown race+0x290
-   does not run (the extra delay `0x4a0a38` is 0). So each machine starts its own christmas tree when it receives
+3. `Race_UpdateMpCountdownSync` (0x4244c0) (every frame): until every remote record has +0x108 (or +0x104) set, the countdown race+0x290
+   does not run (the extra delay g_MpTreeStartDelay `0x4a0a38` is 0). So each machine starts its own christmas tree when it receives
    the peer's Loaded — the start skew equals the one-way latency; there is no agreed start time.
 4. Per frame: send car state (3).
 5. Finish (ev 1): ET = race clock − green time; send type 5; won if remote ET < 0 (not finished) or local < remote.
    DQ (ev 4, jump start / lane): send **100.0**, state 4. The 30 s timeout (ev 2) is ignored in type 3.
-6. Race over when both ETs > 0 (`FUN_004244c0`); "racing" cleared; results `FUN_00423160` case 3 (race.md §6),
+6. Race over when both ETs > 0 (`Race_UpdateMpCountdownSync` (0x4244c0)); "racing" cleared; results `Race_ProcessResults` (0x423160) case 3 (race.md §6),
    then back to the lobby 0x19, which shows the winner banner and pays the bet to the winner only.
 
 Host vs client: host lane SPAWNPOINT01 (race+0x11c = 0), client SPAWNPOINT02; the lane rule's distance is negated
@@ -143,9 +143,9 @@ on the client (race.md §7).
 - No reconnect, no version check beyond the application GUID.
 
 - **No race timeout, no car check.** In type 3 the 30 s timeout (ev 2) is ignored and the race only ends when both
-  ETs are known (`FUN_004244c0`); there is no Escape/abort during the race (Escape only skips the flyover,
-  race.md §3). The lobby never calls the raceable check FUN_00406130 (its callers are at 0x40646f, 0x423755,
-  0x42380c, 0x4349d5, 0x43dcfb, 0x43ddcc, 0x43ddfa, 0x440097, 0x453255, none in the lobby 0x443xxx–0x445xxx). An
+  ETs are known (`Race_UpdateMpCountdownSync` (0x4244c0)); there is no Escape/abort during the race (Escape only skips the flyover,
+  race.md §3). The lobby never calls the raceable check cpCarStats::isRaceable (0x406130) (its callers are at cpCarStats::getHorsePower+0x1f 0x40646f, Race_ProcessResults+0x5f5 0x423755,
+  Race_ProcessResults+0x6ac 0x42380c, 0x4349d5, Garage_OnClick+0x99b 0x43dcfb, Garage_OnClick+0xa6c 0x43ddcc, Garage_OnClick+0xa9a 0x43ddfa, LastMinute_Enter+0xe7 0x440097, Career_ApplyStreetRaceResult+0x125 0x453255, none in the lobby 0x443xxx–0x445xxx). An
   unraceable car (hp 0) still creeps forward and finishes eventually, or gets DQ'd. A player who stops completely
   holds both machines in the race until one of them quits the game, which drops the peer. The port keeps this:
   `RaceLink::over()` also ends the race after the local finish if the peer is lost.
@@ -167,9 +167,9 @@ Decision: native protocol only. Cross-play with the 2003 exe is not worth the ef
 
 ## 7. GameSpy query & reporting [VERIFIED]
 
-`FUN_00417190` (host Next/Enter with "Notify GameSpy" on and TCP/IP; logs "GAMESPY: Notified."):
-`qr_init(NULL, ip NULL, baseport 0, gamename "moutlawne", secret "ydxboe", basic 0x417120, info 0x417100,
-rules 0x4170e0, players 0x4170c0, userdata 0x4a03d8)` (arguments verified in the disassembly at 0x4171e2..0x417249).
+`GameSpy_StartQueryReport` (0x417190) (host Next/Enter with "Notify GameSpy" on and TCP/IP; logs "GAMESPY: Notified."):
+`qr_init(NULL, ip NULL, baseport 0, gamename "moutlawne", secret "ydxboe", basic GameSpy_BasicCallback 0x417120, info 0x417100,
+rules GameSpy_RulesCallback 0x4170e0, players GameSpy_PlayersCallback 0x4170c0, userdata g_GameSpyUserData 0x4a03d8)` (arguments verified in the disassembly at 0x4171e2..0x417249).
 `baseport 0` → the SDK binds an **ephemeral UDP port** (getsockname) as the query port and announces it with
 `\heartbeat\<port>\gamename\moutlawne` to `master.gamespy.com` UDP **27900** (0x6cfc). Responses:
 

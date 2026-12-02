@@ -17,7 +17,7 @@ namespace {
 
 namespace sid = ui::screen_id;
 
-constexpr std::array<int, 14> kShelfRid = {7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24}; // DAT_0048bb4c
+constexpr std::array<int, 14> kShelfRid = {7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21, 22, 23, 24}; // k_GarageShelfRids (0x48bb4c)
 constexpr std::array<std::uint8_t, 14> kShelfKey = {0xf4, 0xf0, 0xec, 0xe8, 0xe4, 0xe0, 0xdc,
                                                     0xd4, 0xd0, 0xcc, 0xc8, 0xc4, 0xc0, 0xbc};
 constexpr std::array<int, 7> kStatRid = {4, 6, 14, 15, 17, 25, 26};
@@ -42,7 +42,7 @@ public:
         sellPart_ = sellCar_ = onBlocks_ = false;
         cooldown_ = 0;
         auto* c = career();
-        if (c && !menu_.initialising()) c->enterGarage(); // FUN_00461e60 side effect
+        if (c && !menu_.initialising()) c->enterGarage(); // Career_CollectPartIcons (0x461e60) side effect
         addStatic("menu\\garage\\garage_select.tga", 2, 0, 0, true);
         addStatic("menu\\garage\\garage_no_durable.tga", 2, 0, 0, true);
         addStatic("menu\\garage\\garage_broken.tga", 2, 0, 0, true);
@@ -54,7 +54,7 @@ public:
         addPopup("menu\\garage\\garage_sellcar_popup.jpg", &sellCar_, 1, 212, 194);
         addPopup("menu\\garage\\garage_onblocks_popup.jpg", &onBlocks_, 0, 212, 194);
         icons_.clear();
-        if (c) { // FUN_00461e60: unique icons of the shelf, then of the current car's installed parts
+        if (c) { // Career_CollectPartIcons (0x461e60): unique icons of the shelf, then of the current car's installed parts
             auto addIcon = [&](const game::Part& p) {
                 const auto* pd = p.info(c->data());
                 if (!pd || icons_.contains(pd->graphic)) return;
@@ -85,7 +85,7 @@ public:
         if (menu_.initialising()) return;
         stage_.unload();
         if (car) stage_.load(*c, *car);
-        if (menu_.claimVoiceTip(12)) { // DAT_004a0dbc
+        if (menu_.claimVoiceTip(12)) { // g_VoiceTipPlayed_Garage (0x4a0dbc)
             menu_.playSound(gsnd::GarageTip);
         }
     }
@@ -139,7 +139,7 @@ public:
     {
         auto* c = career();
         const double dt = menu_.frameDt();
-        if (c && menu_.rightClicked() && !popupOpen()) // FUN_0043ee40
+        if (c && menu_.rightClicked() && !popupOpen()) // Garage_OnRightClickDescription (0x43ee40)
             if (const int s = installedSlotAt(menu_.mouseX(), menu_.mouseY()); s >= 0) {
                 sel_ = s + 14;
                 desc_ = true;
@@ -281,11 +281,11 @@ public:
         const auto pr = popupInput();
         auto* c = career();
         if (pr.answered) {
-            if (pr.yes && c && pr.index == 1) { // FUN_0043ed20 YES
+            if (pr.yes && c && pr.index == 1) { // Garage_SellShelfPart (0x43ed20) YES
                 const int k = page_ * 14 + sel_;
                 if (sel_ >= 0 && sel_ < 14) c->sellShelfPart(k);
                 sel_ = -1;
-            } else if (pr.yes && c && pr.index == 2) { // FUN_00460c40
+            } else if (pr.yes && c && pr.index == 2) { // Career_SellCurrentCar (0x460c40)
                 c->sellCurrentCar();
                 menu_.switchTo(sid::Garage);
             }
@@ -293,7 +293,7 @@ public:
         }
         if (pr.index != 3 && menu_.keyboard().consume(ui::dik::Escape)) { // Yes/No popups do not swallow Esc
             stage_.unload();
-            menu_.stopSound(gsnd::GarageTip); // FUN_0043e560
+            menu_.stopSound(gsnd::GarageTip); // Garage_OnBack (0x43e560)
             menu_.switchTo(menu_.services().gameMode == 3 ? sid::MultiLobby : sid::Profile);
         }
     }
@@ -379,7 +379,7 @@ private:
                 return;
             }
             dragging_ = true;
-            for (const auto& h : hits()) // FUN_0042feb0: grab offset from the HIT rect's top-left
+            for (const auto& h : hits()) // cpMenu::findElementByPickKey (0x42feb0): grab offset from the HIT rect's top-left
                 if (h.contains(mx, my)) {
                     grabX_ = mx - static_cast<int>(h.x0);
                     grabY_ = my - static_cast<int>(h.y0);
@@ -400,7 +400,7 @@ private:
         }
     }
 
-    void install(game::Career& c) // FUN_0043e5a0 shelf -> car
+    void install(game::Career& c) // Garage_InstallOrUninstallPart (0x43e5a0) shelf -> car
     {
         const int k = page_ * 14 + sel_;
         if (k >= static_cast<int>(c.profile().shelf.size()) || !c.profile().currentCar()) return;
@@ -411,7 +411,7 @@ private:
         sel_ = -1;
     }
 
-    void sellPartAsk() // FUN_0043ed20 (ask)
+    void sellPartAsk() // Garage_SellShelfPart (0x43ed20) (ask)
     {
         auto* c = career();
         if (sel_ == -1 || !c) return;

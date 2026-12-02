@@ -28,7 +28,7 @@ namespace dik = ui::dik;
 
 bool cursorOn(const ui::MenuSystem& m) { return std::sin(m.time() * 1000.0 * 0.01) > 0; } // sin(GetTickCount*.01)
 
-// FUN_004450e0 / FUN_00442980: first newly pressed key with a DIK->char mapping (consumed), 0 when none.
+// MpConnect_ReadTypedChar (0x4450e0) / MpLobby_ReadTypedChar (0x442980): first newly pressed key with a DIK->char mapping (consumed), 0 when none.
 char typedChar(ui::Keyboard& kb) {
     for (int d = 1; d < 256; ++d) {
         const char c = ui::dikChar(d);
@@ -138,7 +138,7 @@ public:
         if (mode_ == 0) {
             if (k == 0xf4) {
                 st_->notifyGameSpy = !st_->notifyGameSpy;
-                menu_.saveOptions(); // FUN_00416520
+                menu_.saveOptions(); // cpGameOptions::save (0x416520)
             } else if (k == 0xfc) {
                 menu_.switchTo(sid::MultiInternet);
             } else if (k == 0xf8) {
@@ -213,7 +213,7 @@ private:
         menu_.switchTo(sid::Main);
     }
 
-    // FUN_0040ef00 (blocking enumeration); none -> "No Session Found".
+    // cpDPFrame::enumSessions (0x40ef00) (blocking enumeration); none -> "No Session Found".
     void enumerate(const std::string& target)
     {
         st_->sessions = st_->browser().search(target, net::kDefaultPort, std::chrono::milliseconds(800));
@@ -404,7 +404,7 @@ public:
         auto& sv = menu_.services();
         if (st_->remote) {
             st_->remoteReady = st_->remote->ready;
-            if (st_->winner == 1 && !st_->prizePaid) { // bet to the winner (FUN_00463e70), Judge line
+            if (st_->winner == 1 && !st_->prizePaid) { // bet to the winner (Profile_AddMoney (0x463e70)), Judge line
                 st_->prizePaid = true;
                 const int bet = net::mpBet(game::respectLevelFor(st_->localRep(menu_)), st_->remote->betTier);
                 if (sv.career) sv.career->addMoney(bet);
@@ -456,7 +456,7 @@ private:
         menu_.switchTo(sid::Main);
     }
 
-    void sendState() // FUN_00411540
+    void sendState() // Mp_SendLobbyState (0x411540)
     {
         if (!st_->net) return;
         net::LobbyState s;
@@ -472,7 +472,7 @@ private:
         st_->net->sendLobby(s);
     }
 
-    void pollNetwork() // FUN_00410fe0
+    void pollNetwork() // Net_PollMessages (0x410fe0)
     {
         if (!st_->net) return;
         st_->net->poll();
@@ -481,7 +481,7 @@ private:
         while (st_->net->nextEvent(e)) {
             switch (e.kind) {
             case K::PeerJoined: sendState(); break; // DPSYS_CREATEPLAYERORGROUP
-            case K::Lobby: // FUN_00411110
+            case K::Lobby: // Mp_OnLobbyStateMsg (0x411110)
                 if (e.lobby.isHost && !st_->hostFlag) {
                     st_->track = e.lobby.track;
                     st_->notifyGameSpy = e.lobby.notifyGameSpy;
@@ -492,7 +492,7 @@ private:
                 st_->remoteReady = e.lobby.ready;
                 break;
             case K::Chat: addLine(e.chat.name, e.chat.text); break;
-            case K::StartRace: // FUN_004106d0
+            case K::StartRace: // Mp_OnStartRace (0x4106d0)
                 st_->localReady = false;
                 startRace();
                 return; // the rest of the queue is for the race / the lobby after it
@@ -506,7 +506,7 @@ private:
                 st_->localReady = st_->remoteReady = false;
                 sendState();
                 break;
-            case K::Rejected: // Kick (6) -> FUN_004103d0
+            case K::Rejected: // Kick (6) -> Mp_ShutdownAndReturnToMenu (0x4103d0)
             case K::Disconnected:
                 leaveLobby();
                 return;
@@ -515,7 +515,7 @@ private:
         }
     }
 
-    void startRace() // 00443a20 case 0x1d / FUN_004106d0
+    void startRace() // 00443a20 case 0x1d / Mp_OnStartRace (0x4106d0)
     {
         auto& sv = menu_.services();
         if (!sv.career || !sv.vfs || !st_->remote) return;
@@ -534,7 +534,7 @@ private:
         menu_.requestRace();
     }
 
-    // Back from a type-3 race: FUN_00423160 case 3 (tallies, last times, result chat lines) and the winner banner.
+    // Back from a type-3 race: Race_ProcessResults (0x423160) case 3 (tallies, last times, result chat lines) and the winner banner.
     void raceEnded()
     {
         if (!st_->link) return;
@@ -576,7 +576,7 @@ private:
         return s;
     }
 
-    // FUN_004425c0: ": text" word-agnostic wrap at 347 px, newest first, at most 20 + 1 lines kept.
+    // MpLobby_AddChatLine (0x4425c0): ": text" word-agnostic wrap at 347 px, newest first, at most 20 + 1 lines kept.
     void addLine(const std::string& name, const std::string& text)
     {
         const std::string s = ": " + text;
@@ -597,7 +597,7 @@ private:
         menu_.playSoundIfIdle(2);
     }
 
-    void drawChat() // FUN_00442b10
+    void drawChat() // MpLobby_DrawChat (0x442b10)
     {
         static constexpr int kRows[] = {22, 20, 18, 16, 14, 13};
         for (std::size_t i = 0; i < 6 && i < chat_.size(); ++i) {
@@ -671,7 +671,7 @@ void MpState::resetPeers()
     racing = false;
 }
 
-void MpState::shutdown() // FUN_00412e80
+void MpState::shutdown() // Net_Shutdown (0x412e80)
 {
     if (net) net->close();
     link.reset();

@@ -56,7 +56,7 @@ void closeFd(int& fd) {
     fd = -1;
 }
 
-std::string sessionNameFor(const std::string& player) { return std::format("{}'s Game", player); } // @0x48873c
+std::string sessionNameFor(const std::string& player) { return std::format("{}'s Game", player); } // s_SessionNameFmt @0x48873c
 
 } // namespace
 
@@ -310,7 +310,7 @@ void NetSession::dropPeer(bool notify) {
         push({.kind = NetEvent::Kind::Disconnected});
         return;
     }
-    // The host left: DirectPlay (DPSESSION_MIGRATEHOST) makes the remaining player host (FUN_00410e50 0x101).
+    // The host left: DirectPlay (DPSESSION_MIGRATEHOST) makes the remaining player host (Net_HandleSystemMessage (0x410e50) 0x101).
     push({.kind = NetEvent::Kind::PeerLeft});
     const std::string me = name_;
     if (host(me, port_)) push({.kind = NetEvent::Kind::BecameHost});

@@ -1,8 +1,8 @@
 // cpFont2D: menu bitmap font (menu/Font/HotRod01/NNN.tga, one RGBA TGA per ASCII code). Spec: docs/re/ui.md §5.
 //
-// Glyphs keep their original pixels; each has a display size = trunc(src * scale) (FUN_00413070
+// Glyphs keep their original pixels; each has a display size = trunc(src * scale) (cpFont2D::loadGlyph (0x413070)
 // resizes the surface; the resampling filter is unknown, so the renderer stretches the source).
-// Layout reproduces FUN_00413140 (draw) and FUN_00413280 (width) including their quirks.
+// Layout reproduces cpFont2D::draw (0x413140) (draw) and cpFont2D::width (0x413280) (width) including their quirks.
 #pragma once
 
 #include <array>
@@ -28,7 +28,7 @@ struct Glyph {
     int height = 0;
 };
 
-// Codes cpFont2D loads: 0x21..0x7e except '<' '=' '>' '\\' (FUN_004132e0).
+// Codes cpFont2D loads: 0x21..0x7e except '<' '=' '>' '\\' (cpFont2D::load (0x4132e0)).
 constexpr bool isLoadedCode(unsigned char c)
 {
     return c >= 0x21 && c <= 0x7e && c != '<' && c != '=' && c != '>' && c != '\\';
@@ -51,7 +51,7 @@ struct PlacedGlyph {
 // Draw layout of `text` with its first glyph's top-left at (x,y): space advances width('t'),
 // tab 10*width('t'), CR/LF and unloaded codes are skipped without advance (no line breaks).
 std::vector<PlacedGlyph> layoutText(const Font2D& font, std::string_view text, int x, int y);
-// Original width metric (FUN_00413280): space counts width('A'), tab/unloaded count 0.
+// Original width metric (cpFont2D::width (0x413280)): space counts width('A'), tab/unloaded count 0.
 int textWidth(const Font2D& font, std::string_view text);
 
 } // namespace hr::formats::font

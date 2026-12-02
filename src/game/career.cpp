@@ -18,9 +18,9 @@ bool isSlot(const Slot& s, std::string_view id) { return s.id == id; }
 
 constexpr int kEventTable[5][4] = {
     {50, 300, 150, 100}, {100, 600, 300, 200}, {200, 1500, 750, 500}, {300, 2550, 1275, 850}, {500, 5000, 2275, 1250}};
-// FUN_004184e0 stack table (race.md §9): stage targets per bracket.
+// cpGameStats::startDrag (0x4184e0) stack table (race.md §9): stage targets per bracket.
 constexpr double kDragTargets[5][3] = {{21.0, 20.0, 19.5}, {17.5, 16.0, 14.5}, {13.0, 12.0, 11.5}, {11.0, 9.8, 9.0}, {9.1, 8.8, 8.5}};
-// FUN_004229d0 qualify window (min, max).
+// Race_ResultEvent (0x4229d0) qualify window (min, max).
 constexpr double kQualify[5][2] = {{20.0, 22.0}, {15.0, 20.0}, {12.0, 15.0}, {0.0, 12.0}, {0.0, 10.0}};
 
 } // namespace
@@ -171,7 +171,7 @@ void Career::constructCar(Car& c)
 {
     c = Car{};
     resetCarStats(c);
-    // Name-clear loop after FUN_00406070 zeroes +0x0c..+0x5b: ini, name, +0x48, +0x4c, bestET, bestMPH (save.md).
+    // Name-clear loop after cpCarStats::resetStats (0x406070) zeroes +0x0c..+0x5b: ini, name, +0x48, +0x4c, bestET, bestMPH (save.md).
     c.ini.fill('\0');
     c.name.fill('\0');
     c.hoursWorked = 0;
@@ -219,14 +219,14 @@ void Career::buildRandomParts(Car& c, int level)
         int def = pickPart(s, level);
         if (def < 0) continue;
         Part p = Part::make(d_, def);
-        p.cur = static_cast<std::uint32_t>(rng_.rand()) % d_.parts[static_cast<std::size_t>(def)].dura + 1; // FUN_0045e150
+        p.cur = static_cast<std::uint32_t>(rng_.rand()) % d_.parts[static_cast<std::size_t>(def)].dura + 1; // Part_RandomizeDurability (0x45e150)
         addPart(c, p);
     }
 }
 
 void Career::newProfile(std::string_view name)
 {
-    // FUN_0045e530 (the lot car objects are reused, as in the original)
+    // Profile_Create (0x45e530) (the lot car objects are reused, as in the original)
     setStr(p_.playerName, name);
     p_.respectLevel = 1;
     p_.money = 10000;
@@ -253,7 +253,7 @@ void Career::newProfile(std::string_view name)
     p_.coversDir.fill('\0');
     setStr(p_.coversDir, "covers\\" + up);
 
-    // FUN_0044c400
+    // ProfileMenu_CommitName (0x44c400)
     p_.money = 5000;
     p_.earnedRespect = 0;
     auto bonus = [&](const char* nm, const char* ini) {
@@ -263,7 +263,7 @@ void Career::newProfile(std::string_view name)
         buildRandomParts(c, 1);
         c.bestET = 100.0;
         setStr(c.ini, ini);
-        p_.cars.push_back(c); // FUN_00460620
+        p_.cars.push_back(c); // Career_AddCar (0x460620)
         p_.currentCarIndex = static_cast<int>(p_.cars.size()) - 1;
     };
     const std::string n(name);
@@ -437,7 +437,7 @@ int Career::updateRespectLevel() { return p_.respectLevel = respectLevelFor(p_.t
 // ---------------------------------------------------------------- shops / garage
 
 namespace {
-// FUN_00460f40 / FUN_004609d0 core: fail when money < price or price < 0.
+// Career_BuyPart (0x460f40) / Career_BuyLotCar (0x4609d0) core: fail when money < price or price < 0.
 bool spend(Profile& p, int price)
 {
     if (p.money < price || price < 0) return false;
@@ -464,7 +464,7 @@ Status Career::buyUsedPart(int i)
     const int price = usedPartPrice(*pd);
     if (static_cast<std::uint32_t>(price) > static_cast<std::uint32_t>(p_.money)) return Status::NoMoney; // UI check
     if (spend(p_, price)) shelfPush(part);
-    p_.usedSold[static_cast<std::size_t>(i)] = 1; // 0x44f7d2: set regardless of FUN_00460f40's result
+    p_.usedSold[static_cast<std::size_t>(i)] = 1; // 0x44f7d2: set regardless of Career_BuyPart (0x460f40)'s result
     return Status::Ok;
 }
 
@@ -521,11 +521,11 @@ Status Career::buyLotCar(int i, std::string_view name)
     if (i < 0 || i >= kLotCars) return Status::BadIndex;
     if (p_.lotSold[static_cast<std::size_t>(i)]) return Status::AlreadySold;
     Car& lot = p_.lot[static_cast<std::size_t>(i)];
-    if (static_cast<std::uint32_t>(lotPrice(d_, lot)) > static_cast<std::uint32_t>(p_.money)) return Status::NoMoney; // 0x44ddb2
+    if (static_cast<std::uint32_t>(lotPrice(d_, lot)) > static_cast<std::uint32_t>(p_.money)) return Status::NoMoney; // Shopper_OnClickCarLot+0x3c2 0x44ddb2
     setStr(lot.name, name.empty() ? std::string_view("Default Car Name") : name);
     lot.bestET = 100.0;
     const int price = lotPrice(d_, lot);
-    if (spend(p_, price)) p_.cars.push_back(lot); // FUN_004609d0 does not select the car
+    if (spend(p_, price)) p_.cars.push_back(lot); // Career_BuyLotCar (0x4609d0) does not select the car
     p_.lotSold[static_cast<std::size_t>(i)] = 1;
     return Status::Ok;
 }
@@ -622,7 +622,7 @@ Status Career::registerEvent(int ev, int bracket)
     if (bracket < 0 || bracket > 4) return Status::BadIndex;
     Event& e = p_.events[static_cast<std::size_t>(ev)];
     if (e.registered) return Status::NotAllowed;
-    if (bracket == 4) { // FUN_00451160: Hot Rod Tour needs Custom/Deluxe paint
+    if (bracket == 4) { // Shopper_OnHoverTourRegister (0x451160): Hot Rod Tour needs Custom/Deluxe paint
         const Car* c = p_.currentCar();
         if (!c) return Status::NoCar;
         if (c->gloss < 2) return Status::NeedCustomPaint;
@@ -641,7 +641,7 @@ void Career::startDrag(int bracket)
 {
     drag_ = Drag{};
     drag_.bracket = std::clamp(bracket, 0, 4);
-    rng_.rand(); // two discarded rand() calls @0x418525
+    rng_.rand(); // two discarded rand() calls cpGameStats::startDrag+0x45 @0x418525
     rng_.rand();
     for (int i = 0; i < 3; ++i) drag_.target[static_cast<std::size_t>(i + 1)] = kDragTargets[drag_.bracket][i];
 }
@@ -668,7 +668,7 @@ RandomCar Career::randomCar(float time)
         }
     }
     c.time = time;
-    c.mod = physics::modValue(time); // FUN_00418fb0
+    c.mod = physics::modValue(time); // Race_SetCarRecordTimeAndMods (0x418fb0)
     return c;
 }
 
@@ -717,7 +717,7 @@ int Career::finishDrag(int ev)
         if (place <= 3) ++p_.placeCounts[static_cast<std::size_t>(place - 1)];
         addMoney(eventTable(static_cast<int>(e.bracket), place));
     }
-    advanceTime(8); // FUN_0043a980
+    advanceTime(8); // Career_AdvanceTime8hToGarage (0x43a980)
     raceType_ = RaceType::None;
     return place;
 }
@@ -786,7 +786,7 @@ Status Career::startStreetRace(const RacersScreen& screen, int sel, bool pinkSli
         street_.wagered = screen.partBet;
     }
     raceType_ = RaceType::Street;
-    advanceTime(2); // FUN_00440280 for race types other than 6/7
+    advanceTime(2); // LastMinute_StartRace (0x440280) for race types other than 6/7
     return Status::Ok;
 }
 
@@ -809,7 +809,7 @@ void Career::applyStreetResult(const RaceResult& r)
         break;
     case Outcome::Lose:
     case Outcome::Breakdown:
-    case Outcome::Foul: // FUN_00423160 type 2 rewrites state 4 (jump start / lane) and 0 (quit) to 2 before the stats
+    case Outcome::Foul: // Race_ProcessResults (0x423160) type 2 rewrites state 4 (jump start / lane) and 0 (quit) to 2 before the stats
     case Outcome::None:
         if (!street_.pinkSlip) {
             street_.delta = -stake;
@@ -915,7 +915,7 @@ bool Career::awardCover()
 
 void Career::applyRaceResult(const RaceResult& r)
 {
-    // FUN_004229d0 ev 1 (player crossed FINISH): profile best (not quick race; asserts ET > 6) and car time.
+    // Race_ResultEvent (0x4229d0) ev 1 (player crossed FINISH): profile best (not quick race; asserts ET > 6) and car time.
     if (r.playerET > 6.0 && r.outcome != Outcome::Foul && r.outcome != Outcome::Collision && raceType_ != RaceType::QuickRace) {
         recordProfileTime(static_cast<float>(r.playerET));
         if (Car* c = p_.currentCar()) recordCarTime(*c, r.playerET);

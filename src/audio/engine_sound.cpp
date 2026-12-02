@@ -4,7 +4,7 @@ namespace hr::audio {
 
 SoundSet soundSetFor(float horsepower)
 {
-    if (horsepower > 0.2f) return horsepower > 0.6f ? SoundSet::Turbo : SoundSet::Medium; // [0x479898] [0x479894]
+    if (horsepower > 0.2f) return horsepower > 0.6f ? SoundSet::Turbo : SoundSet::Medium; // k_EngineSndMediumHp [0x479898] k_EngineSndTurboHp [0x479894]
     return SoundSet::Junker;
 }
 
@@ -36,7 +36,7 @@ EngineSound::EngineSound(SoundSystem& sys, float horsepower, int burnoutPick, st
     };
     for (int i = 0; i < static_cast<int>(CarSound::Count); ++i) {
         std::string err;
-        slots_[i] = sys_.create({defs[i].file, defs[i].type, 25.0, 1.0f, Category::Sfx}, &err); // FUN_0042ad90
+        slots_[i] = sys_.create({defs[i].file, defs[i].type, 25.0, 1.0f, Category::Sfx}, &err); // cpJeep::createSoundSlot (0x42ad90)
         if (!slots_[i]) {
             if (errors) *errors += err + "\n";
             continue;
@@ -58,7 +58,7 @@ void EngineSound::setPosition(glm::vec3 carPos)
 
 void EngineSound::update(float tach, int gear, bool throttle)
 {
-    // Neutral blip (race input FUN_004214f0): REV once per throttle press while not already playing.
+    // Neutral blip (race input Race_UpdatePlayerInput (0x4214f0)): REV once per throttle press while not already playing.
     if (!throttle) {
         revLatched_ = false;
     } else if (!revLatched_ && gear < 0 && !sys_.isPlaying(handle(CarSound::Rev))) {
@@ -66,7 +66,7 @@ void EngineSound::update(float tach, int gear, bool throttle)
         revLatched_ = true;
     }
 
-    // FUN_0042aee0: exactly one loop audible, pitched from its original frequency (unset ones get 0 -> 1000 Hz).
+    // cpJeep::updateEngineSound (0x42aee0): exactly one loop audible, pitched from its original frequency (unset ones get 0 -> 1000 Hz).
     float idleV = 0, driveV = 0, topV = 0, idleF = 0, driveF = 0, topF = 0;
     const auto pitched = [&](CarSound s, float k) {
         const float orig = sys_.originalFrequency(handle(s));

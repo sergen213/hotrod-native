@@ -5,19 +5,19 @@
 | item | value |
 |---|---|
 | screen id | 0x01 |
-| vtable | 0x479c08 |
+| vtable | vt_OptionsMenu 0x479c08 |
 | ctor | 00445f90 (backdrop `menu\options\options_background.jpg`, `options_hit.tga`, `options_ref.tga`) |
 | slot 0 dtor | 00446020 |
 | slot 1 hover | 0042ffa0 (default) |
-| slot 2 drawStatics | 0043f630 (= jmp FUN_004304a0, default) |
+| slot 2 drawStatics | 0043f630 (= jmp cpMenu::drawStatics (0x4304a0), default) |
 | slot 3 click | 00446050 |
 | slot 5 update | 0043f6a0 (Esc → main) |
 | slot 6 enter | 00446120 |
 | slot 7 frame | 0042e190 (no-op) |
 
 Entry points: main 0x00 rid 2 (004406f0); Back/Esc of controls 0x02 (00435d40 rid 0x26, 004365a0 via
-FUN_00438830), display 0x03 (FUN_00439440, 004393c0), sound 0x04 (00451a80 rid 0x1c, 00438810),
-credits 0x07 (00438770, 00438810). FUN_00438830 = "switch to 0x01".
+Menu_SwitchToOptions (0x438830)), display 0x03 (Display_OnBack (0x439440), 004393c0), sound 0x04 (00451a80 rid 0x1c, 00438810),
+credits 0x07 (00438770, 00438810). Menu_SwitchToOptions (0x438830) = "switch to 0x01".
 
 ## 2. Art
 
@@ -33,7 +33,7 @@ credits 0x07 (00438770, 00438810). FUN_00438830 = "switch to 0x01".
 | 3 | 3 | (100,375,251,422) | menu\options\options_credits_roll.jpg | rollover | 0xe8000000 | 0 | 0 | CREDITS |
 | 4 | 4 | (32,505,130,548) | menu\options\options_back_roll.jpg | rollover | 0xe0000000 | 0 | 0 | BACK |
 
-## 4. Buttons (click 00446050; no FUN_004305a0 call)
+## 4. Buttons (click 00446050; no cpMenu::click (0x4305a0) call)
 
 | rid | target |
 |---|---|
@@ -41,7 +41,7 @@ credits 0x07 (00438770, 00438810). FUN_00438830 = "switch to 0x01".
 | 1 | 0x03 display |
 | 2 | 0x02 controls |
 | 3 | 0x07 credits |
-| 4 | 0x00 main (FUN_004524d0) |
+| 4 | 0x00 main (Menu_BackToMain (0x4524d0)) |
 
 ## 5–7. Text, dynamic images, popups
 
@@ -55,11 +55,11 @@ Esc (0x01) pressed → 0x00 main. No other keys.
 
 Framework only (1 click, 3 hover). No voice tip on this screen.
 
-## 10. Game options table (`cpGameOptions` DAT_004a01d0) — defaults
+## 10. Game options table (`cpGameOptions` g_GameOptions (0x4a01d0)) — defaults
 
-Constructor FUN_00416260 then FUN_004163b0 (FUN_00416700(idx, value, numChoices)); loaded/saved as
-`SETTINGS.CFG` (FUN_00416570 load at start-up, FUN_00416520 save before each race). Value of option *i* lives at
-`0x4a01d8 + 8*i`, numChoices at `0x4a01d4 + 8*i`.
+Constructor cpGameOptions::cpGameOptions (0x416260) then cpGameOptions::resetKeyBindings (0x4163b0) (cpGameOptions::define (0x416700)(idx, value, numChoices)); loaded/saved as
+`SETTINGS.CFG` (cpGameOptions::load (0x416570) load at start-up, cpGameOptions::save (0x416520) save before each race). Value of option *i* lives at
+g_GameOptions_Values `0x4a01d8 + 8*i`, numChoices at g_GameOptions_NumChoices `0x4a01d4 + 8*i`.
 
 | idx | default value | numChoices | meaning (UI) |
 |---|---|---|---|

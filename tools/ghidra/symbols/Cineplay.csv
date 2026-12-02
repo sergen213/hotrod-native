@@ -1,0 +1,7 @@
+address,name,kind,signature,source,note
+0x1001fcc0,cpParticleSystemEntity::postLoad,func,,src/scene/particles.h:2,
+0x1001fe70,cpParticleSystemEntity::updateParticles,func,,src/scene/particles.h:2,
+0x100200a0,cpParticleSystemEntity::findFreeParticle,func,,src/scene/particles.h:2,
+0x10020110,cpParticleSystemEntity::emit,func,,src/scene/particles.h:2,
+0x100204b0,cpParticleSystemEntity::vUpdate,func,,src/scene/particles.h:2,
+0x10022930,?,code,,src/scene/model.h:21,

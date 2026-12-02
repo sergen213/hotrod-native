@@ -163,8 +163,8 @@ struct Placement {
     glm::mat3 rotation{1};
 };
 struct TrackInfo {
-    std::array<std::optional<Placement>, 2> spawn; // SPAWNPOINT01/02 (FUN_0041e460)
-    std::optional<Placement> startCam, endCam;     // STARTCAM / ENDCAM (FUN_0041fdf0)
+    std::array<std::optional<Placement>, 2> spawn; // SPAWNPOINT01/02 (Level_FindSpawnPoints (0x41e460))
+    std::optional<Placement> startCam, endCam;     // STARTCAM / ENDCAM (Level_LoadRace (0x41fdf0))
     std::optional<Placement> finishLine;           // FINISH_LINE_NEW_<LEVEL> graphic
     const ClipBSP* finishTrigger = nullptr;        // the level's cpClipEntity volume
     int skybox = -1;                               // SKYBOX_<LEVEL> model instance node

@@ -18,9 +18,9 @@ using input::Action;
 using input::Binding;
 using input::Source;
 
-constexpr int kActions = 12;                                                                     // DAT_0048a630
-constexpr int kActionOpt[kActions] = {0x12, 0x13, 0x14, 0x16, 0x1f, 0x21, 0x1b, 0x1c, 0x22, 0x1a, 0x19, 0x23}; // 0x48a634
-constexpr int kLeftRid[10] = {16, 18, 20, 23, 25, 27, 30, 32, 34, 36};                           // DAT_0048a6bc
+constexpr int kActions = 12;                                                                     // k_NumControlActions (0x48a630)
+constexpr int kActionOpt[kActions] = {0x12, 0x13, 0x14, 0x16, 0x1f, 0x21, 0x1b, 0x1c, 0x22, 0x1a, 0x19, 0x23}; // k_ControlActionOptionIdx 0x48a634
+constexpr int kLeftRid[10] = {16, 18, 20, 23, 25, 27, 30, 32, 34, 36};                           // k_ControlsLabelRids (0x48a6bc)
 constexpr std::uint8_t kRowKeys[10] = {0xc0, 0xbc, 0xba, 0xb8, 0xb4, 0xb0, 0xac, 0xa8, 0xa4, 0xa0};
 constexpr std::uint8_t kBarKeys[10] = {0xec, 0xe8, 0xe4, 0xe0, 0xdc, 0xd8, 0xd4, 0xd0, 0xcc, 0xc8};
 
@@ -169,7 +169,7 @@ public:
         case 0x16: if (scroll_ > 0) --scroll_; break;
         case 0x1d: if (scroll_ < 2) ++scroll_; break;
         case 0x26: back(); break;
-        case 0x27: { // FUN_004163b0: default key + controller bindings
+        case 0x27: { // cpGameOptions::resetKeyBindings (0x4163b0): default key + controller bindings
             capture_ = -1;
             auto& c = config();
             c.bindings = input::InputConfig::defaults().bindings;
@@ -187,7 +187,7 @@ public:
         else back();
     }
 
-    void onEvent(const SDL_Event& e) override // FUN_00437fd0 / FUN_004380f0: controller capture
+    void onEvent(const SDL_Event& e) override // Controls_PollControllerCapture (0x437fd0) / Controls_AssignActionCode (0x4380f0): controller capture
     {
         if (capture_ < 0 || !menu_.services().input) return;
         auto b = menu_.services().input->capture(e);

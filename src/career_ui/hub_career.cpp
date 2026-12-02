@@ -27,7 +27,7 @@ public:
         load();
         scroll_ = 0;
         list_.clear();
-        if (auto* c = menu_.services().career) { // FUN_00462170
+        if (auto* c = menu_.services().career) { // Career_CollectPastEvents (0x462170)
             const std::uint32_t week = game::calendarOf(c->profile().hours).week;
             for (const auto& e : c->profile().events) {
                 if (e.week > week) break;
@@ -133,7 +133,7 @@ public:
         addRollover("menu\\magazine\\magazine_back_roll.jpg", 2, 0xfb000000);
     }
 
-    void drawStatics() override // the cover is this screen's backdrop (FUN_00438560)
+    void drawStatics() override // the cover is this screen's backdrop (Magazine_LoadCoverBackdrop (0x438560))
     {
         if (cover_) menu_.painter().draw(cover_, 0, 0, false);
         Screen::drawStatics();

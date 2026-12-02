@@ -221,7 +221,7 @@ void registerGarageSelfTestOps()
             k->constructCar(car);
             k->buildRandomParts(car, 1);
             // New stock parts: buildRandomParts leaves random durability, and once the car has a time <= 90 s the
-            // drag race's career wear (FUN_00408850) blows a worn part mid-run (Outcome::Breakdown, no ET).
+            // drag race's career wear (cpCarStats::heartBeat (0x408850)) blows a worn part mid-run (Outcome::Breakdown, no ET).
             for (auto& p : car.parts)
                 if (const auto* pd = p.info(d)) p.cur = pd->dura;
             car.bestET = 100.0;

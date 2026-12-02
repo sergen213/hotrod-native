@@ -1,4 +1,4 @@
-// A loaded LVL as drawn by HotRod.exe (race loader FUN_0041fdf0, showroom FUN_0041f540):
+// A loaded LVL as drawn by HotRod.exe (race loader Level_LoadRace (0x41fdf0), showroom Level_LoadShowroom (0x41f540)):
 //  - the cpLevelEntity graphic hierarchy (static + vertex/UV-animated meshes, looping level time),
 //  - SKYBOX_<LEVEL> reparented into its own "sky Scene" (camera clip 0.05..10000, no fog), drawn first,
 //  - cpCMXEntity models (start flares RACE_3/2/1/GO) at their entity nodes, hidden until enabled,

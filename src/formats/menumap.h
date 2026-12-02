@@ -37,19 +37,19 @@ struct Rect {
 std::optional<std::vector<Rect>> parse(std::span<const std::uint8_t> data, std::string& error);
 std::vector<std::uint8_t> serialize(std::span<const Rect> rects);
 
-// Re-implementation of cpMenu::scanRefs/scanBackHits (FUN_0042ed50 / FUN_0042f390): finds solid
+// Re-implementation of cpMenu::scanRefs/scanBackHits (0x42ed50 / cpMenu::scanBackHits (0x42f390)): finds solid
 // rectangles of non-black pixels by their top-left corners, row-major. value = RGB << 8 as 00 B G R.
 // Reproduces every shipped REF/HIT file from its TGA (lets mods ship only the TGAs).
 std::vector<Rect> scanColourMap(const core::Image& img);
 
-// Pick key of a HIT value (FUN_00457140): the grey level moved to the top byte.
+// Pick key of a HIT value (cpMenuSystem::run (0x457140)): the grey level moved to the top byte.
 constexpr std::uint32_t pickKey(std::uint32_t hitValue) { return (hitValue & 0xffff0000u) << 8; }
 
-// FUN_0042fc90: value of the first rect containing (x,y), 0 when none.
+// cpMenu::hitTest (0x42fc90): value of the first rect containing (x,y), 0 when none.
 std::uint32_t hitTest(std::span<const Rect> hits, int x, int y);
 
 enum class Kind { Ref, Hit };
-// "menu\main\main_ref.tga" -> "menu\main\main_ref.REF" (replaces the 4-char extension, FUN_0042e7a0).
+// "menu\main\main_ref.tga" -> "menu\main\main_ref.REF" (replaces the 4-char extension, cpMenu::loadRefs (0x42e7a0)).
 std::string companionPath(std::string_view tgaPath, Kind kind);
 
 } // namespace hr::formats::menumap

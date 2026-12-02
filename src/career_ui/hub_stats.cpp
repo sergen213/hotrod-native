@@ -145,7 +145,7 @@ private:
         auto& h = hub();
         if (!c || !h.racers) return;
         game::RacersScreen rs = *h.racers;
-        rs.partBetSlot = -1; // DAT_004a04f4 was cleared by the result: no part at stake on a rematch
+        rs.partBetSlot = -1; // g_PartBetActive (0x4a04f4) was cleared by the result: no part at stake on a rematch
         if (!startStreetRace(menu_, rs, h.racerSel, rematch_ > c->profile().money))
             core::log::warn("stats: rematch refused");
         // shortcut: Last Minute's return id (+0x3b0 = 5) belongs to the Last Minute screen; not set here.

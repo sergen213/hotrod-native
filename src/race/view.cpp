@@ -14,17 +14,17 @@ namespace hr::race {
 
 namespace {
 
-constexpr float kFov = 0.87266463f; // FUN_0041a2f0 mode 0/3: 50 deg (pi/180 * 50)
-constexpr float kShowroomFov = 1.1344640f; // FUN_0041f540 showroom camera: 65 deg (pi/180 * 65)
+constexpr float kFov = 0.87266463f; // Camera_SetModeFov (0x41a2f0) mode 0/3: 50 deg (pi/180 * 50)
+constexpr float kShowroomFov = 1.1344640f; // Level_LoadShowroom (0x41f540) showroom camera: 65 deg (pi/180 * 65)
 constexpr const char* kPkgs[4] = {"FX_PEELOUTSMOKE_01_PKG.PKG", "FX_TAILPIPEFLAMESMOKE_PKG_01.PKG", "FX_CAR_SMOKE.PKG",
                                   "E_CAR_SMOKE_BLACK.PKG"};
 // Start-line flare cpCMXEntities (TRACK_02, TRACK_DRAG_01). Their SpawnState (0x5002) is 0, so cpEntity::update
 // turns them on at spawn (Cineplay 0x15140 -> turnOn) and cpCMXEntity::vUpdate draws them every frame; nothing in
 // HotRod.exe turns them off (it only turns off the cpCameraEntities, 0x50012).
 constexpr const char* kFlares[4] = {"RACE_3", "RACE_2", "RACE_1", "RACE_GO"};
-constexpr std::size_t kSkidPool = 0x800; // FUN_00467d80: addCMXResource("FX_Skidmark.CMX", 0x800)
-constexpr float kSkidStep = 0.1f;        // FUN_0046a980 [0x477dc8]: one mark per 0.1 units of tyre travel
-constexpr float kSkidY = 0.025f;         // 0x46ab1c: marks sit at world y = 0.025
+constexpr std::size_t kSkidPool = 0x800; // Skid_CreatePool (0x467d80): addCMXResource("FX_Skidmark.CMX", 0x800)
+constexpr float kSkidStep = 0.1f;        // Race_LaySkidMarks (0x46a980) [0x477dc8]: one mark per 0.1 units of tyre travel
+constexpr float kSkidY = 0.025f;         // Race_LaySkidMarks+0x19c 0x46ab1c: marks sit at world y = 0.025
 
 double lastKey(const formats::level::Level& lvl, std::string_view node)
 {
@@ -74,7 +74,7 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
         c.visual->setPart(scene::CarPart::Boost, spec->nitroLevel ? "on" : "");
         const int lane = setup.net && !setup.net->isHost() ? 1 - i : i; // MP client drives SPAWNPOINT02
         c.spawn = v->level_->spawn(lane).value_or(glm::mat4(1));
-        // FUN_0041f540 (showroom/car lot) places the car at SPAWNPOINT01's location only (FUN_0042a400), keeping
+        // Level_LoadShowroom (0x41f540) (showroom/car lot) places the car at SPAWNPOINT01's location only (Car_PlaceAtSpawnPoint (0x42a400)), keeping
         // the model's own orientation.
         if (setup.type == RaceType::Showroom) c.spawn = glm::translate(glm::mat4(1), glm::vec3(c.spawn[3]));
         c.present = true;
@@ -85,7 +85,7 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
         if (auto& f = v->fx_[static_cast<std::size_t>(i)]) f->setEmitting(false);
         else core::log::warn("race: effect {}: {}", kPkgs[i], e);
     }
-    // cpJeep init FUN_004293d0: CAR_CAM_01..04 of Car_Cam.cmx relative to the car (distance, forward part, rest).
+    // cpJeep init cpJeep::init (0x4293d0): CAR_CAM_01..04 of Car_Cam.cmx relative to the car (distance, forward part, rest).
     if (auto cam = ctx.model("Car_Cam.cmx", &error)) {
         static constexpr const char* kNodes[4] = {"CAR_CAM_01", "CAR_CAM_02", "CAR_CAM_03", "CAR_CAM_04"};
         for (int i = 0; i < 4; ++i) {
@@ -135,8 +135,8 @@ void RaceView::restart(bool replay)
         c.fxTimer = 0;
         c.skidPrev = false;
     }
-    for (auto& m : skids_) m.age = -1; // FUN_004230d0 -> FUN_00467cd0
-    // FUN_0041a0f0: at the car, moveBackward(3.1), moveUp(0.75); sub mode 0.
+    for (auto& m : skids_) m.age = -1; // Race_RestartForReplay (0x4230d0) -> Skid_ResetPool (0x467cd0)
+    // Camera_InitChaseAtCar (0x41a0f0): at the car, moveBackward(3.1), moveUp(0.75); sub mode 0.
     const glm::mat4 m = carMatrix(cars_[0], 1.0);
     camCur_ = camPrev_ = glm::vec3(m[3]) + glm::normalize(glm::vec3(m[2])) * 3.1f + glm::vec3(0, 0.75f, 0);
     target_ = targetPrev_ = glm::vec3(m[3]);
@@ -149,7 +149,7 @@ void RaceView::restart(bool replay)
 void RaceView::switchCamera()
 {
     sub_ = (sub_ + 1) % 5;
-    if (sub_ > 2) sub_ = 0; // FUN_0041b3e0 clamps sub modes > 2 to the chase cam
+    if (sub_ > 2) sub_ = 0; // Camera_SetCarCamSubMode (0x41b3e0) clamps sub modes > 2 to the chase cam
 }
 
 glm::mat4 RaceView::carMatrix(const Car& c, double a) const
@@ -185,9 +185,9 @@ void RaceView::emitAt(int pkg, const Car& c, std::string_view node, double alpha
 
 void RaceView::addSkid(const glm::vec3& pos, const glm::mat3& rot)
 {
-    // FUN_00467c30: the first free entry, else the oldest one.
+    // Skid_AddMark (0x467c30): the first free entry, else the oldest one.
     SkidMark* slot = nullptr;
-    float oldest = -1000.0f; // [0x479f04]
+    float oldest = -1000.0f; // k_ViewOldestAgeInit [0x479f04]
     for (auto& m : skids_) {
         if (m.age < 0) {
             slot = &m;
@@ -203,7 +203,7 @@ void RaceView::addSkid(const glm::vec3& pos, const glm::mat3& rot)
 
 void RaceView::laySkid(Car& c, bool skid)
 {
-    // FUN_0046a980 (rear tyres TIRE_BACK_LEFT/RIGHT, vehicle +0xfc/+0x100): while the skid flag (+0x344) is set,
+    // Race_LaySkidMarks (0x46a980) (rear tyres TIRE_BACK_LEFT/RIGHT, vehicle +0xfc/+0x100): while the skid flag (+0x344) is set,
     // marks are laid every 0.1 units from the last mark toward the tyre, flat at y 0.025, rotated to the car's
     // heading and pitch (no roll). A new skid starts at the tyre.
     if (!skid || skids_.empty() || !c.visual) {
@@ -232,7 +232,7 @@ void RaceView::laySkid(Car& c, bool skid)
 
 void RaceView::effects(Car& c, std::uint32_t ev, bool nitro, bool peel, bool skid, bool broken, double dt)
 {
-    if (ev & physics::EvShiftUp) // FUN_00469160: smoke at the four tyres on every upshift
+    if (ev & physics::EvShiftUp) // cpVehiclePhysics::shiftUp (0x469160): smoke at the four tyres on every upshift
         for (const char* n : {"TIRE_FRONT_LEFT", "TIRE_FRONT_RIGHT", "TIRE_BACK_LEFT", "TIRE_BACK_RIGHT"}) emitAt(0, c, n, 1.0);
     auto every = [&](double period, auto&& fn) {
         c.fxTimer += dt;
@@ -241,15 +241,15 @@ void RaceView::effects(Car& c, std::uint32_t ev, bool nitro, bool peel, bool ski
             fn();
         }
     };
-    if (nitro) // FUN_0046a610: flame smoke at the boost nodes every 0.05 s
+    if (nitro) // Car_UpdateNitro (0x46a610): flame smoke at the boost nodes every 0.05 s
         every(0.05, [&] { for (const char* n : {"BOOST_NODE_01", "BOOST_NODE_02"}) emitAt(1, c, n, 1.0); });
-    else if (peel) // FUN_0046acc0: peel-out smoke at the rear tyres every 0.6 s
+    else if (peel) // Physics_UpdatePeelOut (0x46acc0): peel-out smoke at the rear tyres every 0.6 s
         every(0.6, [&] { for (const char* n : {"TIRE_BACK_LEFT", "TIRE_BACK_RIGHT"}) emitAt(0, c, n, 1.0); });
-    else if (skid) // FUN_0046a830: skid smoke every 0.05 s
+    else if (skid) // Car_UpdateSkidSmoke (0x46a830): skid smoke every 0.05 s
         every(0.05, [&] { for (const char* n : {"TIRE_BACK_LEFT", "TIRE_BACK_RIGHT"}) emitAt(0, c, n, 1.0); });
-    if (broken) // FUN_0046bdf0: black smoke every 0.1 s (timer +0x2f0 shares the pace)
+    if (broken) // Physics_UpdateBrokenDown (0x46bdf0): black smoke every 0.1 s (timer +0x2f0 shares the pace)
         every(0.1, [&] { emitAt(3, c, "", 1.0); });
-    // FX_CAR_SMOKE.PKG (package 2) is loaded by FUN_0045b9f0 but no FUN_0045bd60 call emits it (callers use 0, 1, 3).
+    // FX_CAR_SMOKE.PKG (package 2) is loaded by Race_LoadEffectPackages (0x45b9f0) but no Race_EmitEffect (0x45bd60) call emits it (callers use 0, 1, 3).
 }
 
 void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
@@ -269,7 +269,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         c.visual->update(dt);
         effects(c, v->events(), v->nitroActive(), v->peeling(),
                 i == 0 ? s.playerSkid() : (hb && std::abs(v->speed()) > 2.0), v->brokenDown(), dt);
-        // Skid flag +0x344: set only by the handbrake above 2 units/s (FUN_00468f80), cleared every frame (FUN_00468a80).
+        // Skid flag +0x344: set only by the handbrake above 2 units/s (cpVehiclePhysics::handbrake (0x468f80)), cleared every frame (cpVehiclePhysics::resetFrameInputs (0x468a80)).
         laySkid(c, hb && std::abs(v->speed()) > 2.0);
     }
     if (const net::RaceLink* n = s.net(); n && n->hasRemote() && cars_[1].present) { // cpJeepNet: not simulated
@@ -287,12 +287,12 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
     }
     for (auto& f : fx_)
         if (f) f->update(dt * scene::kKeyFramesPerSecond);
-    // FUN_00467cf0 (after the marks are laid): age in seconds; drawn at key time = age until the animation length.
+    // Skid_Update (0x467cf0) (after the marks are laid): age in seconds; drawn at key time = age until the animation length.
     for (auto& m : skids_)
         if (m.age >= 0 && (m.age += static_cast<float>(dt)) >= skidMax_) m.age = -1;
     level_->update(dt);
 
-    // Chase camera FUN_0041a650 (render space): 5 units from the target on the current bearing, 0.6 up,
+    // Chase camera cpHarleyCam::updateChase (0x41a650) (render space): 5 units from the target on the current bearing, 0.6 up,
     // at most 2 units of travel per frame, looking at the car (biased toward the opponent).
     camPrev_ = camCur_;
     targetPrev_ = target_;
@@ -318,7 +318,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
     if (want > roll_ + 0.015) roll_ += 0.01;
     else if (want < roll_ - 0.015) roll_ -= 0.01;
 
-    // FUN_0041c330 hand-off: before green, the camera glides from the flyover end to the chase position.
+    // Camera_UpdateFlyover (0x41c330) hand-off: before green, the camera glides from the flyover end to the chase position.
     camTimePrev_ = camTimeCur_;
     camTimeCur_ = s.camTime();
     if (s.flyover() && !s.over()) {
@@ -339,7 +339,7 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
     const auto fa = static_cast<float>(a);
     const glm::vec3 target = glm::mix(targetPrev_, target_, fa);
     const glm::vec3 carPos(carMatrix(cars_[0], a)[3]);
-    if (orbit_) { // FUN_0041dce0: spawn + R(sin az sin pol, cos pol, cos az sin pol) in Cine space, R = 1.65 (0x479740)
+    if (orbit_) { // Showroom_Update (0x41dce0): spawn + R(sin az sin pol, cos pol, cos az sin pol) in Cine space, R = 1.65 (k_OrbitCamRadius 0x479740)
         const glm::vec3 spawn(cars_[0].spawn[3]);
         const double az = glm::radians(orbit_->x), pol = glm::radians(orbit_->y);
         const glm::vec3 off = scene::toRender(glm::vec3(glm::dvec3(std::sin(az) * std::sin(pol), std::cos(pol),
@@ -348,7 +348,7 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
         c.fovY = kShowroomFov;
         return c;
     }
-    if (replay_) { // FUN_0041b230 / FUN_0041f2d0: the camera entity nearest to the car (within 1000), looking at it
+    if (replay_) { // Camera_UpdateReplay (0x41b230) / Race_FindNearestReplayCamera (0x41f2d0): the camera entity nearest to the car (within 1000), looking at it
         const auto cams = level_->replayCameras();
         const scene::Camera* best = nullptr;
         float bestDist = 1000.0f;
@@ -369,7 +369,7 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
             return withLens(scene::Camera::lookAt(saved_, target));
         }
     }
-    if (sub_ == 1 || sub_ == 2) { // FUN_0041b3e0: CAR_CAM_01/02 with the car's rotation
+    if (sub_ == 1 || sub_ == 2) { // Camera_SetCarCamSubMode (0x41b3e0): CAR_CAM_01/02 with the car's rotation
         const auto& cc = carCams_[static_cast<std::size_t>(sub_ - 1)];
         glm::mat4 m = carMatrix(cars_[0], a);
         const glm::vec3 fwd = -glm::normalize(glm::vec3(m[2]));

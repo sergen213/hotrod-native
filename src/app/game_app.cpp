@@ -26,7 +26,7 @@ GameApp::~GameApp()
 
 bool GameApp::init(std::string& error)
 {
-    // FUN_0046de10 order: gameoptions.ini, archive, srand, profiles, sounds, SETTINGS.CFG, HiScores.cfg.
+    // Game_Main (0x46de10) order: gameoptions.ini, archive, srand, profiles, sounds, SETTINGS.CFG, HiScores.cfg.
     std::error_code ec;
     std::filesystem::create_directories(cfg_.saveDir, ec);
     rng_.seed(static_cast<std::uint32_t>(std::time(nullptr)));
@@ -72,7 +72,7 @@ bool GameApp::init(std::string& error)
     s.input = &input_;
     s.inputConfigPath = cfg_.inputPath;
     s.applyAudio = [this] { applyAudio(); };
-    s.quickRace = [this] { // FUN_00440a60
+    s.quickRace = [this] { // MainMenu_QuickRace (0x440a60)
         race::setPendingRace(race::quickRaceSetup(*career_, vfs_));
         return true;
     };

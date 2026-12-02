@@ -1,7 +1,7 @@
 // World side of the race: the LVL scene, both assembled cars placed from the physics state, cpHarleyCam
-// (HotRod.exe cpHarleyCam.cpp: chase sub-mode 0 FUN_0041a650, car cams 1/2 FUN_0041b3e0 from Car_Cam.cmx,
-// STARTCAM flyover / ENDCAM FUN_0041c330, replay camera entities FUN_0041b230), the effect packages of
-// FUN_0045b9f0 (peel-out smoke, tail-pipe flame smoke, black breakdown smoke), the skid marks (FUN_00467c30
+// (HotRod.exe cpHarleyCam.cpp: chase sub-mode 0 cpHarleyCam::updateChase (0x41a650), car cams 1/2 Camera_SetCarCamSubMode (0x41b3e0) from Car_Cam.cmx,
+// STARTCAM flyover / ENDCAM Camera_UpdateFlyover (0x41c330), replay camera entities Camera_UpdateReplay (0x41b230)), the effect packages of
+// Race_LoadEffectPackages (0x45b9f0) (peel-out smoke, tail-pipe flame smoke, black breakdown smoke), the skid marks (Skid_AddMark (0x467c30)
 // pool) and the start-line flare entities.
 // Simulation-rate state advances in tick(); draw() interpolates between the last two ticks.
 #pragma once
@@ -26,10 +26,10 @@ public:
     ~RaceView();
 
     TrackFacts trackFacts() const;
-    void restart(bool replay); // race start / replay start (FUN_0041b140 replay camera mode)
-    void switchCamera();       // Switch Cam (FUN_00420dc0): sub mode (m + 1) % 5, >2 => 0
+    void restart(bool replay); // race start / replay start (cpHarleyCam::toggleReplay (0x41b140) replay camera mode)
+    void switchCamera();       // Switch Cam (Race_HandleMiscKeys (0x420dc0)): sub mode (m + 1) % 5, >2 => 0
     int cameraSubMode() const { return sub_; }
-    // Showroom (race type 4) orbit camera (FUN_0041dce0): azimuth/polar in degrees on a 1.65-unit sphere around
+    // Showroom (race type 4) orbit camera (Showroom_Update (0x41dce0)): azimuth/polar in degrees on a 1.65-unit sphere around
     // SPAWNPOINT01, looking at it.
     void setOrbit(double azimuthDeg, double polarDeg = 60.0) { orbit_ = glm::dvec2(azimuthDeg, polarDeg); }
     // remoteEvents: physics::Event bits of the MP remote car this tick (RaceLink::takeRemoteEvents).
@@ -54,12 +54,12 @@ private:
         std::unique_ptr<scene::CarVisual> visual;
         glm::mat4 spawn{1};
         Pose prev, cur;
-        double fxTimer = 0; // vehicle +0x1b8
-        std::array<glm::vec3, 2> skidLast{}; // vehicle +0x32c: last laid mark per rear tyre (render space)
-        bool skidPrev = false;               // vehicle +0x348
+        double fxTimer = 0; // effect emit timer (vehicle +0x1b8)
+        std::array<glm::vec3, 2> skidLast{}; // last laid skid mark per rear tyre, render space (vehicle +0x32c)
+        bool skidPrev = false;               // skid flag of the previous frame (vehicle +0x348)
         bool present = false;
     };
-    // Skid-mark pool DAT_004a2f88 (FUN_00467d80): 2048 entries of position, rotation, age (s; < 0 free).
+    // Skid-mark pool g_SkidMarkPool (0x4a2f88) (Skid_CreatePool (0x467d80)): 2048 entries of position, rotation, age (s; < 0 free).
     struct SkidMark {
         glm::vec3 pos{0}; // render space
         glm::mat3 rot{1};
@@ -82,7 +82,7 @@ private:
     std::array<CarCam, 4> carCams_{};
     int sub_ = 0;
     bool replay_ = false;
-    // Chase camera (render space): camera position, look target (+0x3e0), roll (DAT_004a08a0), flyover hand-off (+0x2d8).
+    // Chase camera (render space): camera position, look target (+0x3e0), roll (g_ChaseCamRoll (0x4a08a0)), flyover hand-off (+0x2d8).
     glm::vec3 camPrev_{0}, camCur_{0}, target_{0}, targetPrev_{0}, saved_{0};
     double roll_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
     bool handoff_ = false;

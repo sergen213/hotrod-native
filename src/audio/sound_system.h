@@ -61,7 +61,7 @@ public:
     bool isPlaying(Handle h) const;
 
     void setPosition(Handle h, glm::vec3 p);
-    void setMaxVolume(Handle h, float v);   // cpSound3D +0x20c
+    void setMaxVolume(Handle h, float v);   // max volume (cpSound3D +0x20c)
     void setForceVolume(Handle h, bool on); // +0x22b: volume = max volume, no distance attenuation
     void setFrequency(Handle h, float hz);  // clamped like setFreq
     float originalFrequency(Handle h) const; // sample rate (cpSoundSample +0x238 via getOriginalFreq)

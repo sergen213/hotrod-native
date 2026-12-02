@@ -89,12 +89,12 @@ public:
         auto& kb = menu_.keyboard();
         if (kb.consume(dik::Escape)) menu_.requestQuit();
         else if (kb.consume(dik::Enter)) playGame();
-        // Q + dev flag DAT_004bd0c0 (command window) -> quick race: dev flag never set in the retail build.
+        // Q + dev flag g_DevFlag (0x4bd0c0) (command window) -> quick race: dev flag never set in the retail build.
     }
 
     void frame(std::uint32_t) override // 00440560
     {
-        if (menu_.titleCounter() > 3 && menu_.claimVoiceTip(0)) { // DAT_004a0d8c
+        if (menu_.titleCounter() > 3 && menu_.claimVoiceTip(0)) { // g_Profile_VoiceTipPlayed (0x4a0d8c)
             menu_.playSound(0x13);
         }
         if (mpPending_) {

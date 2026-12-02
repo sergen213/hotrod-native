@@ -1,5 +1,5 @@
-// Car sounds of cpJeep (HotRod.exe): sound set chosen by horsepower (FUN_004293d0), 13 slots, and the per-frame
-// engine update FUN_0042aee0 that switches between three pitched loops. See docs/re/audio.md §5.
+// Car sounds of cpJeep (HotRod.exe): sound set chosen by horsepower (cpJeep::init (0x4293d0)), 13 slots, and the per-frame
+// engine update cpJeep::updateEngineSound (0x42aee0) that switches between three pitched loops. See docs/re/audio.md §5.
 #pragma once
 
 #include <array>
@@ -22,11 +22,11 @@ enum class CarSound : int {
     Count
 };
 
-// Constants of FUN_0042aee0.
-inline constexpr float kEnginePitchPerTach = 0.01f;     // [0x4798b0] idle and drive loops
-inline constexpr float kTopDrivePitchPerTach = 0.005f;  // [0x4798a8]
-inline constexpr float kTopDriveMinTach = 50.0f;        // [0x4798ac], and gear > 3 (5th)
-inline constexpr float kRoarMinHorsepower = 0.9f;       // [0x477df0]
+// Constants of cpJeep::updateEngineSound (0x42aee0).
+inline constexpr float kEnginePitchPerTach = 0.01f;     // k_EnginePitchPerTach [0x4798b0] idle and drive loops
+inline constexpr float kTopDrivePitchPerTach = 0.005f;  // k_TopDrivePitchPerTach [0x4798a8]
+inline constexpr float kTopDriveMinTach = 50.0f;        // k_TopDriveMinTach [0x4798ac], and gear > 3 (5th)
+inline constexpr float kRoarMinHorsepower = 0.9f;       // k_RoarMinHorsepower [0x477df0]
 inline constexpr float kRoarVolume = 0.8f;              // 0x3f4ccccd
 
 class EngineSound {
@@ -39,13 +39,13 @@ public:
 
     void setPosition(glm::vec3 carPos); // all slots are parented to the car node at offset 0
 
-    // tach = FUN_004695e0 (0..100: free-rev rpm in neutral / before the green light, in-race tach otherwise),
+    // tach = Car_UpdateTach (0x4695e0) (0..100: free-rev rpm in neutral / before the green light, in-race tach otherwise),
     // gear = -1 neutral, 0..4 = 1st..5th. throttle drives the neutral blip (REV.WAV once per press).
     void update(float tach, int gear, bool throttle);
 
-    void play(CarSound s);       // FUN_0042acf0: restart (shift: GearShift, nitro: Nitro, crash: Crash)
-    void playIfIdle(CarSound s); // FUN_0042ac90
-    void stop(CarSound s);       // FUN_0042ad30
+    void play(CarSound s);       // cpJeep::restartSound (0x42acf0): restart (shift: GearShift, nitro: Nitro, crash: Crash)
+    void playIfIdle(CarSound s); // cpJeep::playSoundIfIdle (0x42ac90)
+    void stop(CarSound s);       // cpJeep::stopSound (0x42ad30)
     // First throttle in gear (once per race): burnout, plus ROAR at 0.8 when hp >= 0.9.
     void launch();
 
@@ -56,7 +56,7 @@ private:
     SoundSystem& sys_;
     SoundSet set_;
     float hp_;
-    bool revLatched_ = false; // vehicle +0x3c0
+    bool revLatched_ = false; // neutral rev already played for this throttle press (vehicle +0x3c0)
     std::array<SoundSystem::Handle, static_cast<int>(CarSound::Count)> slots_{};
 };
 

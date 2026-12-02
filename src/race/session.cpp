@@ -10,7 +10,7 @@ namespace hr::race {
 
 namespace {
 
-// FUN_004229d0 case 1, type 6: {max, min} qualify window per bracket (stack @0x422d4d..0x422ddd).
+// Race_ResultEvent (0x4229d0) case 1, type 6: {max, min} qualify window per bracket (stack @0x422d4d..0x422ddd).
 constexpr double kQualify[5][2]{{22.0, 20.0}, {20.0, 15.0}, {15.0, 12.0}, {12.0, 0.0}, {10.0, 0.0}};
 constexpr std::uint32_t kGameSounds = SndRevs | SndStart3 | SndStart2 | SndStart1 | SndGo | SndWin | SndLose |
                                       SndEngineDamage;
@@ -63,7 +63,7 @@ void RaceSession::reset()
     player_ = std::make_unique<physics::VehicleSim>(vehicleSetup(setup_.player, setup_.carStats,
         setup_.player.quarterTime, true, setup_.player.nitroLevel * 10.0, track_.laneX[static_cast<std::size_t>(lane_)]));
     ai_.reset();
-    if (setup_.opponent && !setup_.net) // FUN_00401370 nitro rate by location; accel table from the unjittered T (FUN_004698b0)
+    if (setup_.opponent && !setup_.net) // cpAiVehicle::assemble (0x401370) nitro rate by location; accel table from the unjittered T (Car_LoadAccelTable (0x4698b0))
         ai_ = std::make_unique<physics::VehicleSim>(vehicleSetup(*setup_.opponent, setup_.carStats,
             setup_.opponentTime > 0 ? setup_.opponentTime : setup_.opponent->quarterTime, false,
             loc < 2 ? 10.0 : (loc - 1) * 10.0, track_.laneX[1]));
@@ -185,7 +185,7 @@ void RaceSession::endRace(int ev)
     if (ai_) ai_->setFinished();
 }
 
-void RaceSession::playerFinishCheck() // 0x42b2c0
+void RaceSession::playerFinishCheck() // Race_PlayerFinishCheck 0x42b2c0
 {
     if (player_->finished()) return;
     if (clock_.started() && player_->distance() >= track_.raceLength) {
@@ -196,7 +196,7 @@ void RaceSession::playerFinishCheck() // 0x42b2c0
     }
 }
 
-void RaceSession::aiFinishCheck() // 0x401b80
+void RaceSession::aiFinishCheck() // Race_AiFinishCheck 0x401b80
 {
     if (!ai_ || ai_->finished()) return;
     if (clock_.started() && ai_->distance() >= track_.raceLength) {
@@ -211,11 +211,11 @@ void RaceSession::aiFinishCheck() // 0x401b80
 
 void RaceSession::tick(const TickInput& live, double dt)
 {
-    if (replay_ && replayPos_ >= recorded_.size()) { // FUN_00467720: playback done -> FUN_004230d0 again
+    if (replay_ && replayPos_ >= recorded_.size()) { // Replay_IsPlaybackDone (0x467720): playback done -> Race_RestartForReplay (0x4230d0) again
         replayPos_ = 0;
         reset();
     }
-    if (replay_ && live.skip) leave_ = true; // FUN_0041d3a0: Skip in the replay -> FUN_00423160
+    if (replay_ && live.skip) leave_ = true; // Race_UpdateFrame (0x41d3a0): Skip in the replay -> Race_ProcessResults (0x423160)
     TickInput in = replay_ ? recorded_[replayPos_++] : live;
     if (!replay_) recorded_.push_back(in);
     sounds_ = 0;
@@ -226,8 +226,8 @@ void RaceSession::tick(const TickInput& live, double dt)
     if (firstFrame_ && setup_.type != RaceType::TestTrack) sounds_ |= SndRevs;
     if (firstFrame_ && link) link->loaded();
     firstFrame_ = false;
-    // HUD countdown FUN_00427820 (green inside), then the countdown, gated by the flyover camera (and in MP by
-    // the peer's Loaded, FUN_004244c0).
+    // HUD countdown Hud_UpdateCountdownLights (0x427820) (green inside), then the countdown, gated by the flyover camera (and in MP by
+    // the peer's Loaded, Race_UpdateMpCountdownSync (0x4244c0)).
     clock_.tick(dt, !flyover_ && (!link || link->countdownMayRun()));
     using L = physics::RaceClock::Lights;
     const L lights = clock_.lights();
@@ -247,13 +247,13 @@ void RaceSession::tick(const TickInput& live, double dt)
     }
     if (player_->brokenDown() && !player_->finished()) {
         breakdownT_ += dt;
-        if (breakdownT_ >= 6.0) endRace(5); // [0x477e08]
+        if (breakdownT_ >= 6.0) endRace(5); // k_BreakdownEndRaceTime [0x477e08]
     }
 
     player_->beginFrame(dt);
     if (ai_) ai_->beginFrame(dt);
 
-    // Player: Skip key, FUN_004214f0 input, finish/timeout check, FUN_00469930.
+    // Player: Skip key, Race_UpdatePlayerInput (0x4214f0) input, finish/timeout check, Car_Update (0x469930).
     const double startLast = track_.startCamFrames;
     if (in.skip && !replay_) {
         if (!over_ && state_ != 3 && camTime_ < startLast) camTime_ = startLast;
@@ -276,7 +276,7 @@ void RaceSession::tick(const TickInput& live, double dt)
     if (pe & (physics::EvShiftUp | physics::EvShiftDown)) sounds_ |= SndShift;
     if (pe & physics::EvNitroOn) sounds_ |= SndNitro;
     if (pe & physics::EvLaunch) sounds_ |= SndLaunch;
-    // FUN_00468f80: brake squeal on a new handbrake above 5 units/s, skid flag above 2 (or with nitro).
+    // cpVehiclePhysics::handbrake (0x468f80): brake squeal on a new handbrake above 5 units/s, skid flag above 2 (or with nitro).
     const double v = std::abs(player_->speed());
     if (hb_ && !hbPrev_ && v > 5.0) sounds_ |= v < 12.0 ? SndBrakeSoft : v < 20.0 ? SndBrakeMedium : SndBrakeHard;
     skid_ = (hb_ && v > 2.0) || player_->nitroActive();
@@ -284,7 +284,7 @@ void RaceSession::tick(const TickInput& live, double dt)
     if (player_->nitroActive()) burn_ = std::min(2.0, burn_ + dt);
     if (pe & physics::EvNitroOff) burn_ = 2.0;
 
-    // Career wear (FUN_00408850) for street and drag races once the countdown is over.
+    // Career wear (cpCarStats::heartBeat (0x408850)) for street and drag races once the countdown is over.
     const bool wearRace = setup_.type == RaceType::Street || setup_.type == RaceType::DragQualify ||
                           setup_.type == RaceType::DragStage;
     if (wearRace && !player_->brokenDown() && !player_->finished() && clock_.countdown() == 0.0) {
@@ -303,7 +303,7 @@ void RaceSession::tick(const TickInput& live, double dt)
         physics::aiDrive(*ai_, started, over_,
                          setup_.type == RaceType::QuickRace || setup_.location > 1);
         ai_->update(started, over_);
-        if (physics::carsTouch(*player_, *ai_) && !ai_->hitOpponent()) { // FUN_0046bd70
+        if (physics::carsTouch(*player_, *ai_) && !ai_->hitOpponent()) { // Race_OnPlayerHitOpponent (0x46bd70)
             ai_->setHitOpponent();
             sounds_ |= SndCrash;
             if (started) endRace(3);
@@ -327,9 +327,9 @@ void RaceSession::tick(const TickInput& live, double dt)
         }
     }
 
-    // HUD tach needle and speedo, FUN_00426dc0 0x427367..0x427679 (race.md §8). The needle creeps +3/s (0x4796f8)
+    // HUD tach needle and speedo, Hud_Update (0x426dc0) 0x427367..0x427679 (race.md §8). The needle creeps +3/s (k_TachCreepRate 0x4796f8)
     // toward 95 while the tach holds steady in gear 4+; while it creeps and the speed is steady (< 0.1 change), the
-    // speedo shows 0.2 * (needle - tach) on top (0x427600).
+    // speedo shows 0.2 * (needle - tach) on top (Hud_Update+0x840 0x427600).
     const double tach = player_->tachPercent(started);
     bool creep = false;
     if (!replay_ && player_->gear() > 3) {
@@ -342,7 +342,7 @@ void RaceSession::tick(const TickInput& live, double dt)
     } else {
         needle_ = tach;
     }
-    double target = v * 3.33; // 0x4797e0
+    double target = v * 3.33; // k_SpeedoVelocityScale 0x4797e0
     if (in.keys.accel && !player_->finished()) target = std::max(target, held_); // never drops while accelerating
     if (target > held_) {
         held_ = target;
@@ -355,16 +355,16 @@ void RaceSession::tick(const TickInput& live, double dt)
         }
     }
     if (held_ <= rawSpeed_) rawSpeed_ = held_;
-    else rawSpeed_ += std::max((held_ - rawSpeed_) * dt * 30.0, 0.1); // 0x477270, 0x477dc8
+    else rawSpeed_ += std::max((held_ - rawSpeed_) * dt * 30.0, 0.1); // k_RaceTimeout30 0x477270, 0x477dc8
     double s = rawSpeed_;
     if ((v < 10.0 && hb_) || !started || s < 1.0) s = 0;
     if (replay_ || !creep || std::abs(s - prevSpeed_) >= 0.1) shown_ = s;
     else if (needle_ - tach > 0) shown_ = (needle_ - tach) * 0.2 + s;
     prevSpeed_ = s;
-    shownSpeed_ = shown_ * 1.8; // 0x4797d8
+    shownSpeed_ = shown_ * 1.8; // k_SpeedoDisplayScale 0x4797d8
     topSpeed_ = std::max(topSpeed_, shownSpeed_);
 
-    // FUN_0041c330: flyover / ENDCAM key time (not in states 3 and 4).
+    // Camera_UpdateFlyover (0x41c330): flyover / ENDCAM key time (not in states 3 and 4).
     if (state_ != 3 && state_ != 4) {
         camTime_ += dt * 30.0;
         const double last = over_ ? track_.endCamFrames : startLast;
@@ -382,7 +382,7 @@ game::RaceResult RaceSession::result() const
 {
     game::RaceResult r;
     int s = state_;
-    if (setup_.type == RaceType::Street && (s == 4 || s == 0)) s = 2; // FUN_00423160 case 2
+    if (setup_.type == RaceType::Street && (s == 4 || s == 0)) s = 2; // Race_ProcessResults (0x423160) case 2
     r.outcome = static_cast<Outcome>(s);
     r.playerET = playerET_;
     r.oppET = oppET_;

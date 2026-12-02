@@ -80,7 +80,7 @@ void CarVisual::setPaint(const CarPaint& p)
     paint_ = p;
     paint_.gloss = std::clamp(p.gloss, 0, 3);
     InstanceStyle& s = body_->style;
-    // Bytes = round(clamp(c, 0, 1) * 255) (FUN_004325b0 / FUN_004293d0).
+    // Bytes = round(clamp(c, 0, 1) * 255) (cpMenu3DCar::loadCar (0x4325b0) / cpJeep::init (0x4293d0)).
     for (int i = 0; i < 3; ++i) s.vertexColor[i] = std::round(std::clamp(p.color[i], 0.0f, 1.0f) * 255.0f) / 255.0f;
     static constexpr float kEnv[4] = {0.0f, 0x10 / 255.0f, 0x30 / 255.0f, 0x60 / 255.0f};
     s.envFactor = kEnv[paint_.gloss];

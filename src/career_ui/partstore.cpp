@@ -41,7 +41,7 @@ public:
         for (auto& l : lists_) l.clear();
         if (const auto* c = career()) {
             const auto& d = c->data();
-            for (std::size_t i = 0; i < d.parts.size(); ++i) { // FUN_0045da50: part i -> element 4 + i
+            for (std::size_t i = 0; i < d.parts.size(); ++i) { // Parts_GetIconPaths (0x45da50): part i -> element 4 + i
                 addStatic("images\\" + d.parts[i].graphic, 0);
                 const int slot = d.parts[i].slot;
                 if (slot < 0) continue;
@@ -57,7 +57,7 @@ public:
         addRollover("menu\\partstore\\parts_engine_dnarrow.jpg", 24, 0xbc000000);
         addRollover("menu\\partstore\\parts_back_roll.jpg", 37, 0xac000000);
         addRollover("menu\\generic\\voicetip_roll.jpg", 0, 0xa8000000);
-        if (menu_.claimVoiceTip(17)) { // DAT_004a0dd0
+        if (menu_.claimVoiceTip(17)) { // g_VoiceTipPlayed_PartsStore (0x4a0dd0)
             menu_.playSound(gsnd::PartsTip);
         }
     }
@@ -130,7 +130,7 @@ public:
         if (pr.answered) {
             if (pr.index == 2 && pr.yes) {
                 if (const int def = selectedDef(); def >= 0)
-                    if (auto* c = career()) c->buyPart(def); // FUN_00460f40 (money re-checked)
+                    if (auto* c = career()) c->buyPart(def); // Career_BuyPart (0x460f40) (money re-checked)
                 sel_ = -1;
             }
             return;

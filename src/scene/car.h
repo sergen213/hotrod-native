@@ -1,5 +1,5 @@
-// Visual car assembly as built by HotRod.exe (race: cpJeep FUN_004293d0 / FUN_0042a3c0; garage: cpMenu3DCar
-// FUN_004325b0):
+// Visual car assembly as built by HotRod.exe (race: cpJeep cpJeep::init (0x4293d0) / cpJeep::attachShadow (0x42a3c0); garage: cpMenu3DCar
+// cpMenu3DCar::loadCar (0x4325b0)):
 //  - body cmx/<CAR>.CMX, frame 1.0 (vtable+0x480 setTime(1.0)), texture override / vertex colour / env factor
 //    from the paint (below);
 //  - wheels "<Tires.ini name>_L.cmx" at TIRE_FRONT_LEFT and TIRE_BACK_LEFT, "_R.cmx" at the right nodes
@@ -9,7 +9,7 @@
 //  - FX_TAILPIPEFLAME_01.CMX at BOOST_NODE_01/02, created hidden, only for cars with nitrous (+400);
 //  - Car_LicensePlate_01.CMX only if the car has a LICENSEPLATE_01 node (no retail car has one);
 //  - Car_Shadow.CMX under the car root.
-// Paint (FUN_0046ae20 and the two loaders):
+// Paint (Car_ApplyPaintRecord (0x46ae20) and the two loaders):
 //  - gloss 0 (no paint job): override "images\CandyCoat_<CAR_CMX minus a trailing _01>_Body.tga" (rusty);
 //  - gloss > 0 with a decal: override = the decal TGA from paintshop/<CAR>/ (FindFirstFile order);
 //  - gloss > 0 without a decal: no override (the CMX's CANDYCOAT_<CAR>_BODY00.TGA);

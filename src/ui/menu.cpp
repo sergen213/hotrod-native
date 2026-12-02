@@ -193,7 +193,7 @@ int Screen::addStatic(std::string image, int rid, int optVar, int optValue, bool
 
 int Screen::addPopup(std::string image, bool* visible, int kind, int x, int y)
 {
-    const bool paper = image.find("shopper_") != std::string::npos; // string 0x48a0bc
+    const bool paper = image.find("shopper_") != std::string::npos; // string s_ShopperPrefix 0x48a0bc
     const int idx = addStatic(std::move(image), 0);
     popups_.push_back({visible, kind, paper, idx, x, y});
     return idx;
@@ -203,7 +203,7 @@ const mm::Rect& Screen::ref(int rid) const
 {
     static const mm::Rect none{};
     if (rid < 0 || static_cast<std::size_t>(rid) >= refs_.size()) {
-        hlog::error("ui: screen 0x{:02x}: rid {} >= numRefs {}", id_, rid, refs_.size()); // assert in FUN_00430050
+        hlog::error("ui: screen 0x{:02x}: rid {} >= numRefs {}", id_, rid, refs_.size()); // assert in cpMenu::drawElement (0x430050)
         return none;
     }
     return refs_[static_cast<std::size_t>(rid)];
@@ -293,7 +293,7 @@ bool Screen::genericClick(std::uint32_t key)
     const std::uint32_t n = o.opt[static_cast<std::size_t>(e.optVar)].numChoices;
     if (n == 0) return true;
     const std::uint32_t v = o.get(e.optVar);
-    o.set(e.optVar, e.optDir == 0 ? (v + 1) % n : (v == 0 ? n - 1 : v - 1)); // FUN_004166a0
+    o.set(e.optVar, e.optDir == 0 ? (v + 1) % n : (v == 0 ? n - 1 : v - 1)); // cpGameOptions::cycle (0x4166a0)
     return true;
 }
 
@@ -347,7 +347,7 @@ PopupResult Screen::popupInput()
                 r.yes = r.answered = true;
                 return r;
             }
-            continue; // not answered: FUN_00431190 goes on with the next visible popup
+            continue; // not answered: Menu_PollPopupAnswer (0x431190) goes on with the next visible popup
         }
         if (menu_.leftClicked()) {
             menu_.clearLeftClick();
@@ -400,7 +400,7 @@ bool MenuSystem::build(std::string& error)
 {
     if (!large_.load(*services_.vfs, formats::font::kMenuScaleLarge, error)) return false;
     if (!small_.load(*services_.vfs, formats::font::kMenuScaleSmall, error)) return false;
-    initialising_ = true; // DAT_004a0a9c
+    initialising_ = true; // g_MenuPreloading (0x4a0a9c)
     for (int id : registeredScreens())
         if (auto* s = screen(id)) {
             currentScreen_ = s;
@@ -554,7 +554,7 @@ void MenuSystem::saveSettings()
 
 void MenuSystem::runTitle()
 {
-    // FUN_00456e40 (startup.md §3).
+    // cpMenuSystem::playTitleVideo (0x456e40) (startup.md §3).
     const bool skip = keyboard_.consume(dik::Space) || keyboard_.consume(dik::Escape) ||
                       keyboard_.consume(dik::Enter) || joyButtonEdge_ || leftClick_;
     joyButtonEdge_ = false;
@@ -627,7 +627,7 @@ void MenuSystem::drawScreenPass(std::uint32_t& key)
 
 void MenuSystem::frame(double dt, int winW, int winH)
 {
-    dt_ = dt > 0.1 ? 0.1 : dt; // FUN_00457140 clamps the frame delta to 0.1 s
+    dt_ = dt > 0.1 ? 0.1 : dt; // cpMenuSystem::run (0x457140) clamps the frame delta to 0.1 s
     time_ += dt_;
     winW_ = winW;
     winH_ = winH;
@@ -668,8 +668,8 @@ void MenuSystem::frame(double dt, int winW, int winH)
     if (raceRequested_) {
         raceRequested_ = false;
         if (services_.startRace) {
-            if (services_.sounds) services_.sounds->stopMenuAmbience(); // FUN_00457430
-            saveOptions();                                               // FUN_0046d380 saves SETTINGS.CFG
+            if (services_.sounds) services_.sounds->stopMenuAmbience(); // cpMenuSystem::leaveMenus (0x457430)
+            saveOptions();                                               // Race_LoadRace (0x46d380) saves SETTINGS.CFG
             if (!services_.startRace()) hlog::error("ui: race start failed");
         } else {
             hlog::error("ui: race requested but the race module is NOT YET AVAILABLE");

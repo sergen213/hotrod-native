@@ -1,4 +1,4 @@
-// Player profile model (gPlayerProfile 0x4a0c30, docs/re/save.md). Field order/size mirror the on-disk records so
+// Player profile model (gPlayerProfile g_Profile 0x4a0c30, docs/re/save.md). Field order/size mirror the on-disk records so
 // hr_save can round-trip original PlayerProfileNN.cfg files byte for byte (fixed char buffers and pads are kept raw).
 #pragma once
 
@@ -43,12 +43,12 @@ struct Part {
 
 // Car object (cpCarStats 0x160 bytes; persisted as CarBlock 0x130 + parts).
 struct Car {
-    std::uint32_t gencar = 0;   // +0x08 (save.md "unknown08"): gGenCarInfo index written by the lot refresh FUN_00462930
+    std::uint32_t gencar = 0;   // +0x08 (save.md "unknown08"): gGenCarInfo index written by the lot refresh Career_WeeklyRefresh (0x462930)
     CharBuf<40> ini{};          // +0x0c car ini name ("Car01.ini")
     CharBuf<20> name{};         // +0x34 player-given name
-    std::uint32_t hoursWorked = 0; // +0x48 (save.md "unknown48"): += trunc(PART_INSTALL) per garage install (FUN_0043e5a0)
+    std::uint32_t hoursWorked = 0; // +0x48 (save.md "unknown48"): += trunc(PART_INSTALL) per garage install (Garage_InstallOrUninstallPart (0x43e5a0))
     std::uint32_t unknown4c = 0;
-    double bestET = 0;          // +0x50, min kept by FUN_00408020; wear runs only when <= 90
+    double bestET = 0;          // +0x50, min kept by Car_RecordBestET (0x408020); wear runs only when <= 90
     double bestMPH = 0;         // +0x58
     std::array<float, 3> rgb{}; // +0x60
     std::uint16_t gloss = 0;    // +0x6c paint type 0..3
@@ -64,12 +64,12 @@ struct Car {
     // Not persisted: heartbeat state (+0x150 last time, +0x158 accumulator).
     double wearLastTime = 0, wearAcc = 0;
 
-    Car(); // FUN_00405f70 without the FUN_00406070 rand calls (see Career::constructCar)
+    Car(); // cpCarStats::cpCarStats (0x405f70) without the cpCarStats::resetStats (0x406070) rand calls (see Career::constructCar)
     std::string nameStr() const { return getStr(name); }
     std::string iniStr() const { return getStr(ini); }
 
-    int findSlotPart(const GameData& d, int slot) const; // index into parts, -1 if none (FUN_00407040)
-    void addPart(const GameData& d, const Part& part);   // FUN_00407190: replaces the part in the same slot
+    int findSlotPart(const GameData& d, int slot) const; // index into parts, -1 if none (Car_FindSlotPart (0x407040))
+    void addPart(const GameData& d, const Part& part);   // Car_AddPart (0x407190): replaces the part in the same slot
 };
 
 // Event record (0x1c bytes).
@@ -92,7 +92,7 @@ inline constexpr int kRacers = 50;
 struct Profile {
     // ProfileHeader (0x21c)
     CharBuf<40> playerName{};
-    std::int32_t respectLevel = 0;   // +0x30 cached by FUN_004605c0
+    std::int32_t respectLevel = 0;   // +0x30 cached by Profile_UpdateRespectLevel (0x4605c0)
     std::int32_t money = 0;          // +0x34
     std::int32_t earnedRespect = 0;  // +0x38
     float bestET = 0;                // +0x3c
@@ -118,11 +118,11 @@ struct Profile {
     std::array<std::uint16_t, kLotCars> lotImage{};
 
     std::string name() const { return getStr(playerName); }
-    // FUN_00463ad0: null when no cars or index < 0; an index >= count is reset to 0.
+    // Career_GetCurrentCar (0x463ad0): null when no cars or index < 0; an index >= count is reset to 0.
     Car* currentCar();
     const Car* currentCar() const;
-    int carRespect(const GameData& d) const;   // FUN_004062d0 on the current car
-    int totalRespect(const GameData& d) const; // FUN_00463b60
+    int carRespect(const GameData& d) const;   // cpCarStats::getPartRespect (0x4062d0) on the current car
+    int totalRespect(const GameData& d) const; // Profile_GetTotalRespect (0x463b60)
 };
 
 } // namespace hr::game

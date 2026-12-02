@@ -181,7 +181,7 @@ bool readParamBlock(Reader& r, ParamBlock& pb, std::size_t& unknownTags)
                 std::uint32_t len = 0;
                 if (!r.u32(len) || !r.u32(t == 17 ? f.enumValue : tag == 2021 ? f.flagMask : f.flagValue)) return false;
             } else if (tag == 100) {
-                if (!r.u32(f.tag100)) return false; // FUN_1000d8e0
+                if (!r.u32(f.tag100)) return false; // srCmxField_importBaseTags (0x1000d8e0)
             } else if (tag == 110) {
                 if (!r.u32(f.tag110)) return false;
             } else {

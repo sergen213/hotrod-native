@@ -66,7 +66,7 @@ Model::Model(core::Settings& settings, Paths paths, std::optional<fs::path> dete
 {
     std::error_code ec;
     fs::create_directories(paths_.saveDir, ec);
-    // A missing SETTINGS.CFG is written with the defaults, as the game does at start-up (FUN_00416570).
+    // A missing SETTINGS.CFG is written with the defaults, as the game does at start-up (cpGameOptions::load (0x416570)).
     if (!options_.load(paths_.saveDir / save::kSettingsFile)) hlog::warn("launcher: SETTINGS.CFG unreadable; defaults");
     if (!settings_.gameDir.empty()) setGameDir(settings_.gameDir);
     else if (detected) {

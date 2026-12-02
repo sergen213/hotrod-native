@@ -13,12 +13,12 @@ namespace hr::ui {
 
 namespace {
 
-int g_entering = -1;   // DAT_0048d5e4: row being named (-1 = not entering)
-int g_selected = 0;    // DAT_004a0b08
+int g_entering = -1;   // g_ProfileEnteringRow (0x48d5e4): row being named (-1 = not entering)
+int g_selected = 0;    // g_ProfileSelectedRow (0x4a0b08)
 
 constexpr std::uint8_t kRowKeys[8] = {0xd0, 0xc8, 0xc0, 0xb8, 0xb0, 0xa8, 0xa0, 0x98};
 
-// FUN_00462000: career hours -> "Week %d Day %d Hour %d".
+// Calendar_SplitHours (0x462000): career hours -> "Week %d Day %d Hour %d".
 std::string careerTime(std::uint32_t t)
 {
     const std::uint32_t week = t / 36 + 1, r = t % 36;
@@ -56,7 +56,7 @@ public:
         rebuild();
         if (auto* pm = menu_.services().profiles) g_selected = pm->currentIndex();
         askNext_ = askBack_ = savePopup_ = savedPopup_ = selectPopup_ = pleasePopup_ = loadReq_ = false;
-        if (menu_.claimVoiceTip(10)) { // DAT_004a0db4
+        if (menu_.claimVoiceTip(10)) { // g_VoiceTipPlayed_Profile (0x4a0db4)
             menu_.playSound(0x1a);
         }
     }

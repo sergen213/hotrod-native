@@ -8,7 +8,7 @@
 //
 // Decoding: TGA alpha is kept, JPG is opaque (DevIL path in the original; no colour key is applied anywhere —
 // every transparent asset is a 32-bit TGA). Textures are uploaded with a CPU mip chain, trilinear filtering
-// and wrap addressing (the D3D8 path sets MIPFILTER LINEAR and WRAP; cpD3D8 FUN_100014d0 blit path aside).
+// and wrap addressing (the D3D8 path sets MIPFILTER LINEAR and WRAP; cpD3D8 cpD3D8_extCommand (0x100014d0) blit path aside).
 // A missing texture returns 0, which renders white like the original's NULL texture.
 #pragma once
 

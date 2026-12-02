@@ -9,7 +9,7 @@ namespace hr::physics {
 namespace {
 float clamp01(double v) { return static_cast<float>(std::clamp(v, 0.0, 1.0)); }
 
-// FUN_00419170 table (time s, mod level), times descending.
+// getModValue (0x419170) table (time s, mod level), times descending.
 constexpr std::array<std::array<double, 2>, 12> kModTable{{{21.95, 0.0}, {20.16, 0.1}, {18.06, 0.2}, {16.31, 0.3},
     {14.49, 0.4}, {13.53, 0.5}, {12.65, 0.6}, {11.84, 0.7}, {10.99, 0.8}, {10.42, 0.9}, {10.0, 0.95}, {9.1, 1.0}}};
 constexpr std::array<double, 5> kCarStatsTimes{17.0, 15.0, 13.0, 10.0, 7.0}; // 0x46c5d1..0x46c5ed
@@ -66,7 +66,7 @@ bool parseCarStats(std::string_view ini, CarStatsTable& out)
             p = e;
         }
         if (tok.size() < 12 || !tok[0].starts_with("CLASS_")) continue;
-        // Columns 1,3,5,7,9,11 = Gear0..Gear5 accel; 2,4,..,10 = spd1..5 (overwritten by FUN_004698b0, unused).
+        // Columns 1,3,5,7,9,11 = Gear0..Gear5 accel; 2,4,..,10 = spd1..5 (overwritten by Car_LoadAccelTable (0x4698b0), unused).
         for (int g = 0; g < 6; ++g) {
             const auto t = tok[1 + 2 * g];
             double v = 0;

@@ -24,16 +24,16 @@ The zip therefore always wins over loose files. Lookups are case-insensitive: th
 mixed-case names (`menu/SHOPPER_CARS/shopper_cars_car_A.jpg`) and the code asks for
 lower/mixed case.
 
-addPath order, set in main `FUN_0046de10`: `cfg, sounds, ogg, images, pkg, cmx, levels`.
-So `cfg/X.ini` and plain `X.ini` (e.g. `Specularity.ini` at 0x489bc8, `Slots_Engine.ini`)
+addPath order, set in main `Game_Main` (0x46de10): `cfg, sounds, ogg, images, pkg, cmx, levels`.
+So `cfg/X.ini` and plain `X.ini` (e.g. `Specularity.ini` at s_SpecularityIni 0x489bc8, `Slots_Engine.ini`)
 resolve to the same zip entry `cfg/X.ini`.
 
 ### 1.2 Real Windows APIs that bypass the VFS (disk only)
 
 | Code | What | Notes |
 |---|---|---|
-| `FUN_00405990` | `FindFirstFileA("cfg\\cars\\*.ini")` + load `"cfg\\cars\\" + name` | Car list. The zip's `cfg/cars/` holds only a CVS dir, so the installed `<game>\cfg\cars\CarNN.ini` are what count. |
-| `FUN_00408350` ← `FUN_00409050` | Recursive `FindFirstFileA("Paintshop\\*.*")` | Builds the per-car decal map (global hashmap 0x490670): key = subdir name `_strupr`'ed (= car CMX), values = the `.tga` files found (ext string 0x488424). Order = FindNextFile order (NTFS: name order). |
+| `Data_LoadCarInis` (0x405990) | `FindFirstFileA("cfg\\cars\\*.ini")` + load `"cfg\\cars\\" + name` | Car list. The zip's `cfg/cars/` holds only a CVS dir, so the installed `<game>\cfg\cars\CarNN.ini` are what count. |
+| `Paint_ScanDecalDirRecursive` (0x408350) ← `Paint_ScanPaintshopDecals` (0x409050) | Recursive `FindFirstFileA("Paintshop\\*.*")` | Builds the per-car decal map (global hashmap g_PaintshopDecalMap 0x490670): key = subdir name `_strupr`'ed (= car CMX), values = the `.tga` files found (ext string s_TgaExt 0x488424). Order = FindNextFile order (NTFS: name order). |
 | gameoptions | `cfg/gameoptions.ini` is tokenized before the zip opens | The disk copy is the one used. |
 | Profiles, settings, hiscores | Written and read in cwd | See save.md. |
 | Covers | Screenshot to `%s\COVER%i.JPG` | game.md |
@@ -46,8 +46,8 @@ real installed paths differ:
 | `_orig/game` dir (component) | Real install path | Matters because |
 |---|---|---|
 | `configs/` | `<TARGETDIR>\cfg\` | gameoptions.ini and `cars\*.ini` are read from disk `cfg\` |
-| `Candycoats/` | `<TARGETDIR>\Images\` | Candy-coat env maps (`images\CandyCoat_*`, 0x48a19c), found through addPath `images` on disk |
-| `Paint_Shop/` ("Paint Shop") | `<TARGETDIR>\paintshop\` | Decal scan uses the literal `Paintshop` (0x488538) |
+| `Candycoats/` | `<TARGETDIR>\Images\` | Candy-coat env maps (`images\CandyCoat_*`, s_CandyCoatImagePrefix 0x48a19c), found through addPath `images` on disk |
+| `Paint_Shop/` ("Paint Shop") | `<TARGETDIR>\paintshop\` | Decal scan uses the literal `Paintshop` (s_PaintshopDir 0x488538) |
 | `covers/` | `<TARGETDIR>\` (so `menu\magazine\magazine_NN.tga`) | Magazine frames for covers are not in the zip |
 | `ogg/`, `modding/`, `videos/`, `web/`, `Manual/` | same name | |
 
@@ -68,8 +68,8 @@ real installed paths differ:
 Rules:
 
 - Lines split on CR/LF. Tokens are split with `strtok` on the delimiter set.
-- HotRod uses `"\t"` (DAT_00488304) everywhere except gameoptions/Tires-name lookups, which
-  use `" \t"` (DAT_0048f448) with the lowercase flag.
+- HotRod uses `"\t"` (s_Tab (0x488304)) everywhere except gameoptions/Tires-name lookups, which
+  use `" \t"` (s_IniDelimSpaceTab (0x48f448)) with the lowercase flag.
 - Consecutive delimiters collapse. Tokenizing a line stops at a token that starts with `//`.
 - Lines with zero tokens are dropped. So **code addresses lines by position, never by key
   name**: the key column (`PART_COST`, `NAME` …) is documentation only.
@@ -93,12 +93,12 @@ read by the main/startup code, delimiter `" \t"`, lower-cased. Lines by position
 | 3 | RES_HEIGHT | Not read |
 | 4 | RES_DEPTH | Not read |
 | 5 | TRACK_NAMES | Not read (multiplayer/GameSpy track names are hard-coded strings "Track 01"… 0x489380) |
-| 6 | CONTROLLER | If `0 <= v < 5` → `DAT_004a01e8` (input device index); -1 = default |
-| 7 | FORCE_MENUEXIT | → `DAT_004bd0ac[9]` (debug: force menu exit; UNKNOWN effect) |
+| 6 | CONTROLLER | If `0 <= v < 5` → `g_OptControllerType` (0x4a01e8) (input device index); -1 = default |
+| 7 | FORCE_MENUEXIT | → `g_RaceGame (0x4bd0ac)[9]` (debug: force menu exit; UNKNOWN effect) |
 
 ### 2.2 `cfg/cars/CarNN.ini`
 
-Read by `FUN_00405990` into `gGenCarInfo` (vector at 0x490648, 0x50-byte records of
+Read by `Data_LoadCarInis` (0x405990) into `gGenCarInfo` (vector at 0x490648, 0x50-byte records of
 5 std::string). Files: Car01..Car20 (CMX CarA_01..CarT_01), CarB (BRAIN), CarI (ALIEN),
 CarR (REPTO), CarS (SHEBEAST).
 
@@ -121,7 +121,7 @@ not trust readdir order.
 
 ### 2.3 `cfg/racers/Racers.ini` and `cfg/racers/RacerNN.ini`
 
-`FUN_00465940` → racer DB 0x4a1768. The record vector is at `DAT_004a1770`, 0x80 bytes per
+`Racers_LoadDatabase` (0x465940) → racer DB g_RacerDb 0x4a1768. The record vector is at `g_RacerRecords` (0x4a1770), 0x80 bytes per
 racer.
 
 Index file `Racers.ini`, one line per racer, in order:
@@ -139,7 +139,7 @@ RacerNN.ini by position (values = token 1):
 |---|---|---|---|
 | 0 | CLASS | — | Ignored (the class comes from Racers.ini) |
 | 1 | NAME | string | Shown name |
-| 2 | TIME | +0x10 f32 | Opponent ET target. All 7 perf modifiers = `FUN_00419170(TIME)` (game.md). Also used by race.md AI |
+| 2 | TIME | +0x10 f32 | Opponent ET target. All 7 perf modifiers = `getModValue (0x419170)(TIME)` (game.md). Also used by race.md AI |
 | 3 | BET | +0x18 | Stake while the player's win count vs this racer ≤ 9 |
 | 4 | LOWBET | +0x1c | Stake after 10+ wins |
 | 5 | RESPECT | int (+0x20 [INFERENCE]) | Loaded. **No reader found** in the street-race, racers-menu or payout code. UNKNOWN use, possibly vestigial |
@@ -157,7 +157,7 @@ The full table is in `tests/data/re/racers.json`.
 
 ### 2.4 `cfg/Slots_Engine.ini`, `Slots_Body.ini`, `Slots_Chassis.ini`
 
-`FUN_0045a3a0` → slot table at 0x4a0bf8 (vector at `+8`/`+0xc`, 0x50 per slot). The files
+`Parts_LoadSlots` (0x45a3a0) → slot table at g_SlotTable 0x4a0bf8 (vector at `+8`/`+0xc`, 0x50 per slot). The files
 are read Engine, Body, Chassis and appended in file order (37 slots). That order is the
 iteration order for car building, wear and random picks (economy.md).
 
@@ -165,9 +165,9 @@ A line needs ≥ 4 tokens:
 
 | Token | Key (comment header) | Record | Meaning |
 |---|---|---|---|
-| 0 | ID | +0x00 str | `ENGINE_00`…, `BODY_00`…, `CHASSIS_00`… Hard-coded IDs used by code: BODY_00 (paint), BODY_04 (decal), ENGINE_00/01/02 and CHASSIS_03 (wear), CHASSIS_04 (rims→tires), ENGINE_17 (N2O check in `FUN_00408b20`), ENGINE_03, BODY_05/06 (junk-part exclusion) |
+| 0 | ID | +0x00 str | `ENGINE_00`…, `BODY_00`…, `CHASSIS_00`… Hard-coded IDs used by code: BODY_00 (paint), BODY_04 (decal), ENGINE_00/01/02 and CHASSIS_03 (wear), CHASSIS_04 (rims→tires), ENGINE_17 (N2O check in `Car_BuildRaceCarRecord` (0x408b20)), ENGINE_03, BODY_05/06 (junk-part exclusion) |
 | 1 | Name | +0x10 str | Garage label |
-| 2 | Needed | +0x24 int | 1 = the car is not raceable without a part with cur > 0 (`FUN_00406130`); random cars always fill it |
+| 2 | Needed | +0x24 int | 1 = the car is not raceable without a part with cur > 0 (`cpCarStats::isRaceable` (0x406130)); random cars always fill it |
 | 3 | Ini | +0x28 str | Part list file (`Engine\E_Blocks.ini`…), relative to cfg |
 | 4 | (int) | +0x38 u16 | **UNKNOWN**: garage UI value (likely sprite/hotspot id; see ui.md) |
 | 5 | (int) | +0x3a u16 | **UNKNOWN**: garage UI value |
@@ -176,7 +176,7 @@ A line needs ≥ 4 tokens:
 
 ### 2.5 `cfg/Slot_Desc.ini`
 
-Read by `FUN_0045a3a0` after the slots. Every line whose token 0 equals a slot ID appends
+Read by `Parts_LoadSlots` (0x45a3a0) after the slots. Every line whose token 0 equals a slot ID appends
 token 1 to that slot's description lines (vector<string> at slot +0x40). Order is kept; the
 garage shows them as a multi-line blurb.
 
@@ -186,14 +186,14 @@ garage shows them as a multi-line blurb.
 
 | Reader | Use |
 |---|---|
-| `FUN_00408b20` (car → race setup) | Finds the line whose token 0 equals the CHASSIS_04 (Rims) part's PART_CMX (part +0xd0). The index is the wheel/tire model ("Could not find the Tire in Tires.ini" asserts). No rims → 0 |
-| `FUN_0046b4c0(i)` | Returns the line-`i` name, lower-cased (delimiter `" \t"`), for loading the wheel model |
+| `Car_BuildRaceCarRecord` (0x408b20) (car → race setup) | Finds the line whose token 0 equals the CHASSIS_04 (Rims) part's PART_CMX (part +0xd0). The index is the wheel/tire model ("Could not find the Tire in Tires.ini" asserts). No rims → 0 |
+| `Car_GetWheelModelName (0x46b4c0)(i)` | Returns the line-`i` name, lower-cased (delimiter `" \t"`), for loading the wheel model |
 
 Racer TIRES and quick-race `rand()%8` are indices into this list.
 
 ### 2.7 Part lists (`cfg/engine/E_*.ini`, `cfg/body/B_*.ini`, `cfg/chassis/C_*.ini`)
 
-Loaded by `FUN_0045c0f0` (parts DB 0x4a0c18) for each slot's Ini. A line needs ≥ 3 tokens:
+Loaded by `cpParts::load` (0x45c0f0) (parts DB g_PartsDb 0x4a0c18) for each slot's Ini. A line needs ≥ 3 tokens:
 
 | Token | Meaning |
 |---|---|
@@ -217,7 +217,7 @@ Must have > 15 lines ("Not enough lines in "). By position:
 | 4 | PART_COST | +0x44 | New price; base for used/sell prices |
 | 5 | PART_ACV | +0x48 | Added car value |
 | 6 | PART_PERF | +0x50 f64 | Generic performance rating. Not read by the race code reviewed (race.md uses lines 16–22) |
-| 7 | PART_RSPCT | +0x58 f64 | Respect while installed (`FUN_004062d0` sums, then int) |
+| 7 | PART_RSPCT | +0x58 f64 | Respect while installed (`cpCarStats::getPartRespect` (0x4062d0) sums, then int) |
 | 8 | PART_INSTALL | +0x60 f64 | Install hours (truncated when charged) |
 | 9 | PART_GRAPHIC | +0x90 str | Parts-store picture |
 | 10–12 | PART_DESC1..3 | +0xa0/+0xb0/+0xc0 | Description lines ("" if no value) |
@@ -228,8 +228,8 @@ Must have > 15 lines ("Not enough lines in "). By position:
 | 17 | PART_HP | +0x78 | Horse power |
 | 18 | PART_GL | float | Low gearing |
 | 19 | PART_GH | float | High gearing |
-| 20 | PART_WTRAC | +0x84 | Wheel traction (`FUN_00406700`) |
-| 21 | PART_STRAC | +0x88 | Suspension traction (`FUN_00406810`) |
+| 20 | PART_WTRAC | +0x84 | Wheel traction (`cpCarStats::getWheelTraction` (0x406700)) |
+| 21 | PART_STRAC | +0x88 | Suspension traction (`cpCarStats::getSuspensionTraction` (0x406810)) |
 | 22 | PART_CLUTCH | float | Clutch speed |
 
 Each perf value asserts `!_isnan(part.s_xxx)`. The exact float offsets of SPD/GL/GH/CLUTCH
@@ -238,7 +238,7 @@ examples; `tests/data/re/data_keys.json`).
 
 ### 2.9 `cfg/carstats.ini`
 
-`FUN_0046c460` → gVehicleStats (0x4bcf98). Five data rows, by position (the key tokens
+`cpVehicleStats::load` (0x46c460) → gVehicleStats (0x4bcf98). Five data rows, by position (the key tokens
 CLASS_A/B/C/D/S are ignored). Row r gets the hard-coded class ET {17,15,13,10,7}.
 
 | Token | Meaning |
@@ -251,7 +251,7 @@ Interpolation by ET and the rest: race.md.
 ### 2.10 `cfg/Specularity.ini` and `cfg/ambients.ini`
 
 Rendering, per level. A line is selected by matching token 0 to the current level file name
-(`FUN_00424cf0` for Specularity; same pattern in `FUN_0041f540` for ambients). Missing →
+(`Level_GetSpecularityRow` (0x424cf0) for Specularity; same pattern in `Level_LoadShowroom` (0x41f540) for ambients). Missing →
 assert "Track entry does not exist in …".
 
 | File | Tokens | Meaning |
@@ -261,8 +261,8 @@ assert "Track entry does not exist in …".
 | Specularity | 5 | Environment/candy-coat map (`IMAGES\\Candycoat_*.tga`; on disk under `Images\`) |
 | ambients | 1–3 | Ambient R, G, B ×1/255 |
 
-Readers: `FUN_0046d380` (Specularity, sets "Specularity value", "Environment map") and
-`FUN_0041f540`/`FUN_0041fdf0` (ambients, ShowRoom and race scenes). Entries: ShowRoom.LVL,
+Readers: `Race_LoadRace` (0x46d380) (Specularity, sets "Specularity value", "Environment map") and
+`Level_LoadShowroom` (0x41f540)/`Level_LoadRace` (0x41fdf0) (ambients, ShowRoom and race scenes). Entries: ShowRoom.LVL,
 TRACK_01..04.LVL, TRACK_DRAG_01.LVL, TRACK_TEST_00.LVL, AUTOSALES.LVL (+ more lines; see the
 file).
 

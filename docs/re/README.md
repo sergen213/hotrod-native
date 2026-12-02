@@ -20,12 +20,15 @@ function or data address in the original binary that implements it; open questio
 | [multiplayer.md](multiplayer.md) | DirectPlay 4 protocol, GameSpy, native LAN protocol |
 | [strings.md](strings.md) | on-screen strings by screen |
 | [reference-harness.md](reference-harness.md) | running the original under Wine/DXVK for reference captures, apitrace render state |
+| [symbols.md](symbols.md) | names for the original functions/globals, the CSVs and how to apply them in Ghidra |
 
 ## Tooling
 
 - Ghidra 12 dumps: `tools/ghidra/scripts/DumpAll.py` (functions/strings/imports/exports/decompilation per binary into
   `analysis/decomp/<Binary>/`), `DecompAt.py`, `DecompVtableTargets.py` (vtable-only functions). Example:
   `$GHIDRA_VENV/bin/python -m pyghidra --project-path ghidra --project-name HotRod _orig/game/HotRod.exe tools/ghidra/scripts/DumpAll.py $PWD/analysis/decomp/HotRod`
+- Names: `tools/ghidra/symbols/<Binary>.csv`, applied with `tools/ghidra/scripts/ApplySymbols.py` before dumping
+  ([symbols.md](symbols.md)).
 - Format dumpers: `cmxdump`, `lvldump`, `hrtool`; physics reference model `tools/physref/physref.py`.
 - Reference captures: `tools/wine-reference/` (private compositor, input helper, timing runs), `tools/refcompare/`.
 

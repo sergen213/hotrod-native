@@ -9,7 +9,7 @@ void LoadingScreen::draw(int percent, int winW, int winH)
     painter_.begin(winW, winH);
     painter_.draw(painter_.texture("menu\\loading\\loading.jpg"), 0, 0, false);
     if (percent != 0) {
-        const float len = static_cast<float>((percent * 736) / 100); // integer math as 0x46ced6
+        const float len = static_cast<float>((percent * 736) / 100); // integer math as drawLoading+0x46 0x46ced6
         const float y = 538;
         painter_.draw(painter_.texture("menu\\loading\\Loading_bar_Left.jpg"), 0, y, true);
         painter_.drawScaled(painter_.texture("menu\\loading\\Loading_bar_Center.jpg"), 32, y, len, 32, true);

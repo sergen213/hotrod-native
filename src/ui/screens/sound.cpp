@@ -10,7 +10,7 @@ namespace hr::ui {
 
 namespace {
 
-std::uint16_t g_sfx = 0, g_cd = 0; // DAT_0048e614 / DAT_0048e616 working copies
+std::uint16_t g_sfx = 0, g_cd = 0; // g_SoundSfxLevel (0x48e614) / g_SoundCdLevel (0x48e616) working copies
 
 class SoundScreen final : public Screen {
 public:

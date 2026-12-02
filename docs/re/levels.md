@@ -12,13 +12,13 @@ Ghidra references are to `analysis/decomp/<Binary>/decomp.c`.
 The byte-level container spec is in **docs/re/cmx.md** and is not repeated here. `level::parse` calls `cmx::parse`
 and `cmx::buildScene`, then decodes the classes below.
 
-HotRod.exe loads a level in two places: the race loader `FUN_0041fdf0` and the showroom/garage loader
-`FUN_0041f540`. Both open the file with `srBinIFStream::open`, upper-case the name (`_strupr`), call
+HotRod.exe loads a level in two places: the race loader `Level_LoadRace` (0x41fdf0) and the showroom/garage loader
+`Level_LoadShowroom` (0x41f540). Both open the file with `srBinIFStream::open`, upper-case the name (`_strupr`), call
 `cpChunkIFStream::importChunks(1,1)`, and keep the resulting root `cpLevelEntity` at `this+0x334`.
 `cpLevelEntity::getGraphic` (Cineplay `1001af00`) returns the `cpHierController` that holds every drawable.
 
-Files are opened by bare name. `FUN_0046de10` registers these search paths with `srFileManager::addPath`, in this
-order: `cfg`, `sounds`, `ogg`, `images`, `pkg` (@0x4882a0), `cmx`, `levels`. `srBinIFStream::openZipFile` then
+Files are opened by bare name. `Game_Main` (0x46de10) registers these search paths with `srFileManager::addPath`, in this
+order: `cfg`, `sounds`, `ogg`, `images`, `pkg` (s_PkgDir @0x4882a0), `cmx`, `levels`. `srBinIFStream::openZipFile` then
 mounts `resource.rod`. Texture names inside levels therefore resolve under `images/`.
 
 ## 2. Class IDs found in LVL/PKG
@@ -32,7 +32,7 @@ Counts are over all 8 LVL and 4 PKG files.
 | 0x20002 | cpModelInstance | Cine3D | 2074 |
 | 0x20003 | cpHierController | Cine3D | 12 |
 | 0x20004 | cpNode | Cine3D | 1632 |
-| 0x20005 | cpCamera | Cine3D decomp.c:4788; HotRod 0x420163 | 30 |
+| 0x20005 | cpCamera | Cine3D decomp.c:4788; HotRod Level_LoadRace+0x373 0x420163 | 30 |
 | 0x20100 / 0x20200 / 0x20300 | cpMeshModel / cpMaterial / cpTextureFile | Cine3D | 1426 / 442 / 540 |
 | 0x30000 | cpPhyEnvironment | CinePhysics `10001060` | 8 |
 | 0x30001 | cpPhyRealObject | CinePhysics `10005cd0` | 48 |
@@ -77,16 +77,16 @@ variance and MaxTime (double), 0x5015 Node (ptr to the cpNode that places the en
 0x5601 CDTrack (dword; 2 in every file), 0x5602 Entities (ptr array of every entity, class 0x50000), 0x5603
 GraphicHier (ptr to the single cpHierController, named `<LEVEL>.CMX_LOADED`). HotRod gathers entities by class with
 `cpLevelEntity::gatherEntitiesByClassID` (Cineplay `10019840`):
-- `FUN_0041f010`: zones 0x50010 (none in the retail files)
-- `FUN_0041f3a0` and `FUN_0041eed0`: cameras 0x50012 (prints " Camera Entities Gathered")
-- `FUN_0041ec20`: physics 0x50013, hashed by their 0x5d02 PhysicsObject
-- `FUN_0041edb0`: packages 0x50011
+- `Level_GatherZoneEntities` (0x41f010): zones 0x50010 (none in the retail files)
+- `Level_GatherCameraEntities` (0x41f3a0) and `Level_GatherReplayCameraEntities` (0x41eed0): cameras 0x50012 (prints " Camera Entities Gathered")
+- `Level_GatherPhysicsEntities` (0x41ec20): physics 0x50013, hashed by their 0x5d02 PhysicsObject
+- `Level_GatherPackageEntities` (0x41edb0): packages 0x50011
 
 ### cpPackageEntity (root of a PKG)
 0x5b01 PackageName (empty), 0x5b02 Entities, 0x5b03 Graphic (cpHierController `<NAME>.CMX_LOADED`, which has no
 meshes), 0x5b04 FirstWaypoint, 0x5b05 LevelType. HotRod.exe opens these packages by name:
 `FX_PEELOUTSMOKE_01_PKG.PKG`, `FX_TAILPIPEFLAMESMOKE_PKG_01.PKG`, `FX_CAR_SMOKE.PKG`, `E_CAR_SMOKE_BLACK.PKG`
-(`FUN_0045b9f0` @0x45ba43..0x45ba70), plus `car_clip.pkg` (@0x4045d0) and `%s_BIKEFX.PKG` (@0x42057f). Neither of
+(`Race_LoadEffectPackages` (0x45b9f0) @0x45ba43..0x45ba70), plus `car_clip.pkg` (Level_LoadCarClipPkg @0x4045d0) and `%s_BIKEFX.PKG` (Level_LoadRace+0x78f @0x42057f). Neither of
 the last two is in resource.rod; both are leftovers from the motorbike game this engine came from.
 
 ### cpParticleSystemEntity (PKG)
@@ -199,25 +199,25 @@ metres times 0.3937: fog start is always 3.937007 = 10 m, and spawn-to-finish di
 
 ## 6. Track semantics (HotRod.exe)
 
-- Track index to file (`FUN_004183a0`): 0 → `TRACK_TEST_00.LVL`, 5 → `TRACK_DRAG_01.LVL`, otherwise `TRACK_%02d.LVL`.
-  The GameSpy map name (switch @0x417310) is 0 "Test Track", 1..4 "Track 0N", default "Track 01".
-  "Bonus Track" @0x489398 is used only as the initial value.
+- Track index to file (`cpGameStats::getTrackLevelName` (0x4183a0)): 0 → `TRACK_TEST_00.LVL`, 5 → `TRACK_DRAG_01.LVL`, otherwise `TRACK_%02d.LVL`.
+  The GameSpy map name (switch GameSpy_InfoCallback+0x50 @0x417310) is 0 "Test Track", 1..4 "Track 0N", default "Track 01".
+  "Bonus Track" s_BonusTrack @0x489398 is used only as the initial value.
 - cfg/Tracks.ini lists TRACK_00..TRACK_13. TRACK_05..12 point to `M_TRACK_0N.LVL` (morning) and `E_TRACK_0N.LVL`
   (evening), which do **not** exist in resource.rod. Classes: D=01 City, C=02 Industrial, B=03 Docks, A=04 Beach.
   gameoptions.ini `TRACK_NAMES` lists TRACK_00..04.
-- **Spawn / lanes**: nodes `SPAWNPOINT01`, `SPAWNPOINT02` (`FUN_0041e460` loops `SPAWNPOINT%02d` over 2 cars and
-  stores the world location and rotation). The showroom uses only SPAWNPOINT01 (`FUN_0041f540`).
-- **Cameras**: `srRegistry::find(cpNode, "STARTCAM")` and `"ENDCAM"` are asserted in `FUN_0041fdf0` and are animated
+- **Spawn / lanes**: nodes `SPAWNPOINT01`, `SPAWNPOINT02` (`Level_FindSpawnPoints` (0x41e460) loops `SPAWNPOINT%02d` over 2 cars and
+  stores the world location and rotation). The showroom uses only SPAWNPOINT01 (`Level_LoadShowroom` (0x41f540)).
+- **Cameras**: `srRegistry::find(cpNode, "STARTCAM")` and `"ENDCAM"` are asserted in `Level_LoadRace` (0x41fdf0) and are animated
   nodes (16..31 keys). cfg/Cameras.ini also names StartCam_NN/EndCam_NN/CopCam_NN.cmx files.
-- **Sky**: the model instance `SKYBOX_%s` (`FUN_0041fdf0` @0x420715) is reparented into a separate "sky Scene" with
+- **Sky**: the model instance `SKYBOX_%s` (`Level_LoadRace` (0x41fdf0) @0x420715) is reparented into a separate "sky Scene" with
   its own camera (clip 0.05..10000, aspect 4/3). It is hidden when settings slot 10 is 0.
-- **Ambient light**: cfg/ambients.ini, row r, columns 1..3 × (1/255) (`_DAT_00479760` = 0.0039216). Row r is the
-  line index of the level name in **cfg/Specularity.ini** (`FUN_00424cf0`), not in ambients.ini. Both files list
+- **Ambient light**: cfg/ambients.ini, row r, columns 1..3 × (1/255) (`0x479760` = 0.0039216). Row r is the
+  line index of the level name in **cfg/Specularity.ini** (`Level_GetSpecularityRow` (0x424cf0)), not in ambients.ini. Both files list
   levels in the same order. Specularity.ini also gives the car specular colour, power and env map per level.
 - **Finish**: the finish-line graphic is node `FINISH_LINE_NEW_<LEVEL>` (a 2-triangle quad using FINISH_LINE.TGA,
   opacity 0.75). The trigger is the cpClipBSP described above. The race code at `0x401b7f` and `0x42b326`
   string-compares each name in the car's contact-name list (`[car+0x54]+0x1c8`, count `+0x1d0`) against "VOID"
-  @0x488200 and "FINISH" @0x4881f8. UNKNOWN: which code writes "FINISH" into that list. A clip contents → name
+  s_VOID @0x488200 and "FINISH" s_FINISH @0x4881f8. UNKNOWN: which code writes "FINISH" into that list. A clip contents → name
   mapping is the likely source (`cpClipBSPGen::findContents(srTexture*)`), but this is unverified.
 - **Start lights**: the RACE_3/2/1/GO cpCMXEntities exist only on TRACK_02 and TRACK_DRAG_01; TRAFFICLIGHT_* meshes
   appear elsewhere. The HUD countdown is separate (HUD_Lights_0N.cmx, docs elsewhere).
@@ -235,7 +235,7 @@ The SPAWN2 y and z values equal SPAWN1's. The lane axes are SPAWNPOINT01 at +x a
 +Z (identity rotation). Trigger x ranges are Mins/Maxs ± 1, computed from the stored planes for TRACK_01; for the
 other tracks they are derived as Mins + 1 / Maxs - 1. There are no 1/8-mile or 1/4-mile marker nodes in any LVL;
 UNKNOWN whether the game computes intermediate splits from distance. TRACK_02/03 are about 7.2 units longer than
-400 m. UNKNOWN whether the timer starts at the spawn line (the start timing lives in HotRod.exe `FUN_004229d0`,
+400 m. UNKNOWN whether the timer starts at the spawn line (the start timing lives in HotRod.exe `Race_ResultEvent` (0x4229d0),
 traced by PhysicsRE).
 
 SHOWROOM and AUTOSALES are garage/dealer scenes: one SPAWNPOINT01, a floor box clip, and no cameras or triggers.

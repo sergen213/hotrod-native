@@ -55,7 +55,7 @@ void readPart(Reader& r, const game::GameData& d, game::Part& p)
     r.get(p.id);
     r.get(p.cur);
     r.get(p.unknown68);
-    p.def = d.findPart(p.idStr()); // FUN_0045cc60
+    p.def = d.findPart(p.idStr()); // Parts_FindById (0x45cc60)
 }
 
 void writePart(Writer& w, const game::Part& p)
@@ -88,7 +88,7 @@ void readCar(Reader& r, const game::GameData& d, game::Car& c)
     for (std::uint32_t i = 0; i < n && r.ok; ++i) {
         game::Part p;
         readPart(r, d, p);
-        c.addPart(d, p); // FUN_00407190: same-slot parts collapse into the last one
+        c.addPart(d, p); // Car_AddPart (0x407190): same-slot parts collapse into the last one
     }
 }
 
@@ -217,7 +217,7 @@ std::vector<std::uint8_t> serializeProfile(const game::Profile& p)
         if (static_cast<std::size_t>(i) < p.usedParts.size()) {
             writePart(w, p.usedParts[static_cast<std::size_t>(i)]);
         } else {
-            game::Part def; // FUN_0045dc20 default part "NONE"
+            game::Part def; // Part_Construct (0x45dc20) default part "NONE"
             game::setStr(def.id, "NONE");
             writePart(w, def);
         }
