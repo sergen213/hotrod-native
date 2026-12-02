@@ -1,0 +1,262 @@
+# Wine reference harness (original HotRod.exe as ground truth)
+
+Runs the **original** game, installed by its **own InstallShield setup**, under Wine 11 + DXVK in a private,
+invisible kwin_wayland/Xwayland compositor, drives it with a Win32 input helper, and records screenshots,
+videos, timings and Direct3D 8 call traces. Nothing is shown on the user's desktop.
+
+Scripts: `tools/wine-reference/` (committed). Outputs: `analysis/reference/` (gitignored: prefix, screenshots,
+videos, traces, saves). Committed numbers: `tests/data/re/reference_runs.json`.
+
+## 1. Quick start
+
+```sh
+T=tools/wine-reference
+$T/kwin.sh start            # private compositor, writes analysis/reference/kwin/display
+$T/setup-prefix.sh          # once: prefix + original Setup.exe driven unattended + DXVK + config
+$T/run.sh                   # HotRod.exe (title video ~60 s, then main menu)
+$T/nav.sh click 200 290     # Quick Race (800x600 virtual menu coordinates)
+$T/cap.sh out.png           # screenshot of the game window (1024x768)
+python3 $T/drive.py analysis/reference/runs/x --click '200 290'   # scripted quarter mile
+$T/run.sh stop; $T/kwin.sh stop
+```
+
+| script | purpose |
+|---|---|
+| `env.sh` | shared env: `WINEPREFIX=analysis/reference/wine`, `DISPLAY` of the private Xwayland, `HR_GAMEDIR`, DXVK path (`~/.config/heroic/tools/dxvk/$(cat latest_dxvk)` = dxvk-3.2), `winemenubuilder.exe=d` |
+| `kwin.sh start\|stop` | `kwin_wayland --virtual --xwayland` 1280x1024, socket `hr-ref-private`, under `dbus-run-session` |
+| `setup-prefix.sh` | `wineboot`, runs `_orig/iso/Setup.exe` and clicks through it with `wkey btn`, copies DXVK x32 `d3d8.dll`/`d3d9.dll` to `syswow64`, sets `FULL_SCREEN 0`, `CONTROLLER 0`, WineBus off, `MouseSpeed 0` |
+| `run.sh [stop]` | starts the game inside a **Wine virtual desktop** `HotRodRef` (1024x768) with `taskset -c 0-3`. Env: `HR_D3D=dxvk\|wined3d`, `HR_APITRACE=<file.trace>`, `HR_RENDERDOC=<prefix>`, `DXVK_CONFIG` (e.g. `dxvk.maxFrameRate = 30`; DXVK 3.2 has no `DXVK_FRAME_RATE`), `DXVK_HUD` |
+| `wkey.c` → `analysis/reference/bin/wkey.exe` (`build.sh`, i686-w64-mingw32) | input helper, see §4 |
+| `w.sh` | `wine wkey.exe …` |
+| `cap.sh <png> [title-regex]` | window screenshot via `ffmpeg -f x11grab -window_id` |
+| `nav.sh click\|dclick\|key\|type\|wait\|shot\|mark` | logged navigation; appends every action to `analysis/reference/screens/manifest.tsv` |
+| `drive.py` | deterministic race driver (§6) |
+| `stockrun.sh <deal> <PROFILE> <dir>` | new profile → buy Rocco deal n → Test Track → `drive.py` |
+| `fpsrun.sh <fps> <row> <dir>` | restart with `dxvk.maxFrameRate`, Test Track with the current profile's car |
+| `rdc_trigger.py` | qrenderdoc `--python` script that triggers a capture in hooked Vulkan processes (§7) |
+| `d3d8_frame_summary.py` | per-draw D3D8 state table from `apitrace dump` output (§7.2) |
+
+## 2. Real install layout and registry (from running the original Setup.exe)
+
+InstallShield 6 (`_orig/iso/Setup.exe`, `setup.inx`, `data1.cab`). Dialog sequence (window title → button):
+Welcome `Next` → Licence `Yes` → "System Info" (`Next`) → Select Components (Desktop Shortcut, Start Menu
+Shortcuts; destination; disk space shows a negative "Space Available" on a 3 TB disk but continues) `Next` →
+Select Program Folder `Next` → copy → "GameSpy Arcade" offer (`No, install GameSpy Arcade later.`, `Next`) →
+"Question": install Acrobat Reader 5.05? `No` → "Question": install DirectX 8.1? `No` → Finish
+(`No, I will restart my computer later.`, `Finish`). ~390 MB, 693 files.
+
+Install directory: `C:\Program Files (x86)\ValuSoft\Canopy Games\Hot Rod American Street Drag\`
+
+| path (install dir) | files | `_orig/game` symlink name (component name) |
+|---|---|---|
+| `HotRod.exe`, `Cine*.dll`, `CAL3D.dll`, `cpD3D8.dll`, `cpmemory.dll`, `dx.dll`, `devil.dll`, `ilu.dll`, `Cine_zlibdll.dll`, `MSVC*.DLL`, `resource.rod`, `gamespy.ico`, `Hot Rod manual.pdf` | 20 | (root), `Manual/` |
+| `cfg/gameoptions.ini`, `cfg/cars/Car01..20.ini, CarB/I/R/S.ini` | 1 + 24 | **`configs/`** |
+| `Images/` (CANDYCOAT_*.tga/.TGA/.JPG) | 187 | **`Candycoats/`** |
+| `paintshop/<CMX>/` (ALIEN, BRAIN, CARA_01..CART_01, REPTO, SHEBEAST) | 25 dirs | **`Paint_Shop/`** |
+| `menu/magazine/magazine_01..10.tga` | 10 | **`covers/menu/magazine`** |
+| `covers/` (empty), `screenshots/` (empty, created) | 0 | — |
+| `ogg/` (15 music/voice OGGs), `videos/title.avi`, `web/` (hotrod.html + 3 gif), `modding/` (Car_Guide.pdf, Decal_Modding.pdf, Car_Texture_Templates/) | | same |
+| `C:\windows\syswow64\MPG4C32.DLL` (MS MPEG-4 v1/2/3 VfW codec for title.avi) | | `MPEG4_Codec/` |
+
+**The install dir is an overlay of `resource.rod` with the same virtual paths**: HotRod.exe opens
+`cfg/gameoptions.ini`, `cfg\cars\*.ini`, `images\CandyCoat_…`, `menu\magazine\magazine_%02i.tga`,
+`videos\title.avi`, `ScreenShots\shot%04d.bmp` (strings in `analysis/decomp/HotRod/strings.tsv`). The
+`_orig/game` component names (`configs`, `Candycoats`, `Paint_Shop`, `covers`) do **not** match these paths.
+Files the game writes into the install dir: `SETTINGS.CFG` (384 B, created at first start), `PlayerProfileNN.cfg`,
+`ProfileMaster.cfg` (8 B, written when a 2nd profile exists / Save Profile), `HiScores.cfg`.
+
+Registry written by setup (32-bit view, `HKLM\Software\Wow6432Node\…` under Wine):
+- `HKLM\Software\Microsoft\Windows\CurrentVersion\App Paths\HotRod.exe`: `@` = `<dir>\HotRod.exe`, `Path` = `<dir>`
+- `HKLM\Software\Canopy Games\Hot Rod American Street Drag\1.00.000` (empty key)
+- `HKLM\Software\Microsoft\DirectPlay\Applications\HotRod`: `GUID={4de1b25b-baf0-42f6-aac5-71405827e671}`, `FILE=HotRod.exe`, `PATH`/`CURRENTDIRECTORY=<dir>`, `COMMANDLINE=""`, `DWFLAGS=0`
+- `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\{003E4AFB-085E-4599-B53E-A15736948F2A}`: `DisplayName=Hot Rod American Street Drag`, `LogFile=…\InstallShield Installation Information\{003E4AFB-…}\setup.ilg`
+- `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Drivers32`: `VIDC.MP42`, `VIDC.MP43`, `VIDC.MPG4` = `mpg4c32.dll`
+- Start menu `ValuSoft\Canopy Games\`: Hot Rod American Street Drag, Hot Rod Manual, Hot Rod on the Web, Play Hot Rod Online with GameSpy Arcade (.url), Uninstall; desktop shortcut.
+- The game itself writes **no registry keys** (diff of user.reg/system.reg after play: none). All settings are in the files above.
+
+## 3. Running it: problems found and their config fixes (no exe patch)
+
+| symptom | cause | fix |
+|---|---|---|
+| window is 1024x768, 3D drawn in the top-left 800x600, rest of the window unchanged (brown) | `CreateWindowExA` uses a fixed 0x400x0x300 client rect (HotRod 0x46f6xx, cpGameApp ctor 0046ec70); menus are stretched to the full client area, the 3D viewport uses `RES_WIDTH/HEIGHT` 800x600 | none needed: `cap.sh` crops nothing; analysis crops `800x600+0+0` for 3D frames |
+| game freezes whenever another Wine process exits | the message loop FUN_0046e790 calls `WaitMessage` while `app+0x30` (active) is 0; `WM_ACTIVATEAPP(0)` clears it when `app+0x32` (fullscreen flag, set via vtable slot 0x24) is set. Under plain Xwayland the game kept being deactivated | run inside a **Wine virtual desktop** (`explorer /desktop=HotRodRef,1024x768`); `wkey.exe` attaches to that desktop (`OpenDesktopA`+`SetThreadDesktop`) |
+| W (accelerate) ignored, F3/Esc work | Wine exposed a USB keyboard (VID_3434 PID_0522) as a DirectInput joystick and `CONTROLLER -1` auto-selects it | `CONTROLLER 0` in `cfg/gameoptions.ini`; WineBus `DisableHidraw=1`, `DisableInput=1`, `Enable SDL=0` |
+| game cursor lands in the wrong place | the game reads relative DirectInput mouse deltas ×2, Wine applies pointer acceleration and stops deltas at the screen edge | `HKCU\Control Panel\Mouse\MouseSpeed=0`, relative steps ≤ 5 mickeys, homing into the cursor clamp (§4) |
+| `FULL_SCREEN 1` | — | `FULL_SCREEN 0` (windowed; DXVK reports `Windowed: true`, back buffer X8R8G8B8 + D16 although `RES_DEPTH 16`) |
+| many cores | not observed to crash; `taskset -c 0-3` kept anyway | — |
+| GameSpy / network | no effect on single player; Multiplayer → host → Next returned to the main menu | — |
+| winemenubuilder wrote `.desktop` files into the real `~/.local/share/applications` during setup | — | `winemenubuilder.exe=d` (env + DllOverrides); entries were removed |
+
+No crash was seen in ~2 h of play (DXVK 3.2, Wine 11.23, RADV/radeonsi RX 7900 XTX).
+Title video `videos\title.avi` (ValuSoft logo → Hot Rod montage → logo, ~60 s, MPEG-4 v3 via MPG4C32.DLL) plays at
+every start; with the file renamed away the game shows the splash `menu\splash\splash.jpg` instead and goes to the
+main menu (used to make traced sessions shorter).
+
+**Frame rate**: uncapped, DXVK reports **~1200 fps** in a race (DXVK_HUD=fps). All runs below are uncapped unless
+stated. `DXVK_FRAME_RATE=30/60` limits it (§6.3).
+
+## 4. Input helper `wkey.exe`
+
+Built with `i686-w64-mingw32-gcc`; runs with `wine` in the same prefix/DISPLAY. XTEST/xdotool input does not reach
+Wine windows. Keys are `SendInput` with VK + scancode (`KEYEVENTF_SCANCODE`) — **arguments are Windows VK codes**
+(57=W, 45=E, 51=Q, 42=B, 20=Space, 1B=Esc, 72=F3, 0D=Enter, 59=Y, 4E=N), not DIK codes. `type` sends VK
+presses (the game reads DirectInput; unicode `SendInput` produced garbage in the name field).
+
+Mouse (`vclick x y`, `vdclick x y`, 800x600 virtual coords): the menu cursor is the game's own sprite driven by
+relative DirectInput deltas ×2, clamped to [0,767]x[0,583] (docs/re/ui.md). The helper centres the OS cursor,
+pushes the game cursor into its bottom-right clamp with +450/+350 mickeys, then moves by ((x−767)/2, (y−583)/2) in
+5-mickey steps (≤ Wine's `MouseThreshold1`, so no acceleration). Measured error ≈ +5 px (cursor tip). Clicks hold
+the button 70 ms (`WKEY_HOLD` to change). `serve` mode reads commands from stdin (used by `drive.py`, ~1 frame
+latency). `list`/`children`/`btn`/`settext` drive the installer dialogs.
+
+## 5. Reference screenshots
+
+`analysis/reference/screens/*.png` (1024x768 window captures; 3D screens occupy the top-left 800x600) and
+`manifest.tsv`: every click/key with time, then `SHOT <name>` lines, so the input sequence that reached a screen is
+the list of actions above its SHOT line since the previous `mark`. Coordinates are virtual 800x600.
+
+| screen | file(s) | reached by (from previous) |
+|---|---|---|
+| title video / logo | intro_valusoft_video, intro_video2, intro_title_video, intro_title_logo | start (videos\title.avi) |
+| splash (no video) | splash_when_no_title_video | start with title.avi absent |
+| main menu | main_menu | after the video; Play Game (200,250), Quick Race (200,290), Options (170,330), High Scores (200,370), Multiplayer (200,410) |
+| profile (0x0a) | profile, profile_new_popup, profile_typing_name, profile_created, profile_saved, profile_save_popup, profile_from_garage | Play Game; New Profile (197,494), type name, Enter; Next (731,539); Save Profile (575,539); Back (59,539) |
+| auto shopper (0x12/13/14) | shopper_cars, shopper_parts, shopper_events, shopper_cars_selected, shopper_cars_view, shopper_cars_buy, shopper_cars_namecar(_typed), shopper_cars_sold | Next on a profile without a car; tabs (320,16)/(500,16)/(672,16); VIEW CAR (375,547); double-click a deal; YES (320,280); name + OK (568,282); Back (47,578) |
+| garage (0x0c) | garage, garage_body, garage_chassis, garage_part_selected, garage_sellcar_popup, garage_viewcar, garage_after_tt02, garage_after_blown, garage_race_blocked_blown, garage_blown_part_selected, garage_reloaded | shopper Back; tabs BODY (34,259) CHASSIS (120,259) ENGINE (214,259); SELL CAR (723,261); VIEW CAR (503,581) |
+| parts store (0x11) | partstore, partstore_buy_popup | PARTS STORE (375,278); double-click part; NO (490,280); Back (75,547) |
+| paint shop (0x10) | paintshop, paintshop_decal, paintshop_standard | PAINT SHOP (375,311); decal (672,102); gloss Standard (455,549); Back (86,539) |
+| calendar (0x0f) | calendar, calendar_event | RACE CALENDAR (375,378); event cell week 2 Sat (320,341) |
+| career/awards (0x1d) | awards | calendar AWARDS (692,509); Back returns to the garage |
+| options/sound/display/controls/credits | options, sound, display, controls, credits | main Options; Sound (156,253) Video (152,303) Controller (187,352) Credits (164,402); Esc back |
+| high scores (0x1f) | hiscores | main High Scores |
+| multiplayer setup | multiplayer, multiplayer_next_returns_main | main Multiplayer |
+| last minute tweaks (0x0d) | lastminute | garage TEST TRACK (617,581) or racers Race! |
+| street map (0x09) | map | garage RACE!! (734,578) |
+| racers (0x0b) | racers, racers_selected | map Country Road pin (664,185); racer portraits y=312, x=105/227/331/453/575/698; Race! (734,539) |
+| race | race_loading, race_flyover_*, race_tree_*, race_in_progress_* (quick / testtrack / country), apitrace_race | frames from `runs/*/run.mkv` |
+| results | quickstats_lost, quickstats_dnf (0x06), stats_career_blew_part (0x05) | race end + F3 (skip replay); RACE AGAIN (281,469), GO TO MENU (534,474), Go to Garage (723,480) |
+
+Not reached: dragstrip event ladder (0x0e, needs a registered event on race day), magazine cover viewer (0x1e),
+multiplayer lobby (0x19).
+
+Observations (verified on screen):
+- New profile: `$5000`, `Week 1 Day 1 Hour 1`, reputation 0. Rocco's six "Auto Deals" are **random per profile**
+  (prices $2948–$4092 seen); every bought deal so far was 180 hp, traction "Poor".
+- Bought car is named in a popup (`CONGRATULATIONS ON YOUR NEW CAR!!`), money drops by the price.
+- Test Track costs 2 career hours (Hour 1 → 3); travelling to the map/racers +2 h. Test track shows no result
+  screen: F3 returns to the garage, whose CURRENT CAR STATS show best time (minimum) and top speed.
+- Racing with a blown part (red X on the part) is refused: RACE!! only flashes the X.
+- Street race result screen shows Your/Opponent time, money won/lost with current cash, reputation, top speed,
+  and a "BLEW A PART!!" panel; quick race result has RACE AGAIN / GO TO MENU.
+- Profile switching asks "Do you want to save your profile?" (YES saves the current one and continues; NO re-shows
+  the popup on Next).
+
+## 6. Race timing (`drive.py`, `tests/data/re/reference_runs.json`)
+
+`drive.py` records the window at 30 fps (`run.mkv` + per-frame log), holds W in neutral during the countdown (the
+tach sits at the limiter ~6800), detects green when the HUD **YOUR CAR** timer starts running (2 consecutive
+changed frames), presses E once (1st gear, launch), and presses E whenever the needle crosses 6000 rpm upward. The
+tach is read from pixels: needle axis from the second moments of red pixels within 6–26 px of the hub, tip side
+chosen outside the static red/yellow redline arc; dial 0 at 215°, 70 at −37.5°.
+
+### 6.1 Stock cars, Test Track, uncapped fps
+
+| run | car (ini / name) | ET (s) | top MPH |
+|---|---|---|---|
+| tt02 | Car16 / CARONE | 28.24 | 85.27 |
+| st02 | Car14 / CAR2 | 25.41 | 84.41 |
+| st03 | Car14 / CAR3 | 27.42 | 85.34 |
+| st05 | Car01 / CAR5 | 27.63 | 84.99 |
+| fps_uncapped | Car01 / CAR5 (same car again) | 28.25 (HUD) | 85.56 |
+
+Same car, same script: 27.63 vs 28.25 → run-to-run spread ≥ 0.6 s at ~1200 fps. Two Car14 cars differ by 2 s
+(random used-car condition / modifiers — UNKNOWN which).
+Other runs: Quick Race qr01 (random modded car) 19.17 s / 85.38 mph vs AI 16.82; street race cr01 vs "Speedy"
+(rumoured 21.60): DNF (blew a part), opponent 23.55, top 61.45 mph, −$40.
+
+Tach (pixel-read) rise rate, x100 rpm/s while 25..55: 1st gear ≈ 34.4 (all five stock runs), later gears 3–6.
+
+### 6.2 Things not measurable here
+- 60 ft / 330 ft: the game has none (physics.md §8); only ET + top MPH are displayed.
+- Car z position and the internal vehicle fields: guest memory is not readable (Yama ptrace_scope=1; `winedbg`
+  breakpoints are the remaining route, not done).
+
+### 6.3 Frame-rate dependence (important)
+`fpsrun.sh <fps> <profile row> <dir>` restarts the game with `DXVK_CONFIG="dxvk.maxFrameRate = <fps>"` (DXVK 3.2
+has no `DXVK_FRAME_RATE`; `0` = uncapped) and runs the same test-track script with CAR5 (Car01, profile STOCKE).
+
+| cap | DXVK HUD fps | ET (s, HUD) | upshifts after green (s) |
+|---|---|---|---|
+| 30 (fps30) | 29.9 | 25.01 | 3.97, 10.83, 15.10, 20.50 |
+| 30 (fps30b) | 29.9 | 24.41 | 3.73, 9.13, 13.17, 18.27 |
+| 60 (fps60) | 60.0 | 24.00 (or 24.08: LCD 0/8) | 3.50, 9.80, 14.53, 20.33 |
+| none (st05, fps_uncapped, unc2, unc3) | ~1200 | 27.63, 28.25, 28.23, 27.17? | 3.2–3.9, 10.9–12.6, 16.3–18.6, 22.8–25.8 |
+
+The race simulation is **frame-rate dependent**: at ~1200 fps the same car is ~3.5 s slower than at 30/60 fps.
+30 vs 60 fps differ less than the run-to-run spread (~0.6 s). The era-correct reference is the capped
+numbers; a fixed 60 Hz physics step in the port should be compared against 24.0–25.0 s for this car.
+Cause UNKNOWN (candidates for PhysicsRE: per-frame constant terms not scaled by dt, or dt quantisation —
+e.g. timeGetTime 1 ms resolution at ~0.8 ms frames).
+Note: one fps60 attempt died with `VK_ERROR_DEVICE_LOST` right after DXVK enabled the limiter; the retry worked.
+
+## 7. Render-state ground truth
+
+### 7.1 RenderDoc: not possible (documented attempts)
+- DXVK path: `renderdoccmd capture --opt-hook-children wine explorer … HotRod.exe` **does hook** the 32-bit game's
+  Vulkan device (RenderDoc 1.46 log shows the device and memory types), but the game then dies:
+  DXVK `Failed to map Vulkan memory: VK_ERROR_OUT_OF_HOST_MEMORY` (32 KB sampler heap) → page fault at 0x0216861C.
+  Wine 11 WoW64 maps Vulkan memory for 32-bit processes below 4 GB via `VK_EXT_map_memory_placed`, which the
+  RenderDoc layer does not pass through.
+- wined3d (OpenGL) path (`HR_D3D=wined3d`, also with `MaxVersionGL=0x40006`): works without RenderDoc, but under
+  RenderDoc `wined3d_adapter_gl_init: Failed to get a GL context` and the game shows a black window.
+
+### 7.2 apitrace d3d8 trace (works — better than a Vulkan capture: the original API)
+apitrace 14.0 win32 (`analysis/reference/tools/apitrace-14.0-win32`, from github.com/apitrace/apitrace releases)
+`lib/wrappers/d3d8.dll` is copied next to HotRod.exe by `run.sh` when `HR_APITRACE` is set; it records every
+`IDirect3D8`/`IDirect3DDevice8` call (states, textures with contents, vertex data) and forwards to DXVK.
+Trace: `analysis/reference/apitrace/hotrod.trace` (19 GB: splash → main menu → profile → garage → test track race).
+Read it on Linux with `apitrace dump --calls=<range> hotrod.trace`. Findings: §7.3.
+Per-draw state tables: `tools/wine-reference/d3d8_frame_summary.py` (`apitrace dump --calls=A-B hotrod.trace |
+d3d8_frame_summary.py > frame.md`) → `analysis/reference/apitrace/frame_garage.md` (calls 1860546–1861250),
+`frame_race.md` (calls 5526822–5541147). State counts over calls 0–5541147: `states_upto_race.txt`.
+
+### 7.3 What the original renders (facts from the trace)
+Device-wide (set once): CULLMODE CCW, SHADEMODE GOURAUD, COLORVERTEX TRUE, AMBIENTMATERIALSOURCE MATERIAL.
+Textures: all `CreateTexture` in POOL_MANAGED, full mip chains, X8R8G8B8 (opaque) or A8R8G8B8 (alpha), **non-power-
+of-two sizes used** (800x600, 638x317, 246x475, 105x105, 26x26 …); mip filter POINT in 3D.
+
+**Menus (frames 0…~14897, 12 draws/frame).** The whole 2D screen is composited on the CPU: back buffer
+`LockRect` + one 1024x768x4 memcpy, then the image is uploaded as 12 `CopyRects` 256x256 tiles into one texture
+and drawn as 12 `XYZRHW|DIFFUSE|TEX1` TRIANGLEFAN quads (stride 28): LIGHTING FALSE, ZFUNC ALWAYS, ZWRITE FALSE,
+CLAMP, LINEAR mag/min, no mip, COLOROP SELECTARG1(TEXTURE), ALPHAOP DISABLE, ALPHABLEND FALSE, FOG FALSE.
+i.e. the menu art is stretched 800x600→1024x768 in software; a port can draw the menu as one textured quad.
+
+**Garage (11 indexed draws after the menu quads).** Car in viewport X605 Y419 363x272; projection m00 1.808997
+m11 2.414213 (vertical FOV 45°, aspect 4:3), znear 0.05; view pitched −8.5°, world = car turntable rotation.
+FVF `XYZ|NORMAL|DIFFUSE|TEX1` (stride 36) everywhere in 3D, TRIANGLELIST, DrawIndexedPrimitive.
+LIGHTING TRUE but **all 8 lights disabled**, AMBIENT 0, EMISSIVEMATERIALSOURCE COLOR1 → the lit result is the
+vertex colour (pre-lit meshes); FOG TRUE (inherited); DITHER TRUE. Material Diffuse/Ambient 1, Specular 0.8,
+Power 500. Stage 0 MODULATE(TEXTURE, TFACTOR) with TEXTUREFACTOR 0xFFFFFFFF.
+Car paint draw: stage0 BLENDTEXTUREALPHA (base texture vs paint colour), ALPHAOP SELECTARG2(DIFFUSE); stage1
+TEXCOORDINDEX CAMERASPACEREFLECTIONVECTOR (env map, `TEX1` own texture), COLOROP BLENDFACTORALPHA, SPECULARENABLE
+TRUE, TEXTUREFACTOR 0x004D804D in that frame (factor alpha = env-map blend amount, RGB = paint colour — inference
+from the op set). Chrome-like draw: stage0 MODULATE with stage0 TEXCOORDINDEX CAMERASPACEREFLECTIONVECTOR.
+Wheels/other parts: own WORLD, AMBIENT 0xFFFFFFFF, EMISSIVE from MATERIAL.
+
+**Race (494 draws/frame, viewport 800x600 at 0,0 of the 1024x768 back buffer).**
+1. Clear, 5 draws: lights off, fog off, ZFUNC LESS (sky dome / background).
+2. ~170 world draws, fog on, ZFUNC LESSEQUAL, alternating two lighting setups: *unlit* (all lights off,
+   AMBIENT 0, colour = vertex colour) and *sun-lit* (light 0 on, AMBIENT 0xFFAAAAAA).
+   Light 0 (constant over the trace): DIRECTIONAL, Diffuse (2.1316, 2.0896, 1.8463) — overbright >1, Specular 1,
+   Ambient 0, Direction (−0.3758, 0.7188, 0.5849). World material: Specular 0.6078, Power 300.
+   Fog: vertex LINEAR, table NONE, RANGEFOG FALSE, start 11.421, end 210.214, colour 0xDBC79B (density 0.112
+   set but unused in linear mode). Menu/garage state before the race sets fog start 10000 end 20000 colour 0.
+3. Car paint (4 draws) as in the garage, plus 1 unlit paint draw.
+4. From call 5536566 on, ALPHATESTENABLE TRUE, ALPHAREF 1, ALPHAFUNC GREATEREQUAL stays on for the rest of the 3D
+   (~300 draws: roadside objects, cars); single draws with ZWRITE FALSE between groups (shadows/decals).
+5. In the 3D part blending is sparse: single ALPHABLENDENABLE TRUE draws with SRCALPHA/ONE (additive, ZWRITE FALSE,
+   light 0 off) at calls 5537971, 5538081, 5539724 and SRCALPHA/INVSRCALPHA at 5539751; everything else opaque.
+6. HUD/overlays, ~18 draws at the end: ZFUNC ALWAYS, ALPHABLEND TRUE (SRCALPHA/INVSRCALPHA), ZWRITE FALSE, fog off,
+   lights off.
+NOT checked in the trace: vertex/pixel shader creation, cube textures, render targets, stencil (only
+SetRenderState/SetTextureStageState/SetLight/SetMaterial/CreateTexture were scanned over calls 0–5541147).

@@ -1,0 +1,251 @@
+{
+  "description": "Reference quarter-mile runs of the original HotRod.exe (Wine 11 + DXVK 3.2, private kwin, 1024x768 window) driven by tools/wine-reference/drive.py. ET/MPH as displayed by the game. See docs/re/reference-harness.md.",
+  "input_script": {
+    "before_green": "hold Accelerate (W) in neutral (revs at the limiter, legal); no brake",
+    "green": "detected when the HUD YOUR CAR timer starts (2 consecutive changed 30 fps capture frames, ~70-100 ms after the true green); then Shift Up (E) once = 1st gear, launch",
+    "shifts": "Shift Up when the tach needle (read from pixels) crosses 6000 rpm upward (re-armed when it falls below 5200), at most once per 0.3 s; W held to the finish",
+    "reaction_note": "ET counts from green (race.md), so each ET includes the harness reaction (~0.1-0.2 s)"
+  },
+  "environment": {
+    "wine": "11.23 (WoW64)",
+    "d3d": "DXVK 3.2 d3d8",
+    "cpus": "taskset 0-3",
+    "fps": "uncapped (~1200 fps under DXVK); see fps_runs for 30/60 fps caps",
+    "game_options": "FULL_SCREEN 0, CONTROLLER 0, RES 800x600x16"
+  },
+  "runs": [
+    {
+      "id": "tt02",
+      "mode": "test_track",
+      "location": "test track (solo, country road)",
+      "profile": "REFTEST",
+      "car_ini": "Car16.ini",
+      "car_name": "CARONE",
+      "deal": "Rocco deal 1 ($3180)",
+      "hp": 180,
+      "traction": "Poor",
+      "et": 28.24,
+      "top_mph": 85.27,
+      "source": "garage CURRENT CAR STATS + HUD",
+      "notes": "first run of the car",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.87,
+        12.3,
+        18.3,
+        25.47
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    },
+    {
+      "id": "st02",
+      "mode": "test_track",
+      "location": "test track",
+      "profile": "STOCKB",
+      "car_ini": "Car14.ini",
+      "car_name": "CAR2",
+      "deal": "deal 2 ($2960)",
+      "hp": 180,
+      "traction": "Poor",
+      "et": 25.41,
+      "top_mph": 84.41,
+      "source": "garage CURRENT CAR STATS",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.17,
+        10.93,
+        16.33,
+        22.83
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    },
+    {
+      "id": "st03",
+      "mode": "test_track",
+      "location": "test track",
+      "profile": "STOCKC",
+      "car_ini": "Car14.ini",
+      "car_name": "CAR3",
+      "deal": "deal 3",
+      "hp": 180,
+      "traction": "Poor",
+      "et": 27.42,
+      "top_mph": 85.34,
+      "source": "garage CURRENT CAR STATS",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.93,
+        12.43,
+        18.5,
+        25.6
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    },
+    {
+      "id": "st05",
+      "mode": "test_track",
+      "location": "test track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "deal": "deal 5",
+      "hp": 180,
+      "traction": "Poor",
+      "et": 27.63,
+      "top_mph": 84.99,
+      "source": "garage CURRENT CAR STATS",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.63,
+        11.8,
+        17.6,
+        24.47
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    },
+    {
+      "id": "cr01",
+      "mode": "street_race",
+      "location": "Country Road",
+      "profile": "REFTEST",
+      "car_ini": "Car16.ini",
+      "car_name": "CARONE",
+      "opponent": "Speedy (rumored 21.60)",
+      "et": null,
+      "dnf": "BLEW A PART (air filter durability 0/10)",
+      "opponent_et": 23.55,
+      "top_mph": 61.45,
+      "money": -40,
+      "source": "career stats screen",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.93,
+        12.43,
+        18.5
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    },
+    {
+      "id": "qr01",
+      "mode": "quick_race",
+      "location": "drag strip track (random)",
+      "car_ini": "UNKNOWN (random, pink late-model coupe)",
+      "et": 19.17,
+      "opponent_et": 16.82,
+      "top_mph": 85.38,
+      "source": "quick race stats screen",
+      "notes": "Quick Race rolls random cars with getModVal(T), T=12.5..16.5 (race.md) - not a stock car",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.07,
+        7.03,
+        9.83
+      ],
+      "first_gear_engaged_at_green_seen": true,
+      "fps": "uncapped ~1200"
+    }
+  ],
+  "environment_note": "Uncapped runs render at ~1200 fps (DXVK_HUD=fps). The original's race physics is frame-rate dependent: the same car (Car01/CAR5) runs ~24-25 s capped to 30/60 fps vs 27.2-28.3 s uncapped. Era-correct reference = capped runs (fps_runs).",
+  "fps_runs": [
+    {
+      "id": "fps30",
+      "fps_cap": 30,
+      "hud_fps": 29.9,
+      "et": 25.01,
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.97,
+        10.83,
+        15.1,
+        20.5
+      ],
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "run_dir": "analysis/reference/runs/fps30",
+      "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
+      "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
+    },
+    {
+      "id": "fps30b",
+      "fps_cap": 30,
+      "hud_fps": 29.9,
+      "et": 24.41,
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.73,
+        9.13,
+        13.17,
+        18.27
+      ],
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "run_dir": "analysis/reference/runs/fps30b",
+      "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
+      "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
+    },
+    {
+      "id": "fps60",
+      "fps_cap": 60,
+      "hud_fps": 60.0,
+      "et": 24.0,
+      "et_note": "LCD digits read as 24.00; 24.08 not excluded (7-segment 0/8 ambiguity)",
+      "shift_times_after_green_seen_s": [
+        0.0,
+        3.5,
+        9.8,
+        14.53,
+        20.33
+      ],
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "run_dir": "analysis/reference/runs/fps60",
+      "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
+      "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
+    },
+    {
+      "id": "unc2",
+      "fps_cap": 0,
+      "hud_fps": "~1200",
+      "et": 28.23,
+      "source": "HUD",
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "run_dir": "analysis/reference/runs/unc2",
+      "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
+      "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
+    },
+    {
+      "id": "unc3",
+      "fps_cap": 0,
+      "hud_fps": "~1200",
+      "et": 27.17,
+      "et_note": "HUD read uncertain (0/8 digits)",
+      "source": "HUD",
+      "mode": "test_track",
+      "profile": "STOCKE",
+      "car_ini": "Car01.ini",
+      "car_name": "CAR5",
+      "hp": 180,
+      "run_dir": "analysis/reference/runs/unc3",
+      "script": "tools/wine-reference/fpsrun.sh <fps> 2 <dir>",
+      "cap_mechanism": "DXVK_CONFIG=\"dxvk.maxFrameRate = <fps>\" (0 = uncapped)"
+    }
+  ]
+}
