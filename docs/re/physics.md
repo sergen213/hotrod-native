@@ -81,8 +81,9 @@ clamps the result to [0,1]:
 * sTrac = Σstrac·(1+0.1·car[+0x88]) — 0x406810
 * clutch = Σclutch — 0x406b30
 
-`car+0x78/0x80/0x88` are doubles whose meaning is **UNKNOWN** (likely garage tuning or upgrade
-levels; GameRE scope).
+`car+0x78/0x80/0x88` are the last-minute tweak sliders (**RESOLVED**, race.md §12): +0x78 Tire Pressure
+(→ wTrac), +0x80 Fuel Mixture (→ hp), +0x88 Shocks (→ sTrac), each in [0,1], so each adds at most +10 %.
+They also raise part-blow odds (race.md §11). Port: `physics::modsFromParts(parts, Tweaks{tire, mix, shock})`.
 
 ### AI / opponent cars
 
@@ -147,11 +148,12 @@ This table is effectively the developers' measured ET curve. We use it as the va
   * Not allowed when gear > 3.
   * If gear ≥ 0, the shift timer is extended: `this+0xa0 += (2 − clutch)·k`, with k = 0.125 if the
     old gear is 3 (4th→5th), else 0.25.
-  * For the **player only** (`this+0x18`==1), a shift with tach% ≤ 74 is a bad shift and adds a
+  * The tach `FUN_004695e0` is called once (for every car: it advances the smoothed tach).
+  * For the **player only** (`this+0x18`==1), `ftol(tach%) ≤ 74` (`cmp 0x4a`) is a bad shift and adds a
     further +0.25 s. AI shifts are always good.
   * Then gear += 1. If the new gear is 0, the free-rev rpm is halved. Rpm is clamped to [0,100].
-* Shift down, `FUN_00469340`: gear −1, then `rpm = |v|·100/base[g]`. If that exceeds 100, rpm is set
-  to 100; if negative, to 0.
+* Shift down, `FUN_00469340`: refused in neutral; gear −1, then `rpm = |v|·100/base[g]` (100 when the new
+  gear is neutral), clamped to [0,100].
 * While `this+0xa0 > 0` (shifting), throttle input is converted into a release (FUN_004694d0), so no
   drive torque is applied. The speed cap is frozen (§6).
 * `FUN_00468f10` counts `0xa0` down by dt each frame.
@@ -164,10 +166,10 @@ There are two different gauges.
 
 ### Free-rev rpm `this+0x98`
 
-This is the value shown before the race, while `game+0x298 == 0`.
+This is the value shown before the race, while `game+0x298 == 0`, and in neutral.
 
 * Throttle, `FUN_004693d0(this, amount)`:
-  * If shifting, call release instead.
+  * If shifting (`0xa0 > 0`), call release instead.
   * Set `0xa8 = (gear ≥ 0)` and `0x380 = 1`.
   * `rpm += accel[gear+1]·dt·amount`, plus nitro boost `dt·this+0x198` while nitro is active.
   * Clamp to [0,100]. Reaching 100 sets rpm to **98** (limiter bounce).
@@ -177,53 +179,60 @@ This is the value shown before the race, while `game+0x298 == 0`.
   * If not shifting:
     * In neutral, rpm below 8 is set to 10.5 (idle).
     * In gear, rpm is floored at |v|·100/base[g].
-  * Clamp to [0,100].
+    * Clamp to [0,100].
 
 ### In-race tach `FUN_004695e0`
 
-Used while racing and gear ≥ 0. It returns `this+0x2e0·100`.
+Used while racing and gear ≥ 0 (otherwise it returns the free-rev rpm). It returns `this+0x2e0·100`.
 
 1. Band:
    * lo = 0 for 1st, gearMax(0) for 2nd, gearMax(g−2) otherwise.
    * hi = gearMax(g).
 2. Target = clamp(|max(v,lo) − lo| / (hi − lo), 0, 1).
-3. First call: initialise to the target. After that, the value moves toward the target by
-   **+0.25·dt** or **−0.5·dt per call**.
+3. `0x2e0` starts at −1.0 (vehicle ctor, 0x469791); the first call sets it to the target. Each call then
+   moves it toward the target by **+0.25·dt** or **−0.5·dt**.
    * While the throttle flag `0x380` is set, drops between −0.03 and 0 are cancelled.
 4. Clamp to [0,1]; then floor at 0.1.
 
-**The step is per call, not per frame.** The function is called by:
+**The step is per call, not per frame.** Call sites per frame (VERIFIED, vtables at 0x479824 player /
+0x476d28 AI):
 
-* the AI driver: 1 call per frame;
-* the engine-sound update `FUN_0042aee0`: 1–2 calls;
-* the HUD `FUN_00426dc0`: player only;
-* shift-up: 1 call;
-* the bog test in the update (§6): 1–3 calls.
+| caller | player | AI |
+|---|---|---|
+| shift-up `FUN_00469160` (every upshift from gear ≥ 0) | 1 | 1 |
+| vtable+0x2c inside the update: player = engine sound `FUN_0042aee0`; AI = empty `FUN_00402270` | 1 (2 in 5th) | 0 |
+| AI brain `FUN_00401dc0` shift test | — | 1 |
+| bog test in the update (gear ≥ 2, gear > speed index) | 2 (tach ≥ 30 or < 20) or 3 | 0 |
+| HUD `FUN_00426dc0` (once per rendered frame) | 1 | 0 |
 
-The effective rise rate is therefore **UNKNOWN** in practice (see §10). physref's `--tach-calls`
-defaults to 1, which fits the developers' ET table best.
+So the AI tach rises at 0.25/s per frame (one call), the player's at ≥ 0.5/s. physref and the port model
+exactly these calls in this order (the HUD read is folded into the end of the player's update).
 
 ## 6. Speed cap, acceleration, launch (per frame, `FUN_00469930`)
 
 Order of operations each frame:
 
-1. vtable+0x34.
-2. `468f10`: shift timer; `0xb8 = −0.75` if (0xa8 and gear ≥ 0), else 0.
-3. 468e40 / 468ef0 (steering decay, hand-brake flags).
-4. vtable+0x2c: controller (player keys or AI, §7).
-5. `46a610`: nitro timer.
-6. `46acc0`: peel timer.
-7. Collision flags `4690e0`. `0x134` = some wheel without contact; `0xb4` = body hit.
+1. `0x88 = dt`. Player lane rule (race.md §7). Node/trigger update.
+2. vtable+0x34: finish/timeout check (`0x42b2c0` player, `0x401b80` AI).
+3. `468f10`: shift timer; `0xb8 = −0.75` if (0xa8 and gear ≥ 0), else 0.
+4. `468e40`: steering decay when no steer key this frame (`steer −= sign·5·dt`, snapped to 0 below 0.2);
+   while steering `0xb8 *= min(1, 1.7 − 0.4·|steer|)` (no effect: only the sign of 0xb8 is used).
+5. `468ef0`, vtable+0x2c (player engine sound, §5), `46a610` nitro, `46acc0` peel timer,
+   `46bdf0` breakdown (handbrake every frame once broken), `4690e0` contact flags.
+6. `468a80` at the very end clears `0xa8` (throttle), `0xd8` (handbrake), `0xac` (steering): the driver must
+   call throttle or release every frame (both drivers do).
 
-Then:
+The drivers run **before** the update in the same frame (player input `FUN_004214f0` from the game loop;
+AI brain inside `FUN_00401340`), so the throttle flag read by 468f10 is the current frame's.
 
 ```
 thr      = (0xd8 handbrake or 0xa8==0) ? 0 : this+0xb8        (FUN_00469880)
 gm       = gearMax(gear)
 rate     = (gear<3 ? gearLo : gearHi)*0.1 + 0.3 + hp ; if nitro(0x184): rate *= 2.1
-idx      = first k in 0..4 with gearMax(k) >= |v| (5 if none)
-if player and gear>=2 and gear>idx and racing:            # "bog": short-shifted
-    t% = tach(); if t%<20: rate *= t%*0.004  elif t%<30: rate *= t%/120
+idx      = first k in 0..4 with |v| <= gearMax(k) (5 if none)
+if player and gear>=2 and gear>idx:                        # "bog": short-shifted
+    if tach() >= 20: if tach() < 30: rate *= tach()*f32(1/120)
+    else:                         rate *= tach()*f32(0.004)
 cap(0x180):  gear<0          -> 10000
              thr<0           -> cap += (gm-cap)*rate*dt
              else if 0xa0<=0 -> cap -= dt                    (coasting)
@@ -232,6 +241,9 @@ jeep.setMaxSpd(cap); jeep.gear = max(gear,0)
 jeep+0x58 (wheel torque) = thr!=0 ? 12-(1-maxSpd)*10 : 0
 jeep.update_actions(dt*100, thr, steer*-0.25, 0, 0x134)
 ```
+
+Note the cap also coasts down before green: a player who selects 1st while holding the brake sees the cap
+fall from gearMax(0) at 1 unit/s until green (faithful quirk; it recovers after launch).
 
 ### What `update_actions` does
 
@@ -242,11 +254,15 @@ and of `do_engine` is broken).
 2. `jeep+0x4c = −get_body_speed(z)`. This is the signed forward speed the game reads everywhere as
    |v|.
 3. Velocity clamp to maxSpd (body plus all four wheel bodies).
-4. Steering.
+4. Steering: IVP car-system vtable+0x4c with **p3** = `steer·−0.25` rad (max 0.625). props+0x1d8 = π/4
+   is only read by `calc_steering_angle`, which HotRod.exe does not import.
 5. Peel ramp (below).
 6. `do_engine`: the same torque `jeep+0x58` goes to **all four wheels** whenever throttle ≠ 0. The
    brake path, which uses props `+0xd4/+0xd8/+0x7c`, is never used, because brake is always passed
    as 0.
+
+The IVP integration itself happens in the **next** frame's `cpPhyEnvironment::simulate_until(+0x2c0)`
+(game loop, before input and updates); `+0x2c0` accumulates the same frame dt.
 
 ### Launch / burnout (peel)
 
@@ -255,19 +271,22 @@ and of `do_engine` is broken).
 * Inside `update_actions`, while `0x44 > 0`:
   * `0x48 += dt·100`;
   * f = 0x48/0x44 · 0.5;
-  * **wheel friction = (f < 0.2 ? 0 : f)** on both wheel materials (front and rear).
+  * **wheel friction = (f < 0.2 ? 0 : f)** on both wheel materials (front and rear); props+0x1ec = 0.
 * When `0x48 ≥ 0x44`, both are set to **1.5**, `props+0x1ec = 0.5`, and `0x44 = 0`.
 * So for the first 40 % of T = 3 − 2w − s seconds the tyres have zero grip (pure wheelspin), then grip
   ramps from 0.2 to 0.5, then jumps to 1.5.
 * Initial material friction is front 1.5 (props+0x160) and rear 1.8 (props+0x164). The body is
   friction 1.0, elasticity 0.2. Material ctor `FUN_10026460(friction, elasticity)`.
 * `FUN_0046acc0` clears `0x1a0` after 2.5 s. It spawns tyre smoke every 0.6 s.
-* Launch nudge, at the tail of 0x469930:
-  * Condition: peel on, `0x1a8 < 1.5`, gear < 2, and |fwd speed| ≤ L, where
-    L = 0.4·(0.75·hp + 0.25·wTrac + 0.25·sTrac).
-  * Action: `jeep.nudge(impulse)` with magnitude (L − |v|)/L · dt · 15 along the body forward.
-  * The decompiler aliases the compared value with orientation-matrix locals, so it is **UNCERTAIN**
-    whether it compares |v|.
+* **Launch nudge = wheelie (RESOLVED).** At the tail of 0x469930 (asm 0x46a1a7..0x46a2c5), with the body
+  rotation matrix M (row-major, `getCarBodyOrientation` at `[esp+0xa0]`):
+  * L = 0.4·(0.75·hp + 0.25·wTrac + 0.25·sTrac).
+  * Condition: L > 0, peel on, `0x1a8 < 1.5`, **M[1][2] ≤ L** (the body pitch, not the speed), gear < 2.
+  * `jeep.nudge(f·(M01, M21, −M11), point (0,0,0.5))` with f = (L − |M12|)/L · dt · 15: an impulse along
+    the car's up axis applied 0.5 ahead of the centre, self-limited by the pitch it creates. It lifts the
+    nose at launch; it does **not** push the car forward. The old physref added it to the forward speed;
+    that is removed. Port: cosmetic `VehicleSim::pitch()` (APPROX pitch dynamics: inertia of a 1.55×0.5
+    box of mass 1, stiffness 72, damping 4).
 
 ### Traction (APPROX)
 
@@ -276,107 +295,145 @@ and of `do_engine` is broken).
 * Wheel radius 0.1225 (props+0xd0). Extra gravity 0.3·g on the body (ctor: `props+0x7c·g·props+0xc4`).
 * Wheel torque ≥ 2 on r = 0.1225 always exceeds grip. The car is therefore traction-limited at
   a = μ·μ_ground·(m + 0.3·m_body)·g/m ≈ 1.17·μ·g, then clamped by the cap.
+* Before the first launch all four driven wheels use the mean of front/rear friction (1.65).
+* Hand brake (`activate_hand_brake`, locked wheels): decelerate at the same traction limit to 0.
+* Coasting (no torque): speed is held; only the cap (−1 unit/s²) pulls it down. IVP rolling/air drag on
+  the jeep is not decoded (APPROX: none).
 * Ground material friction and IVP's friction combination rule are **UNKNOWN**; 1.0 and a product
-  are assumed.
+  are assumed (the level physics objects carry elasticity 0.1, levels.md).
 * Other jeep properties (suspension springs 0x174/0x178 = 100, 0x188…, stabiliser and so on) are
   listed in `fill_in_vehicle_properties`. They are cosmetic on a flat strip.
+
+### Steering and lateral motion
+
+* Keys 0x13/0x14 call `FUN_00468d60(±x)` with `0xc0 = 2.5`; only the **sign** of x is used:
+  an opposite steer value is zeroed, then `steer += sign·dt·0.5·(2.5 − |steer|)`, clamp ±2.5, `0xac = 1`.
+  (The growing key-hold values at 0x4896e0/e8 only feed the sign.) The analog (joystick) path `FUN_00420fe0`
+  also calls it with a signed value.
+* The AI never steers. Steering applies the IVP wheel angle `steer·−0.25` rad.
+* Port (APPROX): kinematic bicycle, wheelbase 1.2 (props+0xa4), yaw rate limited by the traction limit.
+  Heading is not self-centring, as with IVP: a tap of steer leaves the car on a diagonal until
+  counter-steered. Positive steer (left key) moves the car to +lateral (left).
+* Lane rule (player only): race.md §7. The sign of the plane normal relative to the other lane is
+  **UNKNOWN**; the port treats + lateral as the plane's positive side.
+
+### Opponent contact (`FUN_0046b7e0` / `FUN_0046b690`)
+
+* Player update tail, when an AI exists: the 4 corners of one car (±0.9·0.5 lateral, ±1.55·0.5 along the
+  heading, in x/z) are tested against the other car's box (|lateral| ≤ 0.45 [0x47a008], |forward| ≤ 0.775
+  [0x47a000]), both ways. On a new contact `FUN_0046bd70`: AI `+0x2d8 = 1` (the AI brain then releases,
+  brakes and drops to neutral for good) and, after green, `FUN_00423080(race, 3)` (DQ, damage bill).
+  Port: `physics::carsTouch(a, b)`.
 
 ## 7. Drivers
 
 ### Player (`FUN_004214f0`)
 
-Key ids are indices into the binding table at 0x4a01d0. The default bindings are in UiRE's scope.
+Key ids are indices into the binding table at 0x4a01d0 (race.md §5). Order inside one frame:
 
-| Key | Action |
-|---|---|
-| 0x12 | Accelerate. Held: `throttle(this+0x220)`, where +0x220 is the analog amount, clamped [0,1]. Released: `release`. |
-| 0x16 | Brake / hand brake (`FUN_00468f80`). |
-| 0x1b | Shift up (allowed before the start too). |
-| 0x1c | Shift down (only while racing). |
-| other | Nitro (`FUN_0046a5a0`) is gated on: has nitro (`400`), not active, `0x188 < 2.0`, race started. |
+1. Accelerate (0x12): held → `throttle(+0x220)`; first such frame in gear with Brake up → launch peel
+   (`0x1b0 = 1`; extra smoke when hp ≥ 0.9f). Released (or finished) → `release`.
+2. Shift up (0x1b, edge): `FUN_00469160`; before green without Brake → jump start (`FUN_00423080(4)`).
+3. Shift down (0x1c, edge): after green only.
+4. Brake (0x16): up, not finished, and (green or in gear) → brake lights off; before green in gear → jump
+   start. Otherwise hand brake (and gear = −1 once finished).
+5. Steer left/right (0x13/0x14). 6. Boost (0x1f, edge): after green, has nitro, not active, burn < 2.0.
 
-Behaviour:
-
-* Releasing 0x16 while in gear with `0x1b0 == 0` triggers the launch peel.
-* If hp ≥ 0.9 there is extra launch smoke.
-* Leaving the line before `game+0x298` (race started) calls `FUN_00423080(this,4)`. This is the
-  false-start path (UNVERIFIED).
+Port: `physics::playerInput(car, PlayerKeys, started)` (sets `EvJumpStart`).
 
 ### AI (`cpAiVehicle` FUN_00401dc0)
 
-* Before the start: throttle(1.0) plus hand brake. In gear 0 this revs against the limiter.
-* At the start, if rpm > 20, launch peel.
-* If the car time is ≥ 10 s:
-  * nitro when gear > 1 and nitro is available (and game mode 5 or class > 1);
-  * shift up when tach% > **78**.
-* If the time is < 10 s ("sooper car"):
-  * shift into 1st immediately;
-  * shift up when tach% > clamp(ftol(x), 65, 95). The argument x is **UNKNOWN**; physref uses 78.
+* Finished, race over or hit by the player: release, hand brake, gear = −1.
+* Otherwise throttle(1.0) every frame. Before green: hand brake, return. The AI waits **in neutral**
+  revving against the limiter.
+* At green: the first frame with gear ≥ 0 launches if the free-rev rpm > 20; `launched = 1` either way.
+* `m_time ≥ 10`: nitro when gear > 1 (and race type 5 or location > 1); shift up when tach > **78**. From
+  neutral this "tach" is the free-rev rpm (≈ 98), so the AI selects 1st on the green frame and launches on
+  the next.
+* `m_time < 10` ("sooper car"): shift up if gear < 1; nitro in 5th; shift up when
+  tach > clamp(ftol(95 − (10 − m_time)·30), 65, 95) (**RESOLVED**, 0x402190..0x4021d6, m_time float32;
+  9.5 → 80, 9.0 → 65, 9.9 → 91).
+
+Port: `physics::aiDrive(car, started, raceOver, nitroAllowed)`, `physics::aiShiftThreshold(t)`.
 
 ### Nitro (`FUN_0046a610`)
 
-* Active (`0x184`) for 2.0 s (`0x188` ≥ 2 → off).
-* Cap rate ×2.1. Free-rev rpm += dt·`0x198`.
-* `this+400 = (car record +0xd0 short != 0)`: has nitrous.
-* One shot per race. The value of the reload field `0x18c` = 2.0 is unused. `0x198` is never set
-  (=0) in code seen so far.
+* Active (`0x184`) for 2.0 s. Cap rate ×2.1. Free-rev rpm += dt·`0x198`.
+* `this+400 = (car record nitro level short != 0)`: has nitrous.
+* At the end the double burn time `0x188` is set to 2.0 (the "0x18c = 0x40000000" store is its high
+  dword), so it is **one shot per race** until the race reset (`FUN_0046a560`).
+* `0x198` (rpm rate): player = nitro level × 10 (`FUN_004293d0`), AI = 10 or (location − 1)·10
+  (`FUN_00401370`) (race.md §11).
 
 ## 8. Timing, ET and MPH
 
 * Frame dt (`FUN_0041d3a0`): `game+600` = wall-clock delta.
   * Clamped to **0.1 s**.
   * ×0.2 in slow-motion (`game+0x30`).
-  * ×`game+0x128` in a special mode (`DAT_004a04ec`).
-* The game logic is variable-step. IVP internally steps at its own fixed PSI rate through
-  `simulate_until`; that rate is **UNKNOWN** (IVP default is believed to be 1/66 s; not found as a
-  constant).
-* Race clock `game+0x278 += dt` each frame. ET = `game+0x278 − game+0x268` (start).
-* The race ends when the car's contact list contains `FINISH` (string 0x4881f8; finish clip plane,
-  §4). `VOID` means off track.
+  * ×`game+0x128` in replay.
+* **The original is frame-coupled (RESOLVED).** All game logic integrates per rendered frame with the
+  variable dt, and IVP `simulate_until(+0x2c0)` is fed the same accumulated frame time each frame. There
+  is no frame limiter (no Sleep import; QueryPerformanceCounter/timeGetTime only) and cpD3D8 leaves the
+  D3D8 present interval at its default (vsync), so the typical 2003 rate is the monitor refresh, 60 Hz.
+  IVP's internal PSI step could not be located as a constant in CinePhysics.dll (IVP default 1/66 s is
+  absent; the time manager is reached only through vtables).
+* **Port:** fixed **60 Hz** simulation (`physics::kSimDt`), independent of the render rate (the race layer
+  runs it from `platform::FixedStepLoop`). physref shows how much the frame rate mattered in the
+  original model: the same AI cars run 0.1–1.2 s quicker at 30 fps and 0.04–0.6 s slower at 120 fps (slowest cars differ most)
+  (frame-quantised shift delays and launch), which is a prediction for the Wine reference runs.
+* Race clock `game+0x278 += dt` each frame. ET = `game+0x278 − game+0x268` (green time).
+  Green fires in the HUD tree before the physics step of the same frame (race.md §4); port `RaceClock`.
+* The race ends when the car's contact list contains `FINISH` (string 0x4881f8). The trigger test
+  `cpLevelEntity::calcTriggerCollision(pos, pos, clock·30, entity)` is a **point** test of the body centre
+  (the third argument is the level time in 30 fps frames, not a radius), so ET is taken on the first frame
+  the centre is past the finish clip plane. `VOID` means off track.
+* Timeout 30 s after green (race.md §6).
 * ET is recorded via `FUN_00408020` (best ET at record+0x50; the default is 90.0; asserts t > 6.0).
-* Bracket/DQ windows in mode 6 are at 0x4229d0 (race rules, GameRE).
-* There is **no 60 ft / 330 ft** computation anywhere (no strings and no code). The game shows only ET
-  and MPH.
-* Speedometer (HUD `FUN_00426dc0`):
-  * raw = |jeep+0x4c|·3.33;
-  * the needle `+0xa0` approaches it at rate (diff)·dt·30, minimum step 0.1.
-* MPH (0x427679): `mph = needle·1.8` (plus a small smoothing term at +0xb8).
-  * The race's maximum is kept in `gGameStats+0x300` (FUN_00417a90).
-  * After the race it is stored as best MPH at record+0x58 (`FUN_004080d0`).
-  * So trap MPH ≈ 5.994·max|v|.
+* There is **no 60 ft / 330 ft** computation anywhere. The game shows only ET and MPH.
+* Speedometer (HUD `FUN_00426dc0`): raw = |jeep+0x4c|·3.33; smoothing and `×1.8` per race.md §8.
+  So trap MPH ≈ 5.994·max|v|.
 
 ## 9. Validation (physref)
 
-Command: `python3 tools/physref/physref.py`. Defaults: dt 1/60, AI driver, tach-calls 1. Each car is
-generated from its time via getModValue. The JSON is in `tests/data/re/physics_ref.json`.
+Commands:
+* `python3 tools/physref/physref.py` — AI cars generated from their time via getModValue (60 Hz).
+* `python3 tools/physref/physref.py --golden tests/data/re/physics_golden.json` — per-tick traces of seven
+  configs (four AI classes, sooper AI with nitro, AI with nitro, scripted player with a missed shift, bog,
+  nitro and steering) that `tests/unit/physics_golden.cpp` compares against the C++ port (1e-6).
+* `python3 tools/physref/physref.py --selftest`.
 
-| target t (table) | physref ET | trap |
+| target t (table) | ET | trap |
 |---|---|---|
-| 21.95 (mods 0) | 23.02 | 86.6 |
-| 18.06 (0.2) | 17.30 | 108.7 |
-| 13.53 (0.5) | 13.28 | 138.5 |
-| 10.99 (0.8) | 10.87 | 167.4 |
-| 9.10 (1.0) | 8.55 | 186.9 |
-| Class A 17 / B 15 / C 13 / D 10 | 16.25 / 14.65 / 12.72 / 9.82 | |
+| 21.95 (mods 0) | 22.58 | 84.9 |
+| 18.06 (0.2) | 17.20 | 107.1 |
+| 13.53 (0.5) | 13.32 | 136.8 |
+| 10.99 (0.8) | 10.87 | 165.7 |
+| 9.10 (1.0) | 8.23 | 185.2 |
+| Class A 17 / B 15 / C 13 / D 10 | 16.20 / 14.67 / 12.77 / 9.82 | |
 
-* The fit to the developers' own calibration table is within about 1 s everywhere, and within 0.3 s
-  for mods ≥ 0.5.
-* With `--tach-calls 2` the model is about 0.5–1 s faster in the middle of the range.
-* Self-check: `python3 tools/physref/physref.py --selftest`.
+* Every getModValue checkpoint is within 0.9 s of its table time (`PhysicsCalibration` tests ±1.0 s).
 
-## 10. Remaining unknowns, to measure with the Wine reference harness
+## 10. Port API (`src/physics`, `hr_physics`)
 
-1. **Per-frame count of `FUN_004695e0` calls** (effective tach rise rate), for the player and for an
-   AI car. Measure the time from launch to the first upshift for the AI at a known class.
-2. **IVP internal PSI step**, and whether car motion is frame-rate dependent. Run the same AI race at
-   30 and 60 fps and compare ET.
-3. **Ground friction and IVP friction combination.** Measure the launch: time to 1 unit and to 10
+* `physics/stats.h`: `Mods`, `modsFromParts`, `modValue` (FUN_00419170), `parseCarStats`/`grabCarStats`.
+* `physics/vehicle.h`: `VehicleSim` (`beginFrame(dt)` = IVP step, driver actions, `update(started,
+  raceOver, laneLimits)` = FUN_00469930; outputs speed, mph, distance, lateral, heading, gear, rpm, tach,
+  cap, wheel spin, pitch, event bits), `aiDrive`, `playerInput`, `laneLimits`, `carsTouch`, `RaceClock`.
+* `tests/unit/physics_test_util.h` holds the C++ twin of physref's `drag_run` (frame order reference).
+
+## 11. Remaining unknowns, to measure with the Wine reference harness
+
+Resolved here: tach calls per frame (§5), car+0x78/0x80/0x88 (§2), supercar AI threshold (§7), launch
+nudge (§6), frame coupling (§8), nitro reload (§7), trigger test (§8).
+
+1. **IVP internal PSI step** (not found as a constant). Compare the same AI race at 30 and 60 fps; physref
+   predicts the deltas listed in §8.
+2. **Ground friction and IVP friction combination.** Measure the launch: time to 1 unit and to 10
    units for a stock car and for a car with wTrac = sTrac = 1 (no peel).
-4. Coasting deceleration while shifting (body damping / rolling resistance in IVP).
-5. Meaning of `car+0x78/0x80/0x88` (tuning multipliers) and the full player-car record build (which
-   code calls the cpCarStats getters into record +0xd4).
-6. The supercar AI shift threshold `ftol(x)` source (0x402200 area).
-7. Wear/damage. No physics read of durability or damage was found. Engine damage (`Engine_Damage.wav`)
-   and part durability are economy-side (GameRE). Verify that a damaged car does not race slower.
-8. Exact trap smoothing term at HUD `+0xb8/+0xc0`.
-9. Whether `0x1a0` (peel) is also set on a player launch without the brake (rolling start).
+3. Coasting deceleration while shifting (IVP rolling resistance/damping); assumed 0.
+4. Wheelbase / IVP lateral tyre model for steering (port uses a kinematic bicycle, wheelbase 1.2).
+5. Wear/damage. No physics read of durability or damage was found: part blow-ups only stop the car
+   (breakdown = hand brake every frame, `FUN_0046bdf0`). Whether part damage lowers the summed mods
+   (cpCarStats getters) is GameRE scope; verify a damaged car does not race slower.
+6. Exact trap smoothing term at HUD `+0xb8/+0xc0` (HUD scope).
+7. Lane-plane sign relative to the opponent lane (race.md §7).

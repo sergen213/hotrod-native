@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Reference model of Hot Rod: American Street Drag drag-race longitudinal physics.
+"""Reference model of Hot Rod: American Street Drag drag-race vehicle physics.
 
-Reproduces the decoded HotRod.exe cpVehiclePhysics / cpAiVehicle logic and the
-cpPhyJeep (CinePhysics/IVP) hooks it drives. Every constant cites its source; see
-docs/re/physics.md. The IVP rigid-body step itself is replaced by a traction-limited
-point mass (marked APPROX in the doc) -- everything HotRod.exe computes is exact.
+Mirrors the decoded HotRod.exe cpVehiclePhysics (0x467df0..0x46c100), cpAiVehicle brain (FUN_00401dc0)
+and player input (FUN_004214f0) logic, plus the cpPhyJeep hooks it drives. The IVP rigid-body step is
+replaced by a traction-limited point mass (APPROX in docs/re/physics.md). The C++ port (src/physics) is
+a line-by-line twin of this file; tests/unit/physics_golden.cpp compares both per tick.
+
+Per frame order (FUN_0041d3a0): race clock += dt, countdown/green, physics integrate (IVP simulate_until),
+finish trigger, player input, player update (FUN_00469930), AI brain + update (FUN_00401340).
 
 usage:
-  physref.py                       # every class + every getModValue checkpoint
+  physref.py                       # every class + every getModValue checkpoint (AI cars)
   physref.py --time 13.0           # AI car generated for target time (FUN_00418fb0)
-  physref.py --mods MS HP GL GH WT ST CL
-  physref.py --parts P_BlockK.ini P_TiresE.ini ...   (player car, part sum)
-  options: --dt 0.0166667  --tach-calls 1  --trace  --json out.json  --selftest
+  physref.py --mods MS HP GL GH WT ST CL [--time T]
+  physref.py --parts P_BlockK.ini P_TiresE.ini ...   (player-built mods, driven by the AI brain)
+  physref.py --golden tests/data/re/physics_golden.json   # per-tick traces for the C++ golden test
+  options: --dt 0.0166667  --trace  --json out.json  --selftest
 """
-import argparse, json, math, os, sys
+import argparse, json, math, os, struct
 
-GAME = os.environ.get("HR_GAME_DIR", os.path.join(os.path.dirname(__file__), "../../_orig/game"))
 ROD = os.path.join(os.path.dirname(__file__), "../../_orig/rod")
 
 # --- HotRod.exe constants ----------------------------------------------------------
@@ -23,19 +26,44 @@ GEAR_SPD = [3.0, 7.0, 10.0, 14.0, 20.0]          # FUN_004698b0 writes this+0x16
 NEUTRAL_MAXSPD = 10000.0                          # FUN_00469810, gear -1 (DAT_00479fb8)
 FINISH_DIST = 157.087                             # TRACK_DRAG_01 spawn z -> finish clip plane (LevelRE)
 MPH_PER_UNIT = 3.33 * 1.8                         # 0x427462 (DAT_004797e0) * 0x427679 (DAT_004797d8)
-# getModValue table FUN_00419170: (quarter time, mod level)
 MOD_TABLE = [(21.95, 0.0), (20.16, 0.1), (18.06, 0.2), (16.31, 0.3), (14.49, 0.4), (13.53, 0.5),
              (12.65, 0.6), (11.84, 0.7), (10.99, 0.8), (10.42, 0.9), (10.0, 0.95), (9.1, 1.0)]
 CLASS_TIMES = {"CLASS_A": 17.0, "CLASS_B": 15.0, "CLASS_C": 13.0, "CLASS_D": 10.0}  # cfg/Cars.ini
+CARSTATS_TIMES = (17.0, 15.0, 13.0, 10.0, 7.0)    # FUN_0046c460 0x46c5d1..0x46c5ed
+BOG_K20 = 0.004000000189989805                    # [0x479fe0] f32 0.004
+BOG_K30 = 0.008333333767950535                    # [0x479fd8] f32 1/120
+NITRO_TIME = 2.0                                  # [0x477288]
+PEEL_TIME = 2.5                                   # [0x4797b8] FUN_0046acc0
+STEER_MAX = 2.5                                   # this+0xc0 = 0x40200000
+COUNTDOWN = 7.0                                   # FUN_004238e0
+RACE_TIMEOUT = 30.0                               # [0x477270]
 
 # --- CinePhysics (cpPhyJeep::fill_in_vehicle_properties 0x1000dc60) --------------------
-G = 9.81                      # cpPhyEnvironment::postLoad 0x10007910 (0x40239eb851eb851f)
+G = 9.81                      # cpPhyEnvironment::postLoad 0x10007910
 BODY_MASS = 1.0               # props+0x7c
 WHEEL_MASS = 0.2              # props+0xd4/0xd8 (x4)
-EXTRA_GRAVITY = 0.3           # props+0xc4 : extra force = mass*g*0.3 (ctor 0x1000d580)
+EXTRA_GRAVITY = 0.3           # props+0xc4
 WHEEL_RADIUS = 0.1225         # props+0xd0
-WHEEL_FRICTION = 1.5          # after peel both axle materials are set to 1.5 (update_actions)
-GROUND_FRICTION = 1.0         # UNKNOWN: level material; assumed 1.0
+FRICTION_FRONT0 = 1.5         # props+0x160
+FRICTION_REAR0 = 1.8          # props+0x164
+FRICTION_LAUNCHED = 1.5       # update_actions: both axle materials after the peel ramp
+GROUND_FRICTION = 1.0         # APPROX: level material friction unknown, product rule assumed
+WHEELBASE = 1.2               # APPROX: props+0xa4; jeep wheel layout not decoded
+HALF_WIDTH = 0.45             # FUN_0046b690 [0x47a008] (FUN_0046b7e0: 0.9 * 0.5)
+HALF_LENGTH = 0.775           # FUN_0046b690 [0x47a000] (FUN_0046b7e0: 1.55 * 0.5)
+PITCH_INERTIA = BODY_MASS * (1.55 ** 2 + 0.5 ** 2) / 12.0   # APPROX box
+PITCH_STIFFNESS = 72.0        # APPROX: 2 axles x spring 100 (props+0x174) x arm 0.6^2
+PITCH_DAMPING = 4.0           # APPROX: ~half critical
+TOTAL_MASS = BODY_MASS + 4 * WHEEL_MASS
+G_EFF = (TOTAL_MASS + BODY_MASS * EXTRA_GRAVITY) * G / TOTAL_MASS
+
+
+def f32(x):
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def clamp(x, lo, hi):
+    return lo if x < lo else (hi if x > hi else x)
 
 
 def mod_value(t):
@@ -48,7 +76,7 @@ def mod_value(t):
         t1, m1 = MOD_TABLE[i]
         if t1 < t:
             t0, m0 = MOD_TABLE[i - 1]
-            return m0 - (m0 - m1) * ((t - t0) / (t1 - t0))
+            return m1 - (m1 - m0) * ((t - t1) / (t0 - t1))
     return 1.0
 
 
@@ -71,107 +99,151 @@ def find_part(name):
     raise SystemExit(f"part not found: {name}")
 
 
-def mods_from_parts(names, tune=(0.0, 0.0, 0.0), engine_complete=True):
-    """cpCarStats getters 0x406380..0x406b30: sum, optional tune factor, clamp [0,1].
-    tune = (car+0x80 for hp, car+0x78 for wTrac, car+0x88 for sTrac), meaning UNKNOWN."""
+def mods_from_parts(names, tweaks=(0.0, 0.0, 0.0), engine_complete=True):
+    """cpCarStats getters 0x406380..0x406b30. tweaks = (tire car+0x78, mix car+0x80, shock car+0x88)."""
     s = [0.0] * 7
     for n in names:
         for i, x in enumerate(read_part(find_part(n))):
             s[i] += x
-    s[1] = s[1] * (1 + 0.1 * tune[0]) if engine_complete else 0.0
-    s[4] *= 1 + 0.1 * tune[1]
-    s[5] *= 1 + 0.1 * tune[2]
-    return [min(1.0, max(0.0, x)) for x in s]
+    s[1] = s[1] * (1 + 0.1 * tweaks[1]) if engine_complete else 0.0
+    s[4] *= 1 + 0.1 * tweaks[0]
+    s[5] *= 1 + 0.1 * tweaks[2]
+    return [clamp(x, 0.0, 1.0) for x in s]
 
 
 def load_carstats():
-    """cfg/carstats.ini via FUN_0046c460: per class accel[6] (Gear0..5) and speed[6]."""
+    """cfg/carstats.ini via FUN_0046c460: accel[6] per class row (Gear0..5)."""
     rows = []
     with open(os.path.join(ROD, "cfg", "carstats.ini"), encoding="latin-1") as f:
         for line in f:
-            line = line.split("//")[0].split()
-            if len(line) >= 12 and line[0].startswith("CLASS_"):
-                n = [float(x) for x in line[1:12]]
-                rows.append(([n[0], n[2], n[4], n[6], n[8], n[10]], [0.0, n[1], n[3], n[5], n[7], n[9]]))
+            tok = line.split("//")[0].split()
+            if len(tok) >= 12 and tok[0].startswith("CLASS_"):
+                n = [float(x) for x in tok[1:12]]
+                rows.append([n[0], n[2], n[4], n[6], n[8], n[10]])
     return rows
 
 
-def grab_car_stats(rows, t, class_times=(17.0, 15.0, 13.0, 10.0, 7.0)):
+def grab_car_stats(rows, t):
     """FUN_0046c630 grabCarStats: clamp t to [7,17], interpolate rows."""
-    t = 17.0 if t > 17.0 else (7.0 if t < 7.0 else t)
-    i = next((k for k in range(5) if class_times[k] <= t), 5)
+    t = clamp(t, 7.0, 17.0)
+    i = next((k for k in range(5) if CARSTATS_TIMES[k] <= t), 5)
     if i == 0:
-        return rows[0][0]
-    if i == 5:
-        return rows[4][0]
-    f = (class_times[i - 1] - t) / (class_times[i - 1] - class_times[i])
-    a0, a1 = rows[i - 1][0], rows[i][0]
-    return [x + (y - x) * f for x, y in zip(a0, a1)]
+        return list(rows[0])
+    f = (CARSTATS_TIMES[i - 1] - t) / (CARSTATS_TIMES[i - 1] - CARSTATS_TIMES[i])
+    return [x + (y - x) * f for x, y in zip(rows[i - 1], rows[i])]
 
 
-class Car:
-    def __init__(self, mods, quarter_time, player=False, tach_calls=2):
-        self.ms, self.hp, self.gl, self.gh, self.wt, self.st, self.cl = mods
+class Vehicle:
+    """cpVehicle state; field comments give the original offsets."""
+
+    def __init__(self, mods, accel, quarter_time, player=False, has_nitro=False, nitro_rate=0.0):
+        # the original stores mods / accel / m_time as float32 (C++ twin: float fields, double maths)
+        self.ms, self.hp, self.gl, self.gh, self.wt, self.st, self.cl = [clamp(f32(m), 0.0, 1.0) for m in mods]
+        self.accel = [f32(a) for a in accel]   # this+0x150
         self.time = quarter_time          # car record +0 (m_carData.m_time)
-        self.player = player
-        self.tach_calls = tach_calls      # FUN_004695e0 calls per frame (UNVERIFIED, see doc)
-        self.accel = grab_car_stats(load_carstats(), quarter_time)
+        self.player = player              # this+0x18
+        self.has_nitro = has_nitro        # this+400
+        self.nitro_rate = nitro_rate      # this+0x198
+        self.dt = 0.0
         self.gear = -1                    # this+0x14c
-        self.rpm = 0.0                    # this+0x98 (free-rev tach 0..100)
-        self.tach = -1.0                  # this+0x2e0 (in-race tach fraction)
+        self.rpm = 0.0                    # this+0x98 (free-rev 0..100)
+        self.tach = -1.0                  # this+0x2e0
         self.shift_t = 0.0                # this+0xa0
         self.thr_flag = 0                 # this+0xa8
+        self.thr_flag2 = 0                # this+0x380
         self.thr = 0.0                    # this+0xb8
+        self.steering = 0                 # this+0xac
+        self.steer = 0.0                  # this+0xbc
+        self.hb = 0                       # this+0xd8
         self.cap = 0.0                    # this+0x180
-        self.v = 0.0
-        self.x = 0.0
+        self.nitro_on = 0                 # this+0x184
+        self.nitro_t = 0.0                # this+0x188
         self.peel_on = 0                  # this+0x1a0
         self.peel_t = 0.0                 # this+0x1a8
+        self.launched = 0                 # this+0x1b0
+        self.finished = 0                 # this+0x2dc
+        self.hit = 0                      # this+0x2d8
+        self.broken = 0                   # this+0x2e4
+        self.ev = set()
+        # cpPhyJeep
         self.jeep_peel_T = 0.0            # jeep+0x44 / 100
         self.jeep_peel_t = 0.0            # jeep+0x48 / 100
-        self.friction = 1.8               # rear axle material before first launch (props+0x164)
-        self.launched = 0                 # this+0x1b0
+        self.friction = 0.5 * (FRICTION_FRONT0 + FRICTION_REAR0)  # all four wheels driven
+        self.torque_on = 0                # jeep+0x58 != 0
+        self.jeep_hb = 0
+        self.angle = 0.0                  # do_steering angle (rad)
+        self.v = 0.0                      # forward speed (jeep+0x4c)
+        self.dist = 0.0                   # along the spawn forward axis
+        self.lat = 0.0                    # left of the spawn line
+        self.heading = 0.0                # yaw, + = left
+        self.pitch = 0.0                  # nose up (rad), cosmetic
+        self.pitch_rate = 0.0
+
+    # --- cpPhyJeep / IVP substitute ---------------------------------------------
+    def begin_frame(self, dt):
+        """IVP simulate_until for one frame using the actuators set by the previous update_actions."""
+        self.dt = dt
+        self.ev = set()
+        a_max = self.friction * GROUND_FRICTION * G_EFF
+        if self.jeep_hb:
+            self.v = max(0.0, self.v - a_max * dt)
+        elif self.torque_on:
+            self.v += a_max * dt
+        if self.angle != 0.0 and self.v > 0.0:
+            yaw = self.v * math.tan(-self.angle) / WHEELBASE   # IVP angle = steer * -0.25; + steer = left
+            lim = a_max / self.v
+            yaw = clamp(yaw, -lim, lim)
+            self.heading += yaw * dt
+        self.dist += self.v * math.cos(self.heading) * dt
+        self.lat += self.v * math.sin(self.heading) * dt
+        acc = -PITCH_STIFFNESS * self.pitch - PITCH_DAMPING * self.pitch_rate
+        self.pitch_rate += acc / PITCH_INERTIA * dt
+        self.pitch += self.pitch_rate * dt
 
     def gear_max(self, g):                # FUN_00469810
         if g == -1:
             return NEUTRAL_MAXSPD
         return self.hp * 3.0 + (self.ms * 0.65 + 0.75) * GEAR_SPD[g]
 
-    def tach_update(self, dt, racing):    # FUN_004695e0, returns percent
-        if self.gear < 0 or not racing:
+    def tach_call(self, started):         # FUN_004695e0, percent
+        if self.gear < 0 or not started:
             return self.rpm
         g = self.gear
         lo = 0.0 if g == 0 else self.gear_max(0 if g == 1 else g - 2)
         hi = self.gear_max(g)
-        s = max(abs(self.v), lo)
-        target = min(1.0, max(0.0, abs((s - lo) / (hi - lo))))
+        target = clamp(abs((max(abs(self.v), lo) - lo) / (hi - lo)), 0.0, 1.0)
         old = self.tach
-        if self.tach < 0:
+        if self.tach < 0.0:
             self.tach = target
         if target > self.tach:
-            self.tach += dt * 0.25
+            self.tach += self.dt * 0.25
         elif target < self.tach:
-            self.tach -= dt * 0.5
-        if self.thr_flag and -0.03 < self.tach - old < 0.0:   # this+0x380 anti-jitter
+            self.tach -= self.dt * 0.5
+        d = self.tach - old
+        if self.thr_flag2 and -0.03 < d < 0.0:
             self.tach = old
-        self.tach = min(1.0, max(0.0, self.tach))
+        self.tach = clamp(self.tach, 0.0, 1.0)
         if self.tach < 0.1:
             self.tach = 0.1
         return self.tach * 100.0
 
-    def throttle(self, dt, amount=1.0):   # FUN_004693d0
+    def throttle(self, amount=1.0):       # FUN_004693d0
         if self.shift_t > 0.0:
-            self.release(dt)
+            self.release()
             return
         self.thr_flag = 1 if self.gear >= 0 else 0
-        self.rpm += self.accel[self.gear + 1] * dt * amount
-        self.rpm = min(100.0, max(0.0, self.rpm))
+        self.thr_flag2 = 1
+        self.rpm += self.accel[self.gear + 1] * self.dt * amount
+        if self.nitro_on:
+            self.rpm += self.dt * self.nitro_rate
+        self.rpm = clamp(self.rpm, 0.0, 100.0)
         if self.rpm >= 100.0:
             self.rpm = 98.0
 
-    def release(self, dt):                # FUN_004694d0
+    def release(self):                    # FUN_004694d0
+        self.thr_flag2 = 0
         self.thr_flag = 0
-        self.rpm -= dt * 60.0
+        self.rpm -= self.dt * 60.0
         if self.rpm < 0.0:
             self.rpm = 0.01
         if self.shift_t <= 0.0:
@@ -180,127 +252,327 @@ class Car:
                     self.rpm = 10.5
             else:
                 self.rpm = max(self.rpm, abs(self.v) * 100.0 / GEAR_SPD[self.gear])
-            self.rpm = min(100.0, max(0.0, self.rpm))
+            self.rpm = clamp(self.rpm, 0.0, 100.0)
 
-    def shift_up(self, dt, racing):       # FUN_00469160
+    def shift_up(self, started):          # FUN_00469160
         if self.gear > 3:
             return False
         if self.gear >= 0:
             good = True
+            t = self.tach_call(started)
             if self.player:
-                good = self.tach_update(dt, racing) > 74.0
+                good = int(t) > 74        # ftol, cmp 0x4a
             k = 0.125 if self.gear == 3 else 0.25
-            self.shift_t += ((1.0 - self.cl) + 1.0) * k + (0.0 if good else 0.25)
+            self.shift_t += (2.0 - self.cl) * k + (0.0 if good else 0.25)
+            if not good:
+                self.ev.add("missed")
         self.gear += 1
         if self.gear == 0:
             self.rpm *= 0.5
-        self.rpm = min(100.0, max(0.0, self.rpm))
+        self.rpm = clamp(self.rpm, 0.0, 100.0)
+        self.ev.add("up")
         return True
+
+    def shift_down(self):                 # FUN_00469340
+        if self.gear < 0:
+            return False
+        self.gear -= 1
+        self.rpm = 100.0 if self.gear == -1 else abs(self.v) * 100.0 / GEAR_SPD[self.gear]
+        self.rpm = clamp(self.rpm, 0.0, 100.0)
+        self.ev.add("down")
+        return True
+
+    def handbrake(self):                  # FUN_00468f80
+        self.hb = 1
+
+    def steer_input(self, direction):     # FUN_00468d60 (only the sign of the input matters)
+        self.steering = 1
+        if direction > 0 and self.steer < 0.0:
+            self.steer = 0.0
+        sgn = 1.0
+        if direction < 0:
+            sgn = -1.0
+            if self.steer > 0.0:
+                self.steer = 0.0
+        self.steer += sgn * self.dt * 0.5 * (STEER_MAX - abs(self.steer))
+        self.steer = clamp(self.steer, -STEER_MAX, STEER_MAX)
 
     def launch(self):                     # FUN_0046a7d0 (peel)
         self.peel_t = 0.0
         self.peel_on = 1
         self.jeep_peel_t = 0.0
         self.jeep_peel_T = 3.0 - 2.0 * self.wt - self.st
+        self.ev.add("launch")
 
-    def ai_drive(self, dt, racing):       # FUN_00401dc0 (race in progress, no nitro)
-        self.throttle(dt, 1.0)
-        if not racing:
-            return
-        if not self.launched and self.gear >= 0:
-            if self.rpm > 20.0:
-                self.launch()
-            self.launched = 1
-        if self.time >= 10.0:
-            if self.tach_update(dt, racing) > 78.0:
-                self.shift_up(dt, racing)
-        else:
-            if self.gear < 1:
-                self.shift_up(dt, racing)
-            # UNKNOWN ftol() argument; clamp(ftol(x),65,95) -> 78 used
-            if self.tach_update(dt, racing) > 78.0:
-                self.shift_up(dt, racing)
+    def nitro_available(self):
+        return self.has_nitro and not self.nitro_on and self.nitro_t < NITRO_TIME
 
-    def step(self, dt, racing):
+    def activate_nitro(self):             # FUN_0046a5a0
+        self.nitro_on = 1
+        self.ev.add("nitro")
+
+    def update(self, started, race_over, lane_limits=None):   # FUN_00469930
+        dt = self.dt
+        speed = abs(self.v)
+        if lane_limits and not race_over and self.player and not self.finished:
+            pos, neg = lane_limits        # out-of-lane DQ 0x4699a8..0x469bcc
+            if (self.lat > 0.0 and abs(self.lat) > pos) or (self.lat < 0.0 and abs(self.lat) > neg):
+                self.handbrake()
+                self.ev.add("lane")
         # FUN_00468f10
         if self.shift_t > 0.0:
             self.shift_t -= dt
             if self.shift_t < 0.0:
                 self.shift_t = 0.0
         self.thr = -0.75 if (self.thr_flag and self.gear >= 0) else 0.0
-        self.ai_drive(dt, racing)
-        if not self.thr_flag:
-            self.thr = 0.0                # FUN_00469880 reads this+0xb8 after 0xa8 cleared
-        # FUN_0046acc0
+        # FUN_00468e40
+        if self.steer != 0.0:
+            if not self.steering:
+                d = dt * 5.0
+                self.steer = self.steer - d if self.steer >= 0.0 else self.steer + d
+                if abs(self.steer) < 0.2:
+                    self.steer = 0.0
+            else:
+                self.thr *= min(1.0, 1.0 - abs(self.steer) * 0.4 + 0.7)
+        # vtable+0x2c: player engine sound FUN_0042aee0 reads the tach (AI slot 0x402270 is empty)
+        if self.player:
+            self.tach_call(started)
+            if self.gear > 3:
+                self.tach_call(started)
+        # FUN_0046a610 nitro burn
+        if self.has_nitro and self.nitro_on:
+            self.nitro_t += dt
+            if self.nitro_t >= NITRO_TIME:
+                self.nitro_on = 0
+                self.nitro_t = NITRO_TIME     # one shot per race
+                self.ev.add("nitro_off")
+        # FUN_0046acc0 peel timer
         if self.peel_on:
             self.peel_t += dt
-            if self.peel_t >= 2.5:
+            if self.peel_t >= PEEL_TIME:
                 self.peel_on = 0
                 self.peel_t = 0.0
-        for _ in range(max(0, self.tach_calls - 1)):   # extra per-frame tach calls (sound/HUD)
-            self.tach_update(dt, racing)
-        # FUN_00469930 speed cap
+        # FUN_0046bdf0 broken down: handbrake every frame
+        if self.broken:
+            self.handbrake()
+        # FUN_00469880
+        if self.hb or not self.thr_flag:
+            self.thr = 0.0
+        # speed cap
         gm = self.gear_max(self.gear)
         rate = (self.gl if self.gear < 3 else self.gh) * 0.1 + 0.3 + self.hp
+        if self.nitro_on:
+            rate *= 2.1
         if self.gear >= 0:
-            idx = next((k for k in range(5) if self.gear_max(k) >= abs(self.v)), 5)
+            idx = next((k for k in range(5) if speed <= self.gear_max(k)), 5)
             if self.gear >= 2 and self.player and self.gear > idx:
-                tp = self.tach_update(dt, racing)
-                if tp < 20.0:
-                    rate *= tp * 0.004
-                elif tp < 30.0:
-                    rate *= tp * (1.0 / 120.0)
+                if self.tach_call(started) >= 20.0:
+                    if self.tach_call(started) < 30.0:
+                        rate = self.tach_call(started) * BOG_K30 * rate
+                        self.ev.add("bog")
+                else:
+                    rate = self.tach_call(started) * BOG_K20 * rate
+                    self.ev.add("bog")
         if self.gear < 0:
-            self.cap = 10000.0
+            self.cap = NEUTRAL_MAXSPD
         elif self.thr < 0.0:
             self.cap += (gm - self.cap) * rate * dt
         elif self.shift_t <= 0.0:
             self.cap -= dt
-        self.cap = min(gm, max(0.0, self.cap))
-        # launch nudge (0x469930 tail): impulse along forward while slow
+        self.cap = min(gm, self.cap) if self.cap > 0.0 else 0.0
+        self.torque_on = 1 if self.thr != 0.0 else 0
+        # launch "nudge": upward impulse at +0.5 forward -> wheelie, limited by the pitch (cosmetic)
         L = (self.hp * 0.75 + self.wt * 0.25 + self.st * 0.25) * 0.4
-        nudge_dv = 0.0
-        if L > 0 and self.peel_on and self.peel_t < 1.5 and abs(self.v) <= L and self.gear < 2:
-            nudge_dv = ((L - abs(self.v)) / L) * dt * 15.0 / (BODY_MASS + 4 * WHEEL_MASS)
-        # cpPhyJeep::update_actions: peel friction ramp, velocity clamp, engine torque
+        s = math.sin(self.pitch)
+        if L > 0.0 and self.peel_on and self.peel_t < 1.5 and s <= L and self.gear < 2:
+            j = (L - abs(s)) / L * dt * 15.0
+            self.pitch_rate += j * 0.5 / PITCH_INERTIA
+        # cpPhyJeep::update_actions
+        if abs(self.v) >= self.cap:
+            self.v = self.cap
+        self.angle = self.steer * -0.25
         if self.jeep_peel_T > 0.0:
             self.jeep_peel_t += dt
             if self.jeep_peel_t >= self.jeep_peel_T:
                 self.jeep_peel_T = 0.0
-                self.friction = WHEEL_FRICTION
+                self.friction = FRICTION_LAUNCHED
+                self.ev.add("grip")
             else:
                 f = (self.jeep_peel_t / self.jeep_peel_T) * 0.5
                 self.friction = 0.0 if f < 0.2 else f
-        if abs(self.v) >= self.cap:
-            self.v = self.cap
-        # APPROX IVP step: torque (>=2 Nm on r=0.1225) always exceeds grip -> traction limited
-        m = BODY_MASS + 4 * WHEEL_MASS
-        a = 0.0
-        if self.thr != 0.0 and racing:
-            a = self.friction * GROUND_FRICTION * (m + BODY_MASS * EXTRA_GRAVITY) * G / m
-        self.v += a * dt + nudge_dv
-        if racing:
-            self.x += self.v * dt
+        self.jeep_hb = self.hb
+        # FUN_00468a80
+        self.hb = 0
+        self.thr_flag = 0
+        self.steering = 0
+        # HUD FUN_00426dc0 reads the player tach once per rendered frame
+        if self.player:
+            self.tach_call(started)
 
 
-def run(mods, t, dt=1.0 / 60.0, tach_calls=1, trace=False, prestage=2.0):
-    car = Car(mods, t, tach_calls=tach_calls)
-    # pre-stage: AI selects 1st gear (shift_up from neutral) and revs against the brake
-    car.shift_up(dt, False)
-    tt = 0.0
-    while tt < prestage:
-        car.step(dt, False)
-        tt += dt
-    out = []
-    et = 0.0
-    trap = 0.0
-    while car.x < FINISH_DIST and et < 60.0:
-        car.step(dt, True)
-        et += dt
-        trap = max(trap, abs(car.v) * MPH_PER_UNIT)
+def ai_shift_threshold(t):
+    """Sooper car: clamp(ftol(95 - (10 - m_time) * 30), 65, 95) (0x402190..0x4021d6), m_time is float32."""
+    return clamp(int(95.0 - (10.0 - f32(t)) * 30.0), 65, 95)
+
+
+def ai_drive(car, started, race_over, nitro_allowed):
+    """cpAiVehicle brain FUN_00401dc0 (live, not replay)."""
+    if car.finished or race_over or car.hit:
+        car.release()
+        car.handbrake()
+        car.gear = -1
+        return
+    car.throttle(1.0)
+    if not started:
+        car.handbrake()
+        return
+    if not car.launched and car.gear >= 0:
+        if car.rpm > 20.0:
+            car.launch()
+        car.launched = 1
+    if f32(car.time) >= 10.0:
+        if car.gear > 1 and car.nitro_available() and nitro_allowed:
+            car.activate_nitro()
+        if car.tach_call(started) > 78.0:
+            car.shift_up(started)
+        return
+    if car.gear < 1:
+        car.shift_up(started)
+    if car.gear > 3 and car.nitro_available() and nitro_allowed:
+        car.activate_nitro()
+    if car.tach_call(started) > ai_shift_threshold(car.time):
+        car.shift_up(started)
+
+
+class Keys:
+    def __init__(self, **kw):
+        self.accel = kw.get("accel", False)
+        self.amount = kw.get("amount", 1.0)
+        self.brake = kw.get("brake", False)
+        self.up = kw.get("up", False)          # pressed this frame
+        self.down = kw.get("down", False)
+        self.left = kw.get("left", False)
+        self.right = kw.get("right", False)
+        self.nitro = kw.get("nitro", False)
+
+
+def player_input(car, k, started):
+    """FUN_004214f0 (live). Returns True on a jump start (FUN_00423080(race, 4))."""
+    jump = False
+    if not k.accel or car.finished:
+        car.release()
+    else:
+        car.throttle(k.amount)
+        if not car.launched and car.gear >= 0 and not k.brake:
+            car.launch()                  # (+ big smoke when hp >= 0.9f)
+            car.launched = 1
+    if k.up and not car.finished:
+        car.shift_up(started)
+        if not started and not k.brake:
+            jump = True
+    if k.down and not car.finished and started:
+        car.shift_down()
+    if not k.brake and not car.finished and (started or car.gear != -1):
+        if not started and car.gear >= 0:
+            jump = True
+    else:
+        car.handbrake()
+        if car.finished:
+            car.gear = -1
+    if k.left and not car.finished:
+        car.steer_input(1)
+    if k.right and not car.finished:
+        car.steer_input(-1)
+    if k.nitro and started and not car.finished and car.nitro_available():
+        car.activate_nitro()
+    return jump
+
+
+class RaceClock:
+    """FUN_0041d3a0 clocks + FUN_00427820 christmas tree + FUN_00422980 green."""
+
+    def __init__(self):
+        self.clock = 0.0                  # race+0x278
+        self.countdown = COUNTDOWN        # race+0x290
+        self.started = False              # race+0x298
+        self.green_time = 0.0             # race+0x268
+
+    def tick(self, dt, flyover_done=True):
+        self.clock += dt
+        e = 180.0 - 30.0 * self.countdown
+        if e >= 120.0 and not self.started:
+            self.started = True
+            self.green_time = self.clock
+        if flyover_done:
+            self.countdown = max(0.0, self.countdown - dt)
+
+    def et(self):
+        return self.clock - self.green_time
+
+
+def trace_row(c, clock):
+    return [clock.et() if clock.started else -clock.countdown, c.gear, c.rpm, c.tach, c.cap, c.v, c.dist, c.lat,
+            c.shift_t, c.friction, c.pitch]
+
+
+def drag_run(cfg, dt=1.0 / 60.0, trace=False):
+    """One car down TRACK_DRAG_01. cfg: mods, accel, time, driver 'ai'|'script', nitro, nitro_rate."""
+    car = Vehicle(cfg["mods"], cfg["accel"], cfg["time"], player=cfg.get("driver") == "script",
+                  has_nitro=cfg.get("nitro", False), nitro_rate=cfg.get("nitro_rate", 0.0))
+    clock = RaceClock()
+    rows, trap, et, jump = [], 0.0, None, False
+    frame = 0
+    while frame < int(round(40.0 / dt)):
+        clock.tick(dt)
+        car.begin_frame(dt)
+        if clock.started and car.dist >= FINISH_DIST and et is None:
+            et = clock.et()
+            car.finished = 1
+        if car.player:
+            jump |= player_input(car, script_keys(car, clock, frame), clock.started)
+        else:
+            ai_drive(car, clock.started, False, cfg.get("ai_nitro_allowed", True))
+        car.update(clock.started, False, cfg.get("lane"))
+        if clock.started and et is None:
+            trap = max(trap, abs(car.v) * MPH_PER_UNIT)
         if trace:
-            out.append((round(et, 4), car.gear + 1, round(car.tach * 100, 1), round(car.v, 3), round(car.x, 2)))
-    return {"et": round(et, 3), "trap_mph": round(trap, 2), "trace": out}
+            rows.append(trace_row(car, clock))
+        frame += 1
+        if et is not None and clock.et() > et + 1.0:
+            break
+    return {"et": et, "trap_mph": trap, "jump_start": jump, "trace": rows}
+
+
+def script_keys(car, clock, frame):
+    """Deterministic scripted player used by the golden test (exercises the player-only paths)."""
+    k = Keys(accel=True)
+    if not clock.started:
+        k.brake = True
+        k.up = car.gear < 0 and clock.countdown < 4.0
+        return k
+    et = clock.et()
+    if car.gear >= 0 and car.shift_t <= 0.0:
+        pct = car.tach * 100.0
+        k.up = pct > (45.0 if car.gear == 2 else 85.0)   # 3rd->4th short shift: penalty + bog
+    k.nitro = 5.0 <= et < 5.1
+    k.left = 3.0 <= et < 3.15
+    k.right = 3.4 <= et < 3.55
+    return k
+
+
+def golden_configs(rows):
+    cfgs = []
+    for name, t in (("ai_t21.95", 21.95), ("ai_classA", 17.0), ("ai_t13", 13.0), ("ai_t10.42", 10.42)):
+        m = mod_value(t)
+        cfgs.append({"name": name, "mods": [m] * 7, "accel": grab_car_stats(rows, t), "time": t, "driver": "ai"})
+    m = mod_value(9.5)
+    cfgs.append({"name": "ai_sooper9.5_nitro", "mods": [m] * 7, "accel": grab_car_stats(rows, 9.5), "time": 9.45,
+                 "driver": "ai", "nitro": True, "nitro_rate": 30.0, "ai_nitro_allowed": True})
+    cfgs.append({"name": "ai_t12_nitro", "mods": [mod_value(12.0)] * 7, "accel": grab_car_stats(rows, 12.0),
+                 "time": 12.0, "driver": "ai", "nitro": True, "nitro_rate": 10.0, "ai_nitro_allowed": True})
+    cfgs.append({"name": "player_script", "mods": [0.55, 0.6, 0.4, 0.5, 0.3, 0.2, 0.7], "accel": grab_car_stats(rows, 13.0),
+                 "time": 13.0, "driver": "script", "nitro": True, "nitro_rate": 10.0, "lane": [1.5, 1.2]})
+    return cfgs
 
 
 def main():
@@ -309,19 +581,34 @@ def main():
     ap.add_argument("--mods", type=float, nargs=7)
     ap.add_argument("--parts", nargs="+")
     ap.add_argument("--dt", type=float, default=1.0 / 60.0)
-    ap.add_argument("--tach-calls", type=int, default=1)
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--json")
+    ap.add_argument("--golden")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+    rows = load_carstats()
     if a.selftest:
         assert mod_value(21.95) == 0.0 and mod_value(9.1) == 1.0
         assert abs(mod_value(13.53) - 0.5) < 1e-9 and abs(mod_value(13.04) - 0.5557) < 1e-3
-        assert grab_car_stats(load_carstats(), 20.0)[1] == 20.0          # clamp -> CLASS_A Gear1
-        assert abs(grab_car_stats(load_carstats(), 16.0)[2] - 7.75) < 1e-9  # A/B midpoint Gear2
-        r = run([0.0] * 7, 21.95)
-        assert 20.0 < r["et"] < 25.0, r["et"]
+        assert grab_car_stats(rows, 20.0)[1] == 20.0
+        assert abs(grab_car_stats(rows, 16.0)[2] - 7.75) < 1e-9
+        assert ai_shift_threshold(9.5) == 80 and ai_shift_threshold(9.0) == 65 and ai_shift_threshold(9.9) == 91
+        r = drag_run({"mods": [0.0] * 7, "accel": grab_car_stats(rows, 21.95), "time": 21.95})
+        assert r["et"] is not None and 20.0 < r["et"] < 26.0, r["et"]
         print("selftest ok")
+        return
+    if a.golden:
+        out = {"dt": a.dt, "finish": FINISH_DIST,
+               "fields": ["t", "gear", "rpm", "tach", "cap", "v", "dist", "lat", "shift_t", "friction", "pitch"],
+               "runs": []}
+        for c in golden_configs(rows):
+            r = drag_run(c, a.dt, trace=True)
+            g10 = lambda x: float("%.10g" % x)
+            out["runs"].append({**c, "et": r["et"], "trap_mph": r["trap_mph"], "jump_start": r["jump_start"],
+                                "trace": [[g10(x) for x in row] for row in r["trace"]]})
+            print(f"{c['name']:22s} ET={r['et']:.3f} trap={r['trap_mph']:.2f} rows={len(r['trace'])}")
+        with open(a.golden, "w") as f:
+            json.dump(out, f, separators=(",", ":"))
         return
     cases = []
     if a.mods:
@@ -337,15 +624,16 @@ def main():
             cases.append((f"table t={t} m={m}", [m] * 7, t))
     results = []
     for name, mods, t in cases:
-        r = run(mods, t, a.dt, a.tach_calls, a.trace)
-        results.append({"case": name, "mods": mods, "target": t, **r})
-        print(f"{name:28s} mods={['%.3f' % x for x in mods][0]}.. ET={r['et']:6.3f}s trap={r['trap_mph']:6.2f}mph")
+        r = drag_run({"mods": mods, "accel": grab_car_stats(rows, t), "time": t}, a.dt, a.trace)
+        results.append({"case": name, "mods": mods, "target": t, "et": round(r["et"], 3),
+                        "trap_mph": round(r["trap_mph"], 2)})
+        print(f"{name:28s} mod={mods[0]:.3f} ET={r['et']:6.3f}s trap={r['trap_mph']:6.2f}mph")
         if a.trace:
             for row in r["trace"][:: max(1, int(0.25 / a.dt))]:
-                print("   t=%7.3f gear=%d tach=%5.1f v=%7.3f x=%7.2f" % row)
+                print("   t=%7.3f gear=%d rpm=%5.1f tach=%5.3f v=%7.3f x=%7.2f" % (row[0], row[1], row[2], row[3], row[5], row[6]))
     if a.json:
         with open(a.json, "w") as f:
-            json.dump([{k: v for k, v in r.items() if k != "trace" or a.trace} for r in results], f, indent=1)
+            json.dump(results, f, indent=1)
 
 
 if __name__ == "__main__":
