@@ -142,6 +142,14 @@ on the client (race.md §7).
   peer that drops mid-race leaves the local race waiting until Skip/leave [INFERENCE from the over condition].
 - No reconnect, no version check beyond the application GUID.
 
+- **No race timeout, no car check.** In type 3 the 30 s timeout (ev 2) is ignored and the race only ends when both
+  ETs are known (`FUN_004244c0`); there is no Escape/abort during the race (Escape only skips the flyover,
+  race.md §3). The lobby never calls the raceable check FUN_00406130 (its callers are at 0x40646f, 0x423755,
+  0x42380c, 0x4349d5, 0x43dcfb, 0x43ddcc, 0x43ddfa, 0x440097, 0x453255, none in the lobby 0x443xxx–0x445xxx). An
+  unraceable car (hp 0) still creeps forward and finishes eventually, or gets DQ'd. A player who stops completely
+  holds both machines in the race until one of them quits the game, which drops the peer. The port keeps this:
+  `RaceLink::over()` also ends the race after the local finish if the peer is lost.
+
 ## 6. Interoperating with original Windows clients — feasibility
 
 DirectPlay 4's wire protocol is publicly specified by Microsoft: **[MC-DPL4CS]** "DirectPlay 4 Protocol: Core and

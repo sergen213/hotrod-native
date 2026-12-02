@@ -4,11 +4,13 @@
 //   net_peer_start {mode:"join"|"host", name, ready, accel, chat, start}
 //        join: joins the UI's hosted session; host: hosts (the UI joins it). Sends its lobby state on join, `chat`
 //        once, and when hosting with start:true sends StartRace as soon as the UI player is ready.
-//        Race: Loaded, 3 s tree after the UI's Loaded, constant `accel` (units/s^2), finish at 157.087, ET exchange.
+//        Race: Loaded, then on the UI's race clock (from its car states) a 3 s tree, constant `accel`, finish at 157.087.
 //   net_peer_wait {until:"joined"|"lobby"|"chat"|"finished"|"left", frames}   renders menu frames until true
 //   net_peer_stop {}
 //   net_race_bind {}   hands the running multiplayer race to race_drive (which expects race_start's setup)
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <chrono>
 #include <format>
 #include <mutex>
@@ -58,8 +60,10 @@ struct Peer {
         }
         net::MpRaceSync sync;
         bool racing = false, sentStart = false;
-        int countdown = 180;
-        double clock = 0, dist = 0, v = 0, et = 0;
+        // Game time = the UI's race clock from its car states: the self-test sim runs many times faster than
+        // real time, so a wall-clock peer would finish long after the UI and stall its race.
+        double uiClock = -1, base = -1, sentClock = -1;
+        const double finishET = std::sqrt(2.0 * 157.087 / accel); // constant accel over the quarter mile
         auto lobby = [&] {
             net::LobbyState l;
             l.name = name;
@@ -75,11 +79,10 @@ struct Peer {
         auto beginRace = [&] {
             racing = true;
             sync = {};
-            countdown = 180;
-            dist = v = et = 0;
+            uiClock = base = -1;
             s.sendLoaded();
         };
-        constexpr double dt = 1.0 / 60.0;
+        constexpr double kTree = 3.0; // tree after the UI's Loaded + its first car state
         while (!stop) {
             s.poll();
             net::NetEvent e;
@@ -96,6 +99,7 @@ struct Peer {
                 case K::Chat: chats.push_back(e.chat); break;
                 case K::StartRace: beginRace(); break;
                 case K::Loaded: sync.remoteLoaded(); break;
+                case K::Car: uiClock = e.car.clock; break;
                 case K::Finish: sync.remoteFinish(e.et); remoteET = e.et; break;
                 case K::PeerLeft: case K::Rejected: case K::Disconnected: left = true; break;
                 default: break;
@@ -109,20 +113,16 @@ struct Peer {
                     beginRace();
                 }
             }
-            if (racing) {
-                clock += dt;
-                if (countdown > 0) {
-                    if (sync.countdownMayRun()) --countdown;
-                } else if (sync.localET() < 0) {
-                    v += accel * dt;
-                    dist += v * dt;
-                    et += dt;
-                    if (dist >= 157.087) s.sendFinish(sync.localFinish(et));
-                }
+            if (racing && sync.countdownMayRun() && uiClock >= 0 && uiClock != sentClock) {
+                sentClock = uiClock;
+                if (base < 0) base = uiClock;
+                const double et = std::max(0.0, uiClock - base - kTree);
+                if (sync.localET() < 0 && et >= finishET) s.sendFinish(sync.localFinish(finishET));
+                const double t = std::min(et, finishET);
                 net::CarState c;
-                c.clock = clock;
-                c.distance = static_cast<float>(dist);
-                c.speed = static_cast<float>(v);
+                c.clock = uiClock - base;
+                c.distance = static_cast<float>(0.5 * accel * t * t);
+                c.speed = static_cast<float>(accel * t);
                 c.gear = 2;
                 c.tach = 0.7f;
                 s.sendCar(c);
@@ -133,7 +133,7 @@ struct Peer {
                     localET = sync.localET();
                 }
             }
-            std::this_thread::sleep_for(std::chrono::microseconds(16667));
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         s.close();
     }
@@ -154,7 +154,10 @@ void registerSelfTestOps()
         auto& k = *m->services().career;
         k.rng().seed(a.value("seed", 1u));
         k.newProfile(a.value("name", std::string("HOSTTEST")));
-        sharedState()->shutdown(); // a previous backend's run may have left the menus in a (migrated) session
+        // A previous backend's run (maybe aborted mid-race) can leave the scripted peer and the menus' session
+        // alive; the peer would then migrate to host on the game port. Stop both first.
+        thePeer().reset();
+        sharedState()->shutdown();
         int best = -1, price = 0;
         for (int i = 0; i < game::kLotCars; ++i) {
             const int p = game::lotPrice(k.data(), k.profile().lot[static_cast<std::size_t>(i)]);
@@ -189,6 +192,7 @@ void registerSelfTestOps()
     });
 
     devtools::registerOp("net_peer_start", [](devtools::Context&, const json& a) {
+        thePeer().reset(); // stop a previous peer before its socket can take the port again
         auto p = std::make_shared<Peer>();
         p->host = a.value("mode", std::string("join")) == "host";
         p->name = a.value("name", std::string("Peer"));
