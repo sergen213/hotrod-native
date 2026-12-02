@@ -118,6 +118,9 @@ struct SceneParams {
     float fogStart = 1e9f;
     float fogEnd = 1e9f;
     bool shadows = true;              // planar/shadow-map car shadows where supported
+    // Sun shadow map covers a sphere of shadowRadius world units around shadowCenter (docs/RENDERING.md).
+    glm::vec3 shadowCenter{0.0f};
+    float shadowRadius = 25.0f;
 };
 
 // Viewport in window pixels.

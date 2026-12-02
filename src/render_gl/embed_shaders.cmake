@@ -1,0 +1,12 @@
+# cmake -DOUT=<cpp> -DDIR=<shader dir> -P embed_shaders.cmake (embeds every *.vert / *.frag)
+# Emits `const char* hr_gl_shader_<name_ext>` raw-string definitions.
+set(src "// Generated from src/render/shaders by embed_shaders.cmake. Do not edit.\n")
+file(GLOB FILES RELATIVE ${DIR} ${DIR}/*.vert ${DIR}/*.frag)
+list(SORT FILES)
+foreach(f ${FILES})
+    file(READ ${DIR}/${f} text)
+    string(REPLACE "." "_" id ${f})
+    string(APPEND src "extern const char* const hr_gl_shader_${id};\nconst char* const hr_gl_shader_${id} = R\"HRGLSL(${text})HRGLSL\";\n")
+endforeach()
+file(WRITE ${OUT}.tmp "${src}")
+file(COPY_FILE ${OUT}.tmp ${OUT} ONLY_IF_DIFFERENT)
