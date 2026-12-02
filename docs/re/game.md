@@ -272,8 +272,9 @@ Called from the main menu. Race type `DAT_004a04e8 = 5`. Order of rand calls:
    2. `tires = rand() % 8`.
    3. `r, g, b = (rand()%101) * 0.01` each.
    4. `gloss = rand()%3 + 1`.
-   5. `decal = rand() % 2`. If 1, pick a decal from the per-CMX decal map at 0x490670;
-      the exact rand use is UNKNOWN. If 0, "NONE".
+   5. `decal = rand() % 2`. If 1, one more `rand() % n` indexes the per-CMX decal list at 0x490670
+      (n = that list's size). If 0, "NONE". hr_game orders the list by name ([INFERENCE]: the exe's order is
+      the hash-map chain order of FindNextFile results).
 4. The opponent car repeats step 3, then `FUN_00440f10`.
 
 The manual's "not top/bottom cars" matches only the exclusion of the 4 special bodies.

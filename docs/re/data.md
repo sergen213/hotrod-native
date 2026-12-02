@@ -283,6 +283,8 @@ cpD3D8, cpmemory, dx, CAL3D), and no FindFirstFile pattern covers them.
 | `cfg/track1_probability.cfg` | Empty | |
 | `cfg/gameoptions.ini` (zip copy) | Same as disk | Never reached: read before the zip opens |
 | `cfg/**/CVS/*` | CVS metadata | |
+| `cfg/body/B_Scoops.ini`, `B_Chrome.ini`, `P_Scoops{A,B,C}.ini`, `P_ChromeA.ini` | Hood scoop / chrome parts | Unreachable: slots BODY_05/BODY_06 are commented out in `Slots_Body.ini` (tests/data/re/data_keys.json lists them as "read") |
+| `cfg/body/P_Decal{B,C}.ini`, `cfg/chassis/P_RimsI.ini` | Extra decal sets / rims | Unreachable: their lines in `B_Decal.ini` / `C_Rims.ini` are commented out |
 
 ## 4. Open questions
 

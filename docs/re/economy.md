@@ -145,7 +145,7 @@ Racer index = `location*10 + slot`. Per-racer beaten counter: `profile+0x40+4*id
 | Either start, if the chosen racer is the part-bet racer (`menu+0x3a4 == selection`) | wagered part copied from `menu+0x3b0..` into `DAT_004a04f8`, `DAT_004a04f4 = 1`; else `DAT_004a04f4 = 0` | `FUN_004550c0` |
 | Win, no part wagered (`DAT_004a04f4 == 0`) | If `DAT_004a07d8 == 0`: `money += stake` (stake refund). Then always `FUN_00463e70(stake)`: `money += stake; totalWinnings(+0x128) += stake`. Cash race net **+stake**. | `FUN_00453130` case 1 |
 | Win, part wagered (`DAT_004a04f4 != 0`) | If `DAT_004a07d8 == 0`: `money += stake` (refund only). The wagered part (part record at `DAT_004a04f8`) is copied to the shelf via `FUN_004606b0`. `DAT_004a04f4` resets to 0. | `FUN_00453130` |
-| Win with `DAT_004a07d8 != 0` (pink slip) | No refund. The car transfer is not in this function; UNKNOWN where the opponent car is granted. | `FUN_00453130` |
+| Win with `DAT_004a07d8 != 0` (pink slip) | No refund (none was taken); `FUN_00463e70(stake)` still pays +stake unless a part was wagered. **No car is granted**: the add-car routine `FUN_00460620` is only called by the cheat-profile builder and the profile loader. Counters/respect as a normal win. | `FUN_00453130` |
 | Loss (outcome 2 or 5) | The stake stays lost (net **−stake**). `+0x10c` losses++ | `FUN_00453130` |
 | Loss, pink slip | The current car is removed (`FUN_00460de0`). Stats screen shows "lost car" | `FUN_00453130` |
 | Collision / foul (outcome 3) | `money += stake + penalty`. The stake is refunded and the penalty (negative) applies. Penalty by `profile+0x110` (0..4, see open questions): 1→−90, 2→−150, 3→−300, 4→−900, else (0)→−40. Display "$%d Damage (Cur: $%d)" | `FUN_00453130` @0x45358b |

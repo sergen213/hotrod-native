@@ -111,10 +111,10 @@ CarBlock (record offset = car object offset − 8). Car ctor = FUN_00405f70 (+ F
 
 | Rec off | Obj off | Type | Name | Meaning / users |
 |---|---|---|---|---|
-| 0x00 | 0x08 | u32 | unknown08 | UNKNOWN; ctor 0 |
+| 0x00 | 0x08 | u32 | unknown08 | gGenCarInfo index of the car (weekly lot refresh FUN_00462930 writes `car+8 = rand()%nCars`); ctor 0, cheat cars keep 0 |
 | 0x04 | 0x0c | char[40] | carIni | car definition key, compared with carlist entry string `+0x30` (FUN_004080f0), e.g. `CarS.ini` |
 | 0x2c | 0x34 | char[20] | carName | player's car name, `strncpy(…,0x14)` (FUN_00408250); ctor `Default Car Name` |
-| 0x40 | 0x48 | u32 | unknown48 | UNKNOWN; ctor 0; garage screen ticks a counter up to it (0x0043c130) — possibly hours worked |
+| 0x40 | 0x48 | u32 | unknown48 | hours worked on the car: `+= trunc(PART_INSTALL)` per install (FUN_0043e5a0); the garage ticker (0x0043c130) counts up to it |
 | 0x44 | 0x4c | u32 | unknown4c | UNKNOWN; zeroed by ctor, no use found |
 | 0x48 | 0x50 | f64 | bestET | minimum kept by FUN_00408020; values < 6.0 become 90.0 |
 | 0x50 | 0x58 | f64 | bestMPH | maximum kept by FUN_004080d0 |
@@ -239,7 +239,7 @@ Not verified at runtime: a profile produced by actually playing (menu-driven), r
 
 ## UNKNOWN (with the code that touches them)
 
-- CarBlock `unknown08` (ctor), `unknown48` (0x0043c130 ticker), `unknown4c`, decal buffer length.
+- CarBlock `unknown4c`, decal buffer length.
 - PartRecord `unknown68` (part `+0x68..+0x6f`, copied in FUN_00461a30/FUN_00461b10/FUN_00462930).
 - EventRecord `unknown08` (=100) and `unknown10` (=0), written only by FUN_004623a0.
 - `penaltyTier` real semantics (only create/clamp/read in 0x00453130).

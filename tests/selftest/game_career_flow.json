@@ -1,0 +1,52 @@
+{
+  "name": "game_career_flow",
+  "renderer": "none",
+  "steps": [
+    {"op": "career_new", "name": "Tester", "seed": 1},
+    {"op": "expect", "path": "money", "equals": 5000},
+    {"op": "expect", "path": "earned_respect", "equals": 0},
+    {"op": "expect", "path": "lot", "size": 6},
+    {"op": "expect", "path": "used_parts", "size": 15},
+    {"op": "expect", "path": "has_car", "equals": false},
+
+    {"op": "career_buy_car", "name": "Rusty"},
+    {"op": "expect", "path": "cars", "size": 1},
+    {"op": "expect", "path": "has_car", "equals": true},
+    {"op": "expect", "path": "money", "max": 2470},
+
+    {"op": "career_snapshot", "name": "store"},
+    {"op": "career_buy_part", "part": "E_OIL_00"},
+    {"op": "career_buy_part", "part": "E_OIL_00"},
+    {"op": "expect", "path": "money", "delta_from": "store", "equals": -44},
+    {"op": "career_install_part", "part": "E_OIL_00"},
+    {"op": "career_sell_part", "part": "E_OIL_00"},
+    {"op": "expect", "path": "money", "delta_from": "store", "equals": -22},
+
+    {"op": "career_snapshot", "name": "repair"},
+    {"op": "career_repair", "slot": "ENGINE_16"},
+    {"op": "expect", "path": "money", "delta_from": "repair", "equals": -22},
+    {"op": "expect", "path": "cars[0].raceable", "equals": true},
+
+    {"op": "career_snapshot", "name": "event"},
+    {"op": "career_enter_event", "bracket": 0},
+    {"op": "expect", "path": "money", "delta_from": "event", "equals": -50},
+    {"op": "career_advance_days", "skip_to_race_day": true},
+    {"op": "expect", "path": "race_day", "equals": true},
+    {"op": "career_snapshot", "name": "drag"},
+    {"op": "career_apply_race_result", "race": "drag", "results": [
+      {"outcome": "win", "et": 21.0}, {"outcome": "win", "et": 21.0},
+      {"outcome": "win", "et": 21.0}, {"outcome": "win", "et": 21.0}]},
+    {"op": "expect", "path": "place_counts[0]", "equals": 1},
+    {"op": "expect", "path": "money", "delta_from": "drag", "equals": 300},
+    {"op": "expect", "path": "hours", "delta_from": "drag", "equals": 8},
+
+    {"op": "career_apply_race_result", "race": "street", "location": 0, "sel": 0, "outcome": "win"},
+    {"op": "expect", "path": "race_wins", "equals": 1},
+    {"op": "expect", "path": "earned_respect", "equals": 2},
+
+    {"op": "career_snapshot", "name": "saved"},
+    {"op": "save_profile", "file": "PlayerProfile00.cfg"},
+    {"op": "load_profile", "file": "PlayerProfile00.cfg", "roundtrip": true},
+    {"op": "expect", "snapshot": "saved"}
+  ]
+}

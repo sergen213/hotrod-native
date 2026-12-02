@@ -251,8 +251,9 @@ ETs cleared, `target[1..3]` = row `bracket` of this table (stack @0x418533..0x41
 - **Drag (types 6/7)** `FUN_00418670(target)`:
   - `T = target + 0.1 − (rand() % 50) × 0.01` (`[0x478cf0]` f 0.1, `[0x477dc0]` f 0.01).
   - nitro level = `rand() & 1`, forced to 1 if `T < 16.0` (`[0x478ce8]`).
-  - car/paint `FUN_00418a40`: car = `rand() % carCount`, re-rolled while SHEBEAST/REPTO/BRAIN/ALIEN; paint
-    `rand() & 7`; rgb `rand() % 101 × 0.01` ×3; tires `rand() % 3 + 1`; decal `rand() & 1`, then a random decal.
+  - car/paint `FUN_00418a40`: car = `rand() % carCount`, re-rolled while SHEBEAST/REPTO/BRAIN/ALIEN; tires
+    `rand() & 7`; rgb `rand() % 101 × 0.01` ×3; gloss `rand() % 3 + 1`; decal `rand() & 1`, and if 1 one more
+    `rand() % nDecals` indexes the car's decal list (game.md §quick race).
   - all seven part modifiers = `getModVal(T)` (`FUN_00419170`, below).
 - **Quick race** `FUN_00440a60`:
   - `loc = rand() % 6`, `T = 12.5 + rand() % 5` (`[0x479b88]`, so 12.5..16.5).
