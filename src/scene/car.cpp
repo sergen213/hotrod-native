@@ -200,4 +200,16 @@ void CarVisual::update(double seconds)
 
 void CarVisual::draw(const DrawContext& ctx) { body_->draw(ctx); }
 
+std::vector<const ModelInstance*> CarVisual::instances() const
+{
+    std::vector<const ModelInstance*> out{body_.get()};
+    for (const auto* p : {&shadow_, &plate_, &brakeLights_[0], &brakeLights_[1], &flames_[0], &flames_[1]})
+        if (*p) out.push_back(p->get());
+    for (int i = 0; i < 4; ++i) {
+        if (wheels_[i]) out.push_back(wheels_[i].get());
+        if (disks_[i]) out.push_back(disks_[i].get());
+    }
+    return out;
+}
+
 } // namespace hr::scene

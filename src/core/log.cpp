@@ -26,6 +26,7 @@ bool g_stderr = true;
 // Crash handler state (pre-computed: only async-signal-safe calls inside the handler).
 std::atomic<int> g_fileFd{-1};
 std::array<char, 4096> g_crashDir{};
+std::array<std::atomic<std::uint64_t>, 5> g_counts{};
 
 constexpr std::array<std::string_view, 6> kNames{"trace", "debug", "info", "warn", "error", "off"};
 
@@ -131,6 +132,7 @@ const fs::path& currentFile() { return g_path; }
 void write(Level l, std::string_view msg)
 {
     if (l < level() || l == Level::Off) return;
+    ++g_counts[static_cast<std::size_t>(l)];
     using namespace std::chrono;
     const auto now = system_clock::now();
     const std::string line = std::format("{:%H:%M:%S} [{}] {}\n", floor<milliseconds>(now), levelName(l), msg);
@@ -141,6 +143,8 @@ void write(Level l, std::string_view msg)
         if (l >= Level::Warn) std::fflush(g_file);
     }
 }
+
+std::uint64_t count(Level l) { return l == Level::Off ? 0 : g_counts[static_cast<std::size_t>(l)].load(); }
 
 void installCrashHandler()
 {

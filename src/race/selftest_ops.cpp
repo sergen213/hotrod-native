@@ -26,7 +26,7 @@ namespace {
 using devtools::StepResult;
 using json = nlohmann::json;
 
-enum class Policy { Legal, Jump, Lane };
+enum class Policy { Legal, Jump, Lane, Timed };
 
 struct Drive {
     physics::PlayerKeys keys;
@@ -35,7 +35,8 @@ struct Drive {
 
 // A competent driver: hold Brake, shift into first, launch at green, upshift at 85 % tach in every gear, nitro at
 // ET 5 s (race_drive "shift_at" / "nitro_at" override both). (physics_test_util.h scriptKeys shifts 3rd->4th at 45 %
-// on purpose to provoke a bog.)
+// on purpose to provoke a bog.) Policy "timed" is the WineRef timed60 harness (physics_test_util.h Timed, the
+// reference_runs.json timed_runs/body_runs): Accelerate held in neutral, 1st at green, upshifts at ET 3.0/8.6/13.1/18.6.
 struct DriverTune {
     double shiftAt = 85.0, nitroAt = 5.0;
 };
@@ -53,11 +54,16 @@ Drive policyKeys(const RaceSession& s, Policy p, bool skipEdge, const DriverTune
     d.skip = s.flyover() && !s.over() && skipEdge; // skip the start flyover only
     k.accel = true;
     if (!clock.started()) {
-        k.brake = p != Policy::Jump;
-        k.shiftUp = car.gear() < 0 && clock.countdown() < 4.0;
+        k.brake = p != Policy::Jump && p != Policy::Timed;
+        k.shiftUp = p != Policy::Timed && car.gear() < 0 && clock.countdown() < 4.0;
         return d;
     }
     const double et = clock.et();
+    if (p == Policy::Timed) { // et = the previous tick's race time, as Timed::observe sees it
+        static constexpr double kUp[4] = {3.0, 8.6, 13.1, 18.6};
+        k.shiftUp = car.gear() < 0 || (car.gear() < 4 && et >= kUp[car.gear()] - 1.0 / 120.0);
+        return d;
+    }
     if (car.gear() >= 0 && car.shiftTimer() <= 0.0)
         k.shiftUp = car.tachFraction() * 100.0 > tune.shiftAt; // a good shift (> 74 %) in every gear
     k.nitro = s.setup().player.nitroLevel > 0 && tune.nitroAt <= et && et < tune.nitroAt + 0.1;
@@ -68,13 +74,22 @@ Drive policyKeys(const RaceSession& s, Policy p, bool skipEdge, const DriverTune
 Policy policyOf(const json& a)
 {
     const std::string p = a.value("policy", "legal");
-    return p == "jump" ? Policy::Jump : p == "lane" ? Policy::Lane : Policy::Legal;
+    return p == "jump" ? Policy::Jump : p == "lane" ? Policy::Lane : p == "timed" ? Policy::Timed : Policy::Legal;
 }
 
 std::string replaceBackend(std::string s, const std::string& b)
 {
     if (const auto i = s.find("{backend}"); i != std::string::npos) s.replace(i, 9, b);
     return s;
+}
+
+// NaN/inf anywhere in the observable physics state of a car.
+bool finiteState(const physics::VehicleSim& v)
+{
+    for (double x : {v.speed(), v.distance(), v.lateral(), v.heading(), v.pitch(), v.rpm(), v.tachFraction(),
+                     v.frontWheelSpin(), v.rearWheelSpin()})
+        if (!std::isfinite(x)) return false;
+    return true;
 }
 
 } // namespace
@@ -155,6 +170,9 @@ void registerSelfTestOps()
             const RaceSession& s = activeRace()->session();
             overFrames = s.over() && !s.replay() ? overFrames + 1 : 0;
             replayFrames = s.replay() ? replayFrames + 1 : 0;
+            if (!finiteState(s.player()) || (s.opponent() && !finiteState(*s.opponent())))
+                return StepResult::fail(std::format("non-finite physics state at frame {} (ET {:.3f})", frames,
+                                                    s.clock().et()));
             int due = -1;
             for (std::size_t i = 0; i < shots.size() && due < 0; ++i) {
                 const json& sh = shots[i];
@@ -217,14 +235,15 @@ void registerSelfTestOps()
             return StepResult::fail(msg + std::format(", expected state {}", a["expect_state"].get<int>()));
         if (a.contains("expect_et")) { // [min, max]
             const auto r = a["expect_et"].get<std::array<double, 2>>();
-            if (l.result.playerET < r[0] || l.result.playerET > r[1]) return StepResult::fail(msg + ", ET out of range");
+            if (!std::isfinite(l.result.playerET) || l.result.playerET < r[0] || l.result.playerET > r[1])
+                return StepResult::fail(msg + ", ET out of range");
         }
         if (a.contains("expect_screen") && m->current() != a["expect_screen"].get<int>())
             return StepResult::fail(msg + ", wrong screen");
         if (a.value("golden", false)) { // the same setup and driver, headless
             RaceSession g(*setupPtr, track);
             for (int n = 0, e = 0; !g.leaveRequested() && n < maxFrames; ++n, e ^= 1) {
-                const Drive d = policyKeys(g, policy, e != 0);
+                const Drive d = policyKeys(g, policy, e != 0, tune);
                 TickInput ti;
                 ti.keys = d.keys;
                 ti.keys.amount = d.keys.accel ? 1.0 : 0.0;

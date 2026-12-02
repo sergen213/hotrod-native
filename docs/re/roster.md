@@ -85,3 +85,18 @@ Details: save.md / economy.md.
 
 Whether a patch or separate download once shipped them is UNKNOWN; not verifiable from the
 user's assets.
+
+## Test coverage
+
+`tests/selftest/roster_all_{gl,vk}.json` (op `roster_sweep`, `src/career_ui/garage_register.cpp`) walk every
+`gGenCarInfo` body in discovery order, so the four specials and any added `cfg/cars/*.ini` are included. Each body
+becomes a MOISDNE-style stock car (`constructCar` + `buildRandomParts(1)`, same rng seed for every body):
+
+- Garage screen render, stock and with the most expensive part in every slot plus a deluxe paint job with the first
+  decal. The race assembly (shadow, brake lights, disk brakes, flames) is checked for missing models/textures, every
+  paint-shop decal must decode, every mesh needs triangles and the body bounds must be 1..5 units. Any log
+  warning/error fails the car.
+- A live Test Track race with the timed60 driver (`race_drive` policy `timed`: 1st at green, upshifts at
+  3.0/8.6/13.1/18.6 s): it must finish with finite physics state every frame, match the headless golden and land in
+  23.1–23.5 s. All 24 bodies run 23.350 s, matching the original's body_runs (23.22–23.35 s, reference_runs.json).
+- Screenshots: `roster/<backend>/<CMX>_{stock,top,race}.png`. GL and Vulkan agree (PSNR > 53 dB).

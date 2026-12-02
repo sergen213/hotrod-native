@@ -2,6 +2,7 @@
 // writes a backtrace on SIGSEGV/SIGABRT/SIGBUS/SIGFPE/SIGILL. Thread-safe.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <format>
 #include <string>
@@ -28,6 +29,8 @@ const std::filesystem::path& currentFile(); // empty when file logging is off
 
 void write(Level l, std::string_view msg);
 inline bool enabled(Level l) { return l >= level(); }
+// Messages written at exactly `l` since start (filtered-out levels are not counted); self-tests diff it.
+std::uint64_t count(Level l);
 
 // Installs signal handlers that append a backtrace to the log file and to <dir>/crash-<time>.log.
 void installCrashHandler();

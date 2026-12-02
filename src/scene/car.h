@@ -59,6 +59,8 @@ public:
     void setBrakeLights(bool on);
     void setFlames(bool on);
     void setShadow(bool on); // Car_Shadow.CMX (the menu 3D car draws body + wheels only)
+    // Every model instance of the assembly, body first (asset checks).
+    std::vector<const ModelInstance*> instances() const;
 
     void setTransform(const glm::mat4& renderWorld) { body_->setTransform(renderWorld); }
     const glm::mat4& transform() const { return body_->transform(); }
