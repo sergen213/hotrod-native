@@ -1,0 +1,84 @@
+// The renderer-independent game stack of the executable: options, saves, career data, audio, input and the menu
+// system (HotRod.exe FUN_0046de10 init order, docs/re/screens/startup.md §2). Windows/renderers come and go
+// (renderer restart, self-test backends); attach()/detach() hand the menu painter to the current renderer.
+#pragma once
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "audio/device.h"
+#include "audio/game_sounds.h"
+#include "audio/mixer.h"
+#include "audio/sample.h"
+#include "audio/sound_system.h"
+#include "core/settings.h"
+#include "core/vfs.h"
+#include "game/career.h"
+#include "game/data.h"
+#include "game/rng.h"
+#include "input/input_system.h"
+#include "save/hiscores.h"
+#include "save/profile_manager.h"
+#include "save/settings_cfg.h"
+#include "ui/menu.h"
+
+namespace hr::app {
+
+struct GameAppConfig {
+    std::filesystem::path gameDir;       // disk cfg/gameoptions.ini
+    std::filesystem::path settingsPath;  // settings.json (empty: never saved)
+    std::filesystem::path saveDir;       // SETTINGS.CFG, profiles, HiScores.cfg
+    std::filesystem::path inputPath;     // input.json
+    std::string audioDriver;             // SDL audio driver hint ("dummy" for self-tests), empty = default
+};
+
+class GameApp {
+public:
+    GameApp(const core::Vfs& vfs, core::Settings& settings, GameAppConfig cfg);
+    ~GameApp();
+
+    // Loads everything and builds the menus. False (error filled) only when the menus cannot start.
+    bool init(std::string& error);
+
+    void attach(render::IRenderer* r) { menu_->painter().attach(r); }
+    void detach() { menu_->painter().detach(); }
+
+    // Feed every SDL event.
+    void handleEvent(const SDL_Event& e);
+    // One sim tick (input actions).
+    void tick() { input_.tick(); }
+    // One rendered menu frame.
+    void frame(double dt, int winW, int winH);
+    // Exit saves (FUN_0046db80): ProfileMaster.cfg, SETTINGS.CFG, HiScores.cfg (+ settings.json, input.json).
+    void shutdown();
+
+    ui::MenuSystem& menu() { return *menu_; }
+    input::InputSystem& input() { return input_; }
+    ui::Services& services() { return menu_->services(); }
+
+    // Mixer volumes from settings.audio x game options 0xd/0xe (Sound FX) and 0xf/0x10 (CD -> Music).
+    void applyAudio();
+
+private:
+    void pinAnyDeviceJoystickBindings();
+
+    const core::Vfs& vfs_;
+    core::Settings& settings_;
+    GameAppConfig cfg_;
+    save::GameOptions options_ = save::GameOptions::defaults();
+    save::HiScores hiscores_;
+    game::GameData data_;
+    game::Rng rng_;
+    std::unique_ptr<game::Career> career_;
+    std::unique_ptr<save::ProfileManager> profiles_;
+    audio::Mixer mixer_{audio::kOriginalMixRate};
+    audio::AudioDevice device_;
+    std::unique_ptr<audio::SampleCache> samples_;
+    std::unique_ptr<audio::SoundSystem> soundSys_;
+    std::unique_ptr<audio::GameSounds> sounds_;
+    input::InputSystem input_;
+    std::unique_ptr<ui::MenuSystem> menu_;
+};
+
+} // namespace hr::app

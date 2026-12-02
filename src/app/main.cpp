@@ -1,28 +1,31 @@
 // hotrod: native reimplementation of Hot Rod: American Street Drag (2003).
 #include <charconv>
+#include <format>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
 
+#include <unistd.h>
+
 #include <SDL3/SDL.h>
 
+#include "app/game_app.h"
 #include "core/image.h"
+#include "ui/selftest_ops.h"
 #include "core/log.h"
 #include "core/paths.h"
 #include "audio/selftest_ops.h"
 #include "scene/selftest_ops.h"
 #include "input/selftest_ops.h"
+#include "save/selftest_ops.h"
 #include "core/settings.h"
 #include "core/vfs.h"
 #include "devtools/selftest.h"
 #include "app/first_launch.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
-#if HR_HAVE_RENDERERS
-#include "render/canvas.h"
-#endif
 
 namespace fs = std::filesystem;
 namespace hlog = hr::core::log;
@@ -30,8 +33,8 @@ using hr::render::Backend;
 
 namespace {
 
-constexpr int kCanvasW = 800, kCanvasH = 600;
-constexpr const char* kMainBackground = "menu/MAIN/MAIN_BACKGROUND.JPG";
+// Screens of other modules: each module's registration function is called here (additive, ui/registry.h).
+void registerModuleScreens() {}
 
 struct Cli {
     std::string renderer;               // empty => settings
@@ -123,60 +126,19 @@ bool parseCli(int argc, char** argv, Cli& c)
     return true;
 }
 
-// Window + renderer + the main-menu background texture.
+// Window + renderer of one backend.
 class Session final : public hr::devtools::BackendSession {
 public:
     std::unique_ptr<hr::platform::Window> window;
     std::unique_ptr<hr::render::IRenderer> renderer_;
-    hr::render::TextureHandle background = 0;
 
     ~Session() override
     {
-        if (renderer_ && background) renderer_->destroyTexture(background);
         renderer_.reset();
         window.reset();
     }
     hr::render::IRenderer* renderer() override { return renderer_.get(); }
-
-    bool loadBackground(const hr::core::Vfs& vfs, std::string& err)
-    {
-        auto bytes = vfs.read(kMainBackground);
-        if (!bytes) {
-            err = std::string(kMainBackground) + " not found";
-            return false;
-        }
-        auto img = hr::core::decodeImage(*bytes, kMainBackground, err);
-        if (!img) return false;
-        hr::render::TextureDesc d;
-        d.width = img->width;
-        d.height = img->height;
-        d.filter = hr::render::Filter::Linear;
-        d.wrapU = d.wrapV = hr::render::Wrap::Clamp;
-        d.generateMips = false;
-        d.pixels = img->rgba;
-        d.debugName = kMainBackground;
-        background = renderer_->createTexture(d);
-        if (!background) err = "createTexture failed";
-        return background != 0;
-    }
-
-    void drawFrame()
-    {
-        auto& r = *renderer_;
-        int w = 0, h = 0;
-        window->pixelSize(w, h);
-        if (!r.beginFrame({0.0f, 0.0f, 0.0f, 1.0f})) return;
-        r.setViewport({0, 0, w, h});
-#if HR_HAVE_RENDERERS
-        r.setCanvas({kCanvasW, kCanvasH}, hr::render::fitCanvas({kCanvasW, kCanvasH}, w, h));
-#endif
-        hr::render::Sprite s;
-        s.texture = background;
-        s.size = {kCanvasW, kCanvasH};
-        s.blend = hr::render::BlendMode::Opaque;
-        r.sprite(s);
-        r.endFrame();
-    }
+    void pixelSize(int& w, int& h) const { window->pixelSize(w, h); }
 };
 
 std::unique_ptr<Session> openSession([[maybe_unused]] Backend b, [[maybe_unused]] const hr::platform::WindowDesc& wdIn,
@@ -212,9 +174,9 @@ std::unique_ptr<Session> openPreferred(const std::string& sel, const hr::platfor
     return openSession(Backend::OpenGL, wd, opts, err);
 }
 
-int runGame(const Cli& cli, hr::core::Settings& settings, const hr::core::Vfs& vfs)
+// Window/renderer from settings (start-up and the display screen's restart).
+std::unique_ptr<Session> openFromSettings(const hr::core::Settings& settings, std::string& err)
 {
-    std::string err;
     hr::platform::WindowDesc wd;
     wd.width = settings.display.width;
     wd.height = settings.display.height;
@@ -225,67 +187,149 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const hr::core::Vfs& v
     opts.validation = settings.renderer.validation;
     opts.msaaSamples = settings.renderer.msaa;
     opts.anisotropy = settings.renderer.anisotropy;
+    auto s = openPreferred(settings.renderer.backend, wd, opts, err);
+    if (s) SDL_HideCursor(); // the menu draws menu\cursor.tga
+    return s;
+}
 
-    auto session = openPreferred(settings.renderer.backend, wd, opts, err);
+hr::app::GameAppConfig appConfig(const hr::core::Settings& settings, const fs::path& settingsPath, const fs::path& gameDir)
+{
+    hr::app::GameAppConfig c;
+    c.gameDir = gameDir;
+    c.settingsPath = settingsPath;
+    c.saveDir = hr::core::saveDir();
+    c.inputPath = hr::input::inputConfigPath(settings);
+    return c;
+}
+
+bool saveScreenshot(hr::render::IRenderer& r, const fs::path& path)
+{
+    hr::core::Image img;
+    int w = 0, h = 0;
+    std::string err;
+    if (!r.readback(img.rgba, w, h)) {
+        hlog::error("screenshot: readback failed");
+        return false;
+    }
+    img.width = static_cast<std::uint32_t>(w);
+    img.height = static_cast<std::uint32_t>(h);
+    if (!hr::core::writePng(path, img, err)) {
+        hlog::error("screenshot: {}", err);
+        return false;
+    }
+    hlog::info("screenshot {}x{} -> {}", w, h, path.string());
+    return true;
+}
+
+int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settingsPath, const fs::path& gameDir,
+            const hr::core::Vfs& vfs)
+{
+    std::string err;
+    hr::app::GameApp game(vfs, settings, appConfig(settings, settingsPath, gameDir));
+    registerModuleScreens();
+    if (!game.init(err)) {
+        hlog::error("cannot start the menus: {}", err);
+        return 1;
+    }
+    auto session = openFromSettings(settings, err);
     if (!session) {
         hlog::error("cannot initialise renderer: {}", err);
         return 1;
     }
-    if (!session->loadBackground(vfs, err)) {
-        hlog::error("main menu: {}", err);
-        return 1;
-    }
+    game.attach(session->renderer());
 
     hr::platform::EventPump pump;
     pump.subscribe([&](const SDL_Event& e) {
         if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) session->renderer()->resize(e.window.data1, e.window.data2);
-        if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) pump.requestQuit();
+        game.handleEvent(e);
     });
+    auto& sv = game.services();
+    sv.quit = [&] { pump.requestQuit(); };
+    sv.applyVideo = [&](std::string& error) {
+        // Renderer restart: free every GPU object, destroy window + renderer, reopen from the new settings.
+        game.detach();
+        session.reset();
+        session = openFromSettings(settings, error);
+        if (!session) {
+            hlog::error("display settings failed ({}); reverting to OpenGL windowed 1024x768", error);
+            settings.renderer.backend = "opengl";
+            settings.display.mode = "windowed";
+            settings.display.width = 1024;
+            settings.display.height = 768;
+            std::string e2;
+            session = openFromSettings(settings, e2);
+            if (!session) {
+                hlog::error("cannot reopen a window: {}", e2);
+                pump.requestQuit();
+                return false;
+            }
+        }
+        game.attach(session->renderer());
+        return true;
+    };
 
     hr::platform::FixedStepLoop loop(settings.display.simHz);
     loop.setFpsLimit(settings.display.fpsLimit);
     int rc = 0;
     bool done = false;
+    double last = hr::platform::nowSeconds();
     loop.run({
-        .pump = [&] { return pump.poll() && !done; },
-        .update = [](double) {},
+        .pump = [&] { return pump.poll() && !done && session; },
+        .update = [&](double) { game.tick(); },
         .render =
             [&](double) {
-                session->drawFrame();
-                if (cli.screenshotFrames > 0 && static_cast<int>(loop.frames()) + 1 >= cli.screenshotFrames) {
-                    hr::core::Image img;
-                    int w = 0, h = 0;
-                    if (!session->renderer()->readback(img.rgba, w, h)) {
-                        hlog::error("screenshot: readback failed");
-                        rc = 1;
-                    } else {
-                        img.width = static_cast<std::uint32_t>(w);
-                        img.height = static_cast<std::uint32_t>(h);
-                        if (!hr::core::writePng(cli.screenshotPath, img, err)) {
-                            hlog::error("screenshot: {}", err);
-                            rc = 1;
-                        } else {
-                            hlog::info("screenshot {}x{} -> {}", w, h, cli.screenshotPath.string());
-                        }
-                    }
+                const double now = hr::platform::nowSeconds();
+                int w = 0, h = 0;
+                session->pixelSize(w, h);
+                game.frame(now - last, w, h);
+                last = now;
+                if (session && cli.screenshotFrames > 0 && static_cast<int>(loop.frames()) + 1 >= cli.screenshotFrames) {
+                    if (!saveScreenshot(*session->renderer(), cli.screenshotPath)) rc = 1;
                     done = true;
                 }
             },
     });
+    game.shutdown();
+    game.detach();
     hlog::info("exit after {} frames", loop.frames());
     return rc;
 }
 
-int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs)
+int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& gameDir, hr::core::Vfs* vfs)
 {
     hr::devtools::registerBuiltinOps();
     hr::audio::registerSelfTestOps();
     hr::scene::registerSelfTestOps();
     hr::input::registerSelfTestOps();
+    hr::ui::registerSelfTestOps();
+    hr::save::registerSelfTestOps(); // also hr::game's career_* / expect ops
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
     base.outputDir = fs::current_path();
+
+    // Saves and settings of a self-test go to a private temp dir (never the user's).
+    std::error_code ec;
+    const fs::path tmp = fs::temp_directory_path() / std::format("hotrod-selftest-{}", ::getpid());
+    fs::remove_all(tmp, ec);
+    fs::create_directories(tmp, ec);
+    std::unique_ptr<hr::app::GameApp> game;
+    if (vfs) {
+        auto cfg = appConfig(settings, tmp / "settings.json", gameDir);
+        cfg.saveDir = tmp / "saves";
+        cfg.inputPath = tmp / "input.json";
+        cfg.audioDriver = "dummy";
+        game = std::make_unique<hr::app::GameApp>(*vfs, settings, cfg);
+        registerModuleScreens();
+        std::string err;
+        if (!game->init(err)) {
+            hlog::error("self-test: menus unavailable: {}", err);
+            game.reset();
+        } else {
+            game->menu().setTitleEnabled(false);
+        }
+    }
+
     hr::devtools::RunnerHooks hooks;
     hooks.openBackend = [&](Backend b, const hr::devtools::WindowConfig& wc,
                             std::string& err) -> std::unique_ptr<hr::devtools::BackendSession> {
@@ -296,19 +340,33 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs
         hr::render::InitOptions opts;
         opts.vsync = false; // hidden/offscreen windows may never get presentation feedback
         opts.validation = settings.renderer.validation;
-        auto s = openSession(b, wd, opts, err);
-        if (s && vfs && !s->loadBackground(*vfs, err)) return nullptr;
-        return s;
+        return openSession(b, wd, opts, err);
     };
     hr::platform::EventPump pump;
+    if (game) pump.subscribe([&](const SDL_Event& e) { game->handleEvent(e); });
     hooks.prepare = [&](hr::devtools::Context& ctx) {
         ctx.pumpEvents = [&pump] { pump.poll(); };
-        if (auto* s = dynamic_cast<Session*>(ctx.session))
-            ctx.drawFrame = [s](hr::render::IRenderer&) { s->drawFrame(); };
+        auto* s = dynamic_cast<Session*>(ctx.session);
+        if (!game || !s) return;
+        game->attach(s->renderer());
+        ctx.set<hr::ui::MenuSystem>(&game->menu());
+        ctx.set<hr::input::InputSystem>(&game->input());
+        ctx.drawFrame = [s, g = game.get()](hr::render::IRenderer&) {
+            int w = 0, h = 0;
+            s->pixelSize(w, h);
+            g->tick();
+            g->frame(1.0 / 60.0, w, h); // fixed step: deterministic screenshots
+        };
     };
     // Ops keep GPU objects (scenes, textures) in ctx.scratch: free them while the renderer still exists.
-    hooks.release = [](hr::devtools::Context& ctx) { ctx.scratch.clear(); };
-    return hr::devtools::runSelfTest(*cli.selfTest, cli.selfTestReport, base, hooks);
+    hooks.release = [&](hr::devtools::Context& ctx) {
+        ctx.scratch.clear();
+        if (game) game->detach();
+    };
+    const int rc = hr::devtools::runSelfTest(*cli.selfTest, cli.selfTestReport, base, hooks);
+    game.reset();
+    fs::remove_all(tmp, ec);
+    return rc;
 }
 
 } // namespace
@@ -385,14 +443,14 @@ int main(int argc, char** argv)
     int rc = 0;
     if (cli.selfTest) {
         if (!hr::platform::initSdl(err)) hlog::warn("{}", err);
-        rc = runSelfTest(cli, settings, vfs.get());
+        rc = runSelfTest(cli, settings, search.found.value_or(fs::path{}), vfs.get());
     } else if (!vfs) {
         rc = 1;
     } else if (!hr::platform::initSdl(err)) {
         hlog::error("{}", err);
         rc = 1;
     } else {
-        rc = runGame(cli, settings, *vfs);
+        rc = runGame(cli, settings, settingsPath, *search.found, *vfs);
     }
     hr::platform::shutdownSdl();
     hlog::info("shutdown rc={}", rc);

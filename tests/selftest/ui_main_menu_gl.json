@@ -1,0 +1,60 @@
+{
+  "name": "ui_main_menu_gl",
+  "renderer": "opengl",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "ui_expect_screen",
+      "screen": "main"
+    },
+    {
+      "op": "render_frames",
+      "n": 3
+    },
+    {
+      "op": "screenshot",
+      "path": "ui_main_menu_{backend}.png"
+    },
+    {
+      "op": "ui_move",
+      "x": 200,
+      "y": 250,
+      "frames": 2
+    },
+    {
+      "op": "ui_compare_reference",
+      "reference": "../../analysis/reference/screens/main_menu.png",
+      "max_rmse": 25,
+      "optional": true
+    },
+    {
+      "op": "ui_compare_reference",
+      "reference": "../../analysis/ui_preview/00_main_all.png",
+      "max_rmse": 40,
+      "optional": true
+    },
+    {
+      "op": "ui_click",
+      "button": 2
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "options"
+    },
+    {
+      "op": "ui_key",
+      "key": "Escape"
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "main"
+    },
+    {
+      "op": "ui_expect_no_missing_screens"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "ui_main_menu_both",
+  "renderer": "both",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "render_frames",
+      "n": 3
+    },
+    {
+      "op": "ui_move",
+      "x": 200,
+      "y": 250,
+      "frames": 2
+    },
+    {
+      "op": "screenshot",
+      "path": "ui_main_menu_both_{backend}.png"
+    }
+  ],
+  "compare_backends": {
+    "max_rmse": 1.0
+  }
+}

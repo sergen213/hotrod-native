@@ -1,0 +1,158 @@
+{
+  "name": "ui_options_flow",
+  "renderer": "opengl",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "ui_click",
+      "button": 2
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "options"
+    },
+    {
+      "op": "ui_click",
+      "button": 0
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "sound"
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 14,
+      "value": 6
+    },
+    {
+      "op": "ui_click",
+      "button": 1
+    },
+    {
+      "op": "ui_click",
+      "button": 1
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 14,
+      "value": 8
+    },
+    {
+      "op": "ui_click",
+      "button": 12
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 16,
+      "value": 5
+    },
+    {
+      "op": "ui_click",
+      "button": 26
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 46,
+      "value": 1
+    },
+    {
+      "op": "ui_click",
+      "button": 28
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "options"
+    },
+    {
+      "op": "ui_click",
+      "button": 1
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "display"
+    },
+    {
+      "op": "ui_click",
+      "button": 17
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 7,
+      "value": 0
+    },
+    {
+      "op": "ui_click",
+      "button": 20
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 11,
+      "value": 1
+    },
+    {
+      "op": "ui_click",
+      "button": 22
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "x"
+    },
+    {
+      "op": "ui_click",
+      "x": 492,
+      "y": 281,
+      "comment": "restart popup NO (212+280, 194+87)"
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "options"
+    },
+    {
+      "op": "ui_expect_setting",
+      "pointer": "/renderer/msaa",
+      "value": 4
+    },
+    {
+      "op": "ui_key",
+      "key": "Escape"
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "main"
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 14,
+      "value": 8,
+      "saved": true
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 16,
+      "value": 5,
+      "saved": true
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 7,
+      "value": 0,
+      "saved": true
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 11,
+      "value": 1,
+      "saved": true
+    },
+    {
+      "op": "ui_expect_option",
+      "index": 46,
+      "value": 1,
+      "saved": true
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "name": "ui_profile_flow",
+  "renderer": "opengl",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "ui_key",
+      "key": "Return"
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "profile"
+    },
+    {
+      "op": "ui_expect_profiles",
+      "count": 0
+    },
+    {
+      "op": "ui_click",
+      "button": 9
+    },
+    {
+      "op": "ui_key",
+      "text": "REFTEST"
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "REFTEST"
+    },
+    {
+      "op": "ui_key",
+      "key": "Return"
+    },
+    {
+      "op": "ui_expect_profiles",
+      "count": 1,
+      "current": 0,
+      "name": "REFTEST"
+    },
+    {
+      "op": "ui_move",
+      "x": 197,
+      "y": 494,
+      "frames": 2
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "Week 1 Day 1 Hour 1"
+    },
+    {
+      "op": "ui_text_contains",
+      "text": "$5000"
+    },
+    {
+      "op": "screenshot",
+      "path": "ui_profile_created_{backend}.png"
+    },
+    {
+      "op": "ui_compare_reference",
+      "reference": "../../analysis/reference/screens/profile_created.png",
+      "max_rmse": 25,
+      "optional": true
+    },
+    {
+      "op": "ui_click",
+      "button": 12
+    },
+    {
+      "op": "ui_expect_screen",
+      "screen": "shopper_cars"
+    }
+  ]
+}
