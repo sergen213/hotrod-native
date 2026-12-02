@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hot Rod: American Street Drag
+GenericName=Drag Racing Game
+Comment=Native Linux reimplementation of the 2003 drag racing game (requires the original game files)
+Exec=hotrod
+Icon=io.github.hotrodnative.HotRod
+Terminal=false
+Categories=Game;ActionGame;
+Keywords=drag;racing;hot rod;cars;
+StartupWMClass=hotrod

@@ -1,0 +1,20 @@
+# Third-party notices
+
+This project (GPL-3.0-or-later) uses the following components. Their licenses permit combination with GPL-3.0.
+
+| Component | Use | License | Where |
+|---|---|---|---|
+| [stb_image, stb_image_write, stb_vorbis](https://github.com/nothings/stb) (Sean Barrett) | image and Ogg Vorbis decoding, PNG writing | Public domain (Unlicense) or MIT | vendored in `third_party/stb/` |
+| [SDL 3](https://libsdl.org) | windows, input, audio, dialogs | zlib | system library or fetched at build time; bundled in the AppImage |
+| [GLM](https://github.com/g-truc/glm) | math | MIT (Happy Bunny / MIT) | header-only, build time |
+| [nlohmann/json](https://github.com/nlohmann/json) | settings, self-test scenarios | MIT | header-only, build time |
+| [zlib](https://zlib.net) | `resource.rod` (ZIP) decompression | zlib | system library |
+| [FFmpeg](https://ffmpeg.org) (libavformat, libavcodec, libswscale, libavutil) | title video decoding (optional) | LGPL-2.1-or-later (GPL when built with GPL parts) | system library; bundled in the AppImage when present at build time |
+| [Vulkan loader / headers](https://github.com/KhronosGroup) | Vulkan renderer | Apache-2.0 | system |
+| [GoogleTest](https://github.com/google/googletest) | tests only | BSD-3-Clause | not shipped |
+| [linuxdeploy](https://github.com/linuxdeploy/linuxdeploy), AppImage runtime | AppImage packaging | MIT | build tool; the AppImage runtime is embedded in the AppImage |
+
+## Original game
+
+*Hot Rod: American Street Drag* (© 2003 Canopy Games / ValuSoft) and all its files are not part of this project,
+not covered by its license and never distributed with it. You must supply them from your own copy.

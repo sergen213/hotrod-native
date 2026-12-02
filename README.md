@@ -1,0 +1,83 @@
+# Hot Rod: American Street Drag — native Linux port
+
+A native Linux reimplementation of **Hot Rod: American Street Drag** (Canopy Games / ValuSoft, 2003), written in
+C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel exactly like the
+original. It runs on **your own copy of the original game**: no game data is included or distributed.
+
+Status: early development (renderers, data formats and the menu background are in; gameplay is being rebuilt).
+
+## Requirements
+
+- Linux x86-64 with a Vulkan 1.3 driver, or OpenGL 4.5 (Mesa, NVIDIA, AMD).
+- The original game: an installed copy (for example under Wine) or the original CD / ISO image.
+
+## Quick start (AppImage)
+
+1. Download `HotRod-<version>-x86_64.AppImage` from the releases page (or build it, see below).
+2. `chmod +x HotRod-*.AppImage && ./HotRod-*.AppImage`
+3. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
+   `~/Games`, the current directory). If none is found, a dialog asks you to choose the folder that contains
+   `resource.rod`; the choice is validated and remembered in `~/.config/hotrod/settings.json`.
+
+## Getting the game files
+
+**Already installed with Wine?** Nothing to do: the default install path
+`drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag` is found automatically.
+
+**Only the CD or ISO?** Import it without Wine (needs `unshield` and `7z` or `bsdtar`):
+
+```sh
+scripts/import-from-iso.sh "/path/to/Hot Rod American Street Drag.ISO"   # or a .zip with the ISO, or the mounted CD
+./HotRod-*.AppImage --game-dir ~/.local/share/hotrod/game
+```
+
+The script extracts the InstallShield cabinets into the same layout the Windows installer creates
+(`HotRod.exe`, `resource.rod`, `cfg/`, `Images/`, `paintshop/`, `menu/magazine/`, `ogg/`, `videos/`, ...).
+Default destination: `~/.local/share/hotrod/game` (second argument to change it).
+
+Check a game folder: `hotrod --game-dir <dir> --check-data` (verifies `resource.rod` against the retail CRC).
+
+## Command line
+
+```
+hotrod [options]
+  --renderer opengl|vulkan|auto   rendering backend (auto: Vulkan, falls back to OpenGL)
+  --game-dir <dir>                original game folder (contains resource.rod); also $HR_GAME_DIR
+  --width <n> --height <n>        window / fullscreen size
+  --fullscreen | --borderless | --windowed
+  --vsync on|off   --fps-limit <n>   --validation
+  --screenshot-after <frames> <file.png>   render, save a screenshot and exit
+  --self-test <scenario.json> [--self-test-report <report.json>]
+  --check-data                    validate the game folder (full CRC) and exit
+  --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)
+  --log-level trace|debug|info|warn|error   --version   --help
+```
+
+Files: settings `~/.config/hotrod/settings.json`, saves and mods `~/.local/share/hotrod/{saves,mods}`,
+logs `~/.local/state/hotrod/logs`.
+
+## Building from source
+
+Needs GCC ≥ 14 or Clang ≥ 18 (C++26), CMake ≥ 3.30, Ninja, `glslc`, Vulkan headers, OpenGL, zlib, GoogleTest,
+nlohmann-json and glm; SDL3 is used from the system or downloaded and built automatically; FFmpeg is optional
+(title video).
+
+```sh
+# Arch Linux
+sudo pacman -S --needed base-devel cmake ninja sdl3 glm nlohmann-json gtest vulkan-headers shaderc ffmpeg
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+build/release/src/app/hotrod --game-dir /path/to/game
+```
+
+Ubuntu 24.04, other distributions, the AppImage and tests: see [docs/BUILDING.md](docs/BUILDING.md).
+
+## License
+
+The source code is licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)).
+Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+*Hot Rod: American Street Drag* and all of its data (models, textures, sounds, music, video, text, executables) are
+the property of their respective owners. They are **not** covered by this license, are not part of this repository
+and are never distributed with it. This project is not affiliated with or endorsed by Canopy Games or ValuSoft.

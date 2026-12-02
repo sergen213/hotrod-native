@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.hotrodnative.HotRod</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Hot Rod: American Street Drag</name>
+  <summary>Native reimplementation of the 2003 drag racing game</summary>
+  <description>
+    <p>
+      A native Linux reimplementation of Hot Rod: American Street Drag (Canopy Games, 2003) with OpenGL and
+      Vulkan renderers. It plays with the files of your own copy of the original game; no game data is included.
+    </p>
+    <p>
+      On first start it looks for an existing installation (for example in a Wine prefix) and otherwise asks you
+      to choose the folder that contains resource.rod.
+    </p>
+  </description>
+  <url type="homepage">https://github.com/hotrodnative/hotrod</url>
+  <developer id="io.github.hotrodnative">
+    <name>Hot Rod native port contributors</name>
+  </developer>
+  <launchable type="desktop-id">io.github.hotrodnative.HotRod.desktop</launchable>
+  <provides>
+    <binary>hotrod</binary>
+  </provides>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.1.0" date="2026-12-02"/>
+  </releases>
+</component>

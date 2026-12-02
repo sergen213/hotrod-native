@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# No original game data exists in CI: tests that need it skip (GTEST_SKIP / exit 77), GPU tests skip without a device.
+jobs:
+  ubuntu:
+    name: Ubuntu 24.04 (${{ matrix.cc }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {cc: gcc-14, cxx: g++-14}
+          - {cc: clang-18, cxx: clang++-18}
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/install-deps-ubuntu.sh
+      - if: startsWith(matrix.cc, 'clang')
+        run: sudo apt-get install -y -qq clang-18 clang-tools-18 # clang-scan-deps for C++26 module scanning
+      - run: cmake --preset ci
+      - run: cmake --build --preset ci
+      - run: ctest --preset ci
+
+  arch:
+    name: Arch Linux (gcc)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed git
+      - uses: actions/checkout@v4
+      - run: scripts/ci/install-deps-arch.sh
+      - run: cmake --preset ci
+      - run: cmake --build --preset ci
+      - run: ctest --preset ci
+
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # git describe for the version string
+      - run: scripts/ci/install-deps-ubuntu.sh && sudo apt-get install -y -qq librsvg2-bin
+      - run: scripts/build-appimage.sh
+      - name: Smoke test
+        run: |
+          chmod +x dist/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/*.AppImage --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HotRod-AppImage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ubuntu, arch, appimage]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HotRod-AppImage
+          path: dist
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.AppImage --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

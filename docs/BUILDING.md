@@ -1,0 +1,85 @@
+# Building
+
+## Toolchain
+
+- C++26: **GCC ≥ 14** or **Clang ≥ 18** (with libstdc++ ≥ 14). Clang needs `clang-scan-deps` (Ubuntu:
+  `clang-tools-18`) because CMake scans C++20+ sources for modules.
+- **CMake ≥ 3.30** (older CMake does not know GCC's C++26 flags even when the project configures).
+- Ninja, `glslc` (shaderc), Vulkan headers + loader, OpenGL (libglvnd: `libOpenGL.so`), zlib.
+- Libraries: SDL3 (system package, else fetched and built by CMake — needs network and the X11/Wayland/audio
+  development headers), glm, nlohmann-json ≥ 3.11 (fetched when missing), GoogleTest (tests).
+- Optional: FFmpeg (`libavformat libavcodec libswscale libavutil`) for the title video; without it `hr_media` is
+  skipped.
+
+### Arch Linux
+
+```sh
+scripts/ci/install-deps-arch.sh        # pacman: cmake ninja sdl3 glm nlohmann-json gtest vulkan-headers shaderc ffmpeg ...
+```
+
+### Ubuntu 24.04
+
+```sh
+scripts/ci/install-deps-ubuntu.sh      # apt packages + gcc-14, and CMake 3.31 from Kitware into /usr/local
+export CC=gcc-14 CXX=g++-14            # or: CC=clang-18 CXX=clang++-18 (apt install clang-18 clang-tools-18)
+```
+
+SDL3 is not packaged on Ubuntu 24.04; the first configure downloads and builds it (release-3.2.26).
+
+## Configure, build, test
+
+```sh
+cmake --preset release                 # build/release (also: debug, ci)
+cmake --build --preset release
+ctest --preset release
+```
+
+Or by hand: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && ninja -C build`.
+
+Options: `-DHR_BUILD_TESTS=OFF`, `-DHR_WERROR=OFF` (warnings are errors by default).
+
+### Tests and game data
+
+- Unit tests (`hr_unit_tests`, GoogleTest) that need original data look in `$HR_GAME_DIR`, else `_orig/game`
+  in the source tree, and are reported as skipped when neither exists.
+- Self-tests (`ctest -L selftest`) run `hotrod --self-test tests/selftest/*.json`; they open hidden windows, so
+  they need a display and a GPU, and exit 77 (skipped) without game data. The `ci` preset excludes them.
+- Renderer tests skip when no Vulkan/OpenGL device is available.
+
+## AppImage
+
+```sh
+scripts/build-appimage.sh              # -> dist/HotRod-<version>-x86_64.AppImage
+```
+
+Builds a Release `hotrod` in `build-appimage/` and packages it with a pinned, checksum-verified linuxdeploy
+(downloaded to `~/.cache/hotrod-appimage`; override with `HR_LINUXDEPLOY=/path/to/linuxdeploy`). Bundled:
+`hotrod`, SDL3, FFmpeg and other non-base libraries. Not bundled: libGL/libEGL/libvulkan and GPU drivers, so the
+host's Vulkan and OpenGL drivers (ICDs) are used unchanged. Options: `--build-dir DIR`, `--skip-build`;
+extra configure arguments via `CMAKE_ARGS`. Uses `rsvg-convert` (librsvg) for the PNG icon when available.
+
+Build on the oldest distribution you want to support (CI uses Ubuntu 24.04, glibc 2.39): an AppImage built on
+a rolling distribution needs an equally new glibc.
+
+Smoke test: `./dist/HotRod-*.AppImage --version`, and with game data in a hidden window:
+`HR_GAME_DIR=/path/to/game ./dist/HotRod-*.AppImage --self-test tests/selftest/startup_both.json`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml`:
+
+| Job | What |
+|---|---|
+| `ubuntu` | Ubuntu 24.04, GCC 14 and Clang 18: `cmake --preset ci`, build, `ctest --preset ci` |
+| `arch` | `archlinux:latest` container, system GCC and packages |
+| `appimage` | builds the AppImage, runs `--version`, uploads it as the `HotRod-AppImage` artifact |
+| `release` | on `v*` tags: publishes the AppImage as a GitHub release |
+
+No original game data exists in CI; every data-dependent test skips.
+
+## Game data from the CD
+
+`scripts/import-from-iso.sh <iso|zip|cd-dir> [dest]` rebuilds the retail install layout with `unshield`
+(InstallShield file groups → install folders: `Program Files` → root, `configs` → `cfg/`, `Candycoats` →
+`Images/`, `Paint Shop` → `paintshop/`, `covers` → root (`menu/magazine/`), `Manual` → root, `ogg/`, `videos/`,
+`modding/`, `web/` unchanged; the MPEG-4 codec and InstallShield engine files are skipped).
