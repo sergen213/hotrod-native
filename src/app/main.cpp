@@ -12,9 +12,11 @@
 #include "core/log.h"
 #include "core/paths.h"
 #include "audio/selftest_ops.h"
+#include "scene/selftest_ops.h"
 #include "core/settings.h"
 #include "core/vfs.h"
 #include "devtools/selftest.h"
+#include "app/first_launch.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
 #if HR_HAVE_RENDERERS
@@ -277,6 +279,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs
 {
     hr::devtools::registerBuiltinOps();
     hr::audio::registerSelfTestOps();
+    hr::scene::registerSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
@@ -301,6 +304,8 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs
         if (auto* s = dynamic_cast<Session*>(ctx.session))
             ctx.drawFrame = [s](hr::render::IRenderer&) { s->drawFrame(); };
     };
+    // Ops keep GPU objects (scenes, textures) in ctx.scratch: free them while the renderer still exists.
+    hooks.release = [](hr::devtools::Context& ctx) { ctx.scratch.clear(); };
     return hr::devtools::runSelfTest(*cli.selfTest, cli.selfTestReport, base, hooks);
 }
 
@@ -344,7 +349,13 @@ int main(int argc, char** argv)
 
     std::optional<fs::path> settingsGameDir;
     if (!settings.gameDir.empty()) settingsGameDir = fs::path(settings.gameDir);
-    const auto search = hr::core::findGameDir(cli.gameDir, settingsGameDir);
+    auto search = hr::core::findGameDir(cli.gameDir, settingsGameDir);
+    // First launch: nothing configured or detected => native folder picker (skipped for explicit dirs and tests).
+    if (!search.found && !cli.gameDir && !std::getenv("HR_GAME_DIR") && !cli.selfTest && !cli.checkData)
+        if (auto picked = hr::app::pickGameDirInteractively(settings, settingsPath)) {
+            search.found = picked;
+            search.origin = "folder picker";
+        }
     std::unique_ptr<hr::core::Vfs> vfs;
     if (!search.found) {
         hlog::error("Hot Rod game data not found. Install the original game (e.g. with Wine) and pass "

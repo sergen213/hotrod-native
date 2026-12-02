@@ -63,7 +63,7 @@ DrawUBO makeDrawUBO(const DrawItem& item)
     d.normalMat = glm::mat4(glm::transpose(glm::inverse(glm::mat3(item.model))));
     d.color = m.color;
     d.specular = glm::vec4(m.specularColor, m.specularPower);
-    d.params = glm::vec4(m.envAmount, m.alphaRef, 0.0f, 0.0f);
+    d.params = glm::vec4(m.envAmount, m.alphaRef, float(m.envMapping == EnvMapping::ReflectionLerp), 0.0f);
     d.flags0 = glm::ivec4(m.blend == BlendMode::AlphaTest, m.lit, m.fog, int(m.blend));
     d.flags1 = glm::ivec4(m.secondTexture != 0, m.decalBlend, m.envTexture != 0, m.lit);
     return d;

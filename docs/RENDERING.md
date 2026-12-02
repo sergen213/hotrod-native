@@ -45,7 +45,7 @@ UBO field meanings are commented in `scene.vert`. Fill rules:
   shadow map was rendered this pass. `fogParams.z = 1` iff `fogEnd > fogStart`. `counts.x = min(points, 8)`
   (first 8 lights). `shadowParams = (1/2048, 0.0015, 0.004, 0)`.
 - `flags0 = (blend == AlphaTest, lit, fog, int(blend))`, `flags1 = (secondTexture != 0, decalBlend,
-  envTexture != 0, lit)`, `params = (envAmount, alphaRef, 0, 0)`, `specular = (specularColor, specularPower)`.
+  envTexture != 0, lit)`, `params = (envAmount, alphaRef, envMapping == ReflectionLerp, 0)`, `specular = (specularColor, specularPower)`.
 - Missing textures bind a 1x1 white RGBA texture (`baseTexture == 0` => white).
 
 ## Colour space
@@ -78,7 +78,10 @@ if lit:
     rgb = base.rgb * min(diffuse, 1) + specularColor * spec             (p = max(specularPower, 1))
 else rgb = base.rgb
 if env:  R = mat3(view) * reflect(-V, N); m = 2*sqrt(Rx^2 + Ry^2 + (Rz+1)^2)
-         rgb += textureLod(env, (Rx/m + 0.5, 0.5 - Ry/m), 0).rgb * envAmount        (sphere map, additive)
+         SphereAdd:      rgb += textureLod(env, (Rx/m + 0.5, 0.5 - Ry/m), 0).rgb * envAmount   (sphere map, additive)
+         ReflectionLerp: rgb = mix(rgb, textureLod(env, R.xy, 0).rgb, envAmount)
+                         (D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR + D3DTOP_BLENDFACTORALPHA as used by the
+                          original car paint/chrome; R.xy is the same in D3D's left-handed camera space)
 if material.fog and fogEnd > fogStart:
     f = clamp((fogEnd - viewDepth) / (fogEnd - fogStart), 0, 1)            (viewDepth = -viewSpace.z)
     Additive: rgb *= f;  Modulate: rgb = mix(1, rgb, f);  otherwise rgb = mix(fogColor, rgb, f)
@@ -144,3 +147,17 @@ centred aspect-correct rect (pillarbox/letterbox).
 - `FrameStats`: `drawCalls` counts API draw calls incl. shadow and sprite batches; `triangles` counts
   triangles submitted incl. the shadow pass (strips n-2, lines 0); `gpuMs` is the GPU time of the most recent completed frame from
   timestamp/timer queries (-1 until available).
+
+## Scene layer (`src/scene`, hr_scene)
+
+- **Handedness:** Cine data is left-handed D3D (+Z forward). Render space = Cine with Z negated (`scene/space.h`:
+  `toRender(v)`, `toRender(M) = S·M·S`, S = diag(1,1,-1)); triangle winding is reversed once at mesh upload
+  (`Model`). Nothing else converts. A converted Cine camera node is used directly as the GL camera world (looks -Z).
+- **Car paint (dx.dll renderMeshModel / cpD3D8 extCommand):** `CANDYCOAT_*` textures = paint colour (vertexColor
+  TFACTOR) blended by texture alpha, decal/override texture on top, level env map (`cfg/Specularity.ini` col 5)
+  lerped by gloss (`envFactor` alpha 0/0x10/0x30/0x60) with `EnvMapping::ReflectionLerp`, plus an additive lit
+  specular pass (Specularity colour/power). `CHROMEEFFECT_*` = reflection-mapped chrome. Everything else is
+  unlit texture × baked vertex colour.
+- **Time:** key times are frames at 30 Hz (`kKeyFramesPerSecond`); particles age in frames.
+- **Sky:** the track's skybox node is drawn in its own pass (clip 0.05..10000, no fog) before the level pass.
+- Tools: `viewer` (`tools/viewer`), self-test op `scene_view` (`tests/selftest/scene_car_*.json`).

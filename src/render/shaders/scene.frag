@@ -116,11 +116,16 @@ void main()
     }
 
     if (draw.flags1.z != 0) {
-        // Sphere map lookup with the view-space reflection vector (classic GL_SPHERE_MAP, v = 0 at top).
         vec3 R = mat3(frame.view) * reflect(-V, N);
-        float m = max(2.0 * sqrt(R.x * R.x + R.y * R.y + (R.z + 1.0) * (R.z + 1.0)), 1e-5);
-        vec2 euv = vec2(R.x / m + 0.5, 0.5 - R.y / m);
-        rgb += textureLod(envTex, euv, 0.0).rgb * draw.params.x;
+        if (draw.params.z > 0.5) {
+            // D3D camera-space reflection vector used directly as (u, v); the sampler wraps.
+            rgb = mix(rgb, textureLod(envTex, R.xy, 0.0).rgb, draw.params.x);
+        } else {
+            // Sphere map lookup with the view-space reflection vector (classic GL_SPHERE_MAP, v = 0 at top).
+            float m = max(2.0 * sqrt(R.x * R.x + R.y * R.y + (R.z + 1.0) * (R.z + 1.0)), 1e-5);
+            vec2 euv = vec2(R.x / m + 0.5, 0.5 - R.y / m);
+            rgb += textureLod(envTex, euv, 0.0).rgb * draw.params.x;
+        }
     }
 
     if (draw.flags0.z != 0 && frame.fogParams.z > 0.5) {

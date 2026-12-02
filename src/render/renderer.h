@@ -69,6 +69,13 @@ enum class BlendMode : std::uint8_t {
 
 enum class CullMode : std::uint8_t { None, Back, Front };
 
+// How envTexture is applied (docs/RENDERING.md "Scene shading").
+enum class EnvMapping : std::uint8_t {
+    SphereAdd,      // sphere map, rgb += env * envAmount
+    ReflectionLerp, // D3D TCI_CAMERASPACEREFLECTIONVECTOR: uv = view-space reflect.xy (wrapped),
+                    // rgb = mix(rgb, env, envAmount) (D3DTOP_BLENDFACTORALPHA; Cine car paint/chrome)
+};
+
 struct Material {
     TextureHandle baseTexture = 0;    // 0 => white
     TextureHandle secondTexture = 0;  // uv1 layer (lightmap/decal), multiplied unless decalBlend
@@ -77,6 +84,7 @@ struct Material {
     glm::vec3 specularColor{0.0f};
     float specularPower = 16.0f;
     float envAmount = 0.0f;           // reflection strength
+    EnvMapping envMapping = EnvMapping::SphereAdd;
     float alphaRef = 0.5f;
     BlendMode blend = BlendMode::Opaque;
     CullMode cull = CullMode::Back;

@@ -29,7 +29,7 @@ layout(std140, BIND(1, 0, 1)) uniform DrawUBO {
     mat4 normalMat;  // transpose(inverse(model)), upper 3x3 used
     vec4 color;
     vec4 specular;   // rgb colour, w power
-    vec4 params;     // x envAmount, y alphaRef
+    vec4 params;     // x envAmount, y alphaRef, z 1 = ReflectionLerp env mapping
     ivec4 flags0;    // x alphaTest, y lit, z fog, w BlendMode
     ivec4 flags1;    // x hasSecond, y decalBlend, z hasEnv, w receiveShadow
 } draw;

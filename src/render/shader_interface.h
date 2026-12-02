@@ -36,7 +36,7 @@ struct DrawUBO {
     glm::mat4 normalMat;
     glm::vec4 color;
     glm::vec4 specular; // rgb, power
-    glm::vec4 params;   // envAmount, alphaRef
+    glm::vec4 params;   // envAmount, alphaRef, envMapping == ReflectionLerp
     glm::ivec4 flags0;  // alphaTest, lit, fog, blend
     glm::ivec4 flags1;  // hasSecond, decalBlend, hasEnv, receiveShadow
 };

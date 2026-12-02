@@ -1,0 +1,11 @@
+{
+  "name": "scene_car_vk",
+  "renderer": "vulkan",
+  "window": {"width": 1024, "height": 576, "hidden": true},
+  "steps": [
+    {"op": "scene_view", "level": "levels/SHOWROOM.LVL", "car": "CARA_01", "color": [0.75, 0.1, 0.1], "gloss": 2,
+     "rims": "Hub_01", "brake": true, "camera": "orbit", "yaw": 215, "pitch": 10},
+    {"op": "render_frames", "n": 3},
+    {"op": "screenshot", "path": "selftest_scene_car_{backend}.png"}
+  ]
+}
