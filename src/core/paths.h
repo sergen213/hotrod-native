@@ -21,8 +21,17 @@ std::filesystem::path logDir();    // stateDir()/logs
 
 // Case-insensitive child lookup (the Windows install may be "Resource.rod", "HOTROD.EXE", ...).
 std::optional<std::filesystem::path> findChildNoCase(const std::filesystem::path& dir, std::string_view name);
+// Same for a relative path ("cfg/gameoptions.ini", '\\' or '/'), segment by segment.
+std::optional<std::filesystem::path> findPathNoCase(const std::filesystem::path& dir, std::string_view relPath);
 
-// True when dir contains resource.rod (any case).
+// Archive named by DATAFILE in the on-disk cfg/gameoptions.ini (default "resource.rod"), resolved case-insensitively.
+std::optional<std::filesystem::path> findDataFile(const std::filesystem::path& gameDir);
+
+// cfg/gameoptions.ini text: the original tokenizes the DISK copy before the archive opens (data.md §2.1);
+// falls back to the VFS (archive copy, identical in retail) when the disk file is missing.
+std::optional<std::string> readGameOptions(const std::filesystem::path& gameDir, const Vfs* vfs);
+
+// True when dir contains the data archive (resource.rod or gameoptions DATAFILE, any case).
 bool looksLikeGameDir(const std::filesystem::path& dir);
 
 struct GameDirSearch {
@@ -31,9 +40,10 @@ struct GameDirSearch {
     std::vector<std::string> tried;     // human-readable list for error messages
 };
 
-// Order: cliDir, $HR_GAME_DIR, settingsDir, then Wine/Steam(Proton)/Lutris/Heroic/Bottles prefixes and the
-// current directory. An explicitly given directory that is not a game dir is reported but does not stop the
-// search only for the automatic candidates (explicit CLI/env failures are final).
+// Order: cliDir, $HR_GAME_DIR, settingsDir, then the retail Wine install path
+// "drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag" in Wine/Proton/Lutris/Heroic/
+// Bottles prefixes, then a bounded search of their Program Files dirs, ~/Games and the current directory.
+// Explicit CLI/env dirs are final (no fallback search when they are wrong).
 GameDirSearch findGameDir(const std::optional<std::filesystem::path>& cliDir,
                           const std::optional<std::filesystem::path>& settingsDir);
 
@@ -50,11 +60,13 @@ struct AssetReport {
     std::string text() const;           // multi-line, suitable for logs/dialogs
 };
 
-// Checks resource.rod (opens, entry count, required entries, optionally whole-file size/CRC),
-// optional HotRod.exe, ogg/ music. deep => CRC32 of the whole resource.rod.
+// Checks the data archive (opens, entry count, required entries, optionally whole-file size/CRC) and the installed
+// layout the exe reads from disk: cfg/gameoptions.ini, cfg/cars/*.ini, Images/, paintshop/, menu/magazine/, ogg/
+// (HotRod.exe optional). deep => CRC32 of the whole resource.rod.
 AssetReport validateGameDir(const std::filesystem::path& gameDir, bool deep = false);
 
-// Mounts in priority order: modDirs (existing ones), game dir loose files, resource.rod.
+// Mounts in priority order (data.md §1.1): modDirs (existing ones), the data archive, then loose files in the game
+// dir; installs originalSearchPaths() as addPath dirs.
 bool mountGameVfs(Vfs& vfs, const std::filesystem::path& gameDir, const std::vector<std::filesystem::path>& modDirs,
                   std::string& error);
 

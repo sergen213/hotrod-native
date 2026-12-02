@@ -65,7 +65,9 @@ TEST(CoreIni, RealConfigFiles)
     ASSERT_EQ(cars.lineCount(), 4u);
     EXPECT_EQ(cars.lines()[3], (Tokenizer::Line{"CLASS_D", "39000", "10.0", "90"}));
 
-    Tokenizer opts(*vfs.readText("configs/gameoptions.ini"));
+    auto optsText = readGameOptions(*game, &vfs);
+    ASSERT_TRUE(optsText);
+    Tokenizer opts(*optsText);
     auto tracks = opts.find("TRACK_NAMES");
     ASSERT_TRUE(tracks);
     EXPECT_EQ(tracks->size(), 6u);

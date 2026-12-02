@@ -373,17 +373,40 @@ std::vector<RodEntryCheck> describeRodArchive(const IArchive& archive)
     return out;
 }
 
+bool isRodArchive(const IArchive& archive) { return dynamic_cast<const ZipArchive*>(&archive) != nullptr; }
+
 void Vfs::mount(std::unique_ptr<IArchive> source)
 {
     if (source) sources_.push_back(std::move(source));
 }
 
-std::optional<std::vector<std::uint8_t>> Vfs::read(std::string_view path) const
+void Vfs::setSearchPaths(std::vector<std::string> dirs)
+{
+    searchPaths_.clear();
+    for (auto& d : dirs)
+        if (auto n = normalisePath(d); !n.empty()) searchPaths_.push_back(std::move(n));
+}
+
+std::optional<Vfs::Location> Vfs::locate(std::string_view path) const
 {
     const std::string n = normalisePath(path);
-    for (const auto& s : sources_)
-        if (s->contains(n)) return s->read(n);
+    if (n.empty()) return std::nullopt;
+    std::string candidate;
+    for (const auto& s : sources_) {
+        if (s->contains(n)) return Location{s.get(), n};
+        for (const auto& dir : searchPaths_) {
+            candidate.assign(dir).append(1, '/').append(n);
+            if (s->contains(candidate)) return Location{s.get(), candidate};
+        }
+    }
     return std::nullopt;
+}
+
+std::optional<std::vector<std::uint8_t>> Vfs::read(std::string_view path) const
+{
+    auto loc = locate(path);
+    if (!loc) return std::nullopt;
+    return loc->source->read(loc->path);
 }
 
 std::optional<std::string> Vfs::readText(std::string_view path) const
@@ -393,11 +416,7 @@ std::optional<std::string> Vfs::readText(std::string_view path) const
     return std::string(d->begin(), d->end());
 }
 
-bool Vfs::exists(std::string_view path) const
-{
-    const std::string n = normalisePath(path);
-    return std::ranges::any_of(sources_, [&](const auto& s) { return s->contains(n); });
-}
+bool Vfs::exists(std::string_view path) const { return locate(path).has_value(); }
 
 std::vector<FileInfo> Vfs::list(std::string_view dirPrefix, bool recursive) const
 {

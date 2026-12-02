@@ -89,11 +89,12 @@ TEST(CoreVfs, ZipGarbageAndTruncation)
     EXPECT_FALSE(openRodArchive(dir / "missing.rod", err));
 }
 
-TEST(CoreVfs, PriorityAndListing)
+TEST(CoreVfs, PriorityArchiveBeforeLooseFiles)
 {
     const auto dir = hr::test::tempDir("prio");
     hr::test::writeFile(dir / "mod/Cfg/Cars.ini", "mod");
     hr::test::writeFile(dir / "game/cfg/cars.ini", "loose");
+    hr::test::writeFile(dir / "game/cfg/only_rod.ini", "loose-shadowed");
     hr::test::writeFile(dir / "game/cfg/extra.ini", "loose-extra");
     hr::test::writeFile(dir / "game/resource.rod",
                         makeZip({{"cfg/cars.ini", "rod"}, {"cfg/only_rod.ini", "r"}, {"cfg/sub/deep.ini", "d"}}));
@@ -101,9 +102,10 @@ TEST(CoreVfs, PriorityAndListing)
     std::string err;
     ASSERT_TRUE(mountGameVfs(vfs, dir / "game", {dir / "mod", dir / "does-not-exist"}, err)) << err;
     ASSERT_EQ(vfs.sources().size(), 3u);
+    EXPECT_TRUE(isRodArchive(*vfs.sources()[1]));
     EXPECT_EQ(vfs.readText("CFG\\CARS.INI"), "mod");
+    EXPECT_EQ(vfs.readText("cfg/only_rod.ini"), "r"); // zip wins over loose files (data.md 1.1)
     EXPECT_EQ(vfs.readText("cfg/extra.ini"), "loose-extra");
-    EXPECT_EQ(vfs.readText("cfg/only_rod.ini"), "r");
     EXPECT_FALSE(vfs.exists("cfg/missing.ini"));
 
     const auto flat = vfs.list("cfg", false);
@@ -111,7 +113,34 @@ TEST(CoreVfs, PriorityAndListing)
     for (const auto& f : flat) names.push_back(f.path);
     EXPECT_EQ(names, (std::vector<std::string>{"cfg/cars.ini", "cfg/extra.ini", "cfg/only_rod.ini"}));
     EXPECT_EQ(flat[0].source.rfind("dir:", 0), 0u); // mod wins in listing too
+    EXPECT_EQ(flat[2].source.rfind("rod:", 0), 0u);
     EXPECT_EQ(vfs.list("CFG/").size(), 4u);
+}
+
+TEST(CoreVfs, AddPathSearchDirs)
+{
+    const auto dir = hr::test::tempDir("addpath");
+    hr::test::writeFile(dir / "game/Images/CANDYCOAT_CARA_BODY00.TGA", "disk-tga");
+    hr::test::writeFile(dir / "game/cfg/cars/Car01.ini", "car");
+    hr::test::writeFile(dir / "game/levels/onlydisk.lvl", "disk-lvl");
+    hr::test::writeFile(dir / "game/resource.rod", makeZip({{"cfg/Specularity.ini", "spec"},
+                                                            {"sounds/x.wav", "snd"},
+                                                            {"levels/x.wav", "wrong-order"},
+                                                            {"images/onlydisk.lvl", "rod-wins"}}));
+    Vfs vfs;
+    std::string err;
+    ASSERT_TRUE(mountGameVfs(vfs, dir / "game", {}, err)) << err;
+    EXPECT_EQ(vfs.searchPaths(), originalSearchPaths());
+    EXPECT_EQ(vfs.readText("Specularity.ini"), "spec");     // bare name -> cfg/
+    EXPECT_EQ(vfs.readText("cfg/Specularity.ini"), "spec"); // explicit path
+    EXPECT_EQ(vfs.readText("x.wav"), "snd");                // sounds before levels
+    EXPECT_EQ(vfs.readText("candycoat_cara_body00.tga"), "disk-tga"); // bare -> Images/ on disk
+    EXPECT_EQ(vfs.readText("images\\CandyCoat_CarA_Body00.tga"), "disk-tga");
+    EXPECT_EQ(vfs.readText("onlydisk.lvl"), "rod-wins"); // every zip candidate before any disk candidate
+    auto loc = vfs.locate("x.wav");
+    ASSERT_TRUE(loc);
+    EXPECT_EQ(loc->path, "sounds/x.wav");
+    EXPECT_FALSE(vfs.exists("cars/missing.ini"));
 }
 
 TEST(CoreVfs, RealResourceRod)
@@ -127,4 +156,11 @@ TEST(CoreVfs, RealResourceRod)
     EXPECT_EQ(bg->size(), 295139u);
     const auto report = validateGameDir(*game);
     EXPECT_TRUE(report.ok) << report.text();
+    for (const auto& w : report.warnings) EXPECT_EQ(w.find("missing"), std::string::npos) << w; // real install layout
+    Vfs vfs;
+    ASSERT_TRUE(mountGameVfs(vfs, *game, {}, err)) << err;
+    auto loc = vfs.locate("CANDYCOAT_CARA_BODY00.TGA"); // referenced bare, lives in Images/ on disk
+    ASSERT_TRUE(loc);
+    EXPECT_FALSE(isRodArchive(*loc->source));
+    EXPECT_TRUE(vfs.exists("Specularity.ini"));
 }

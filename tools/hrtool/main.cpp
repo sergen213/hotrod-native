@@ -36,7 +36,8 @@ bool openSource(const fs::path& p, Source& s, std::string& err)
     if (fs::is_directory(p, ec)) {
         if (!mountGameVfs(s.vfs, p, {}, err)) return false;
         s.gameDir = p;
-        s.rod = s.vfs.sources().back().get();
+        for (const auto& src : s.vfs.sources())
+            if (isRodArchive(*src)) s.rod = src.get();
         return true;
     }
     auto a = openRodArchive(p, err);

@@ -6,6 +6,7 @@
 
 #include <zlib.h>
 
+#include "core/ini.h"
 #include "core/log.h"
 
 namespace hr::core {
@@ -87,12 +88,49 @@ std::optional<fs::path> findChildNoCase(const fs::path& dir, std::string_view na
     return std::nullopt;
 }
 
-bool looksLikeGameDir(const fs::path& dir)
+std::optional<fs::path> findPathNoCase(const fs::path& dir, std::string_view relPath)
 {
-    std::error_code ec;
-    auto rod = findChildNoCase(dir, "resource.rod");
-    return rod && fs::is_regular_file(*rod, ec);
+    fs::path cur = dir;
+    std::size_t p = 0;
+    while (p <= relPath.size()) {
+        std::size_t q = relPath.find_first_of("/\\", p);
+        if (q == std::string_view::npos) q = relPath.size();
+        if (q > p) {
+            auto next = findChildNoCase(cur, relPath.substr(p, q - p));
+            if (!next) return std::nullopt;
+            cur = *next;
+        }
+        p = q + 1;
+    }
+    return cur;
 }
+
+std::optional<fs::path> findDataFile(const fs::path& gameDir)
+{
+    std::string name = "resource.rod";
+    if (auto text = readGameOptions(gameDir, nullptr)) {
+        // Line 1 = DATAFILE, tokenized with " \t" + lowercase like the original (data.md §2.1).
+        Tokenizer t(*text, Tokenizer::kSpaceTab, true);
+        if (auto v = t.value("datafile"); v && !v->empty()) name = *v;
+    }
+    std::error_code ec;
+    auto p = findPathNoCase(gameDir, name);
+    if (!p && name != "resource.rod") p = findPathNoCase(gameDir, "resource.rod");
+    if (p && fs::is_regular_file(*p, ec)) return p;
+    return std::nullopt;
+}
+
+std::optional<std::string> readGameOptions(const fs::path& gameDir, const Vfs* vfs)
+{
+    if (auto p = findPathNoCase(gameDir, "cfg/gameoptions.ini")) {
+        std::ifstream f(*p, std::ios::binary);
+        if (f) return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    }
+    if (vfs) return vfs->readText("cfg/gameoptions.ini");
+    return std::nullopt;
+}
+
+bool looksLikeGameDir(const fs::path& dir) { return findDataFile(dir).has_value(); }
 
 GameDirSearch findGameDir(const std::optional<fs::path>& cliDir, const std::optional<fs::path>& settingsDir)
 {
@@ -130,6 +168,19 @@ GameDirSearch findGameDir(const std::optional<fs::path>& cliDir, const std::opti
         for (const auto& g : globDirs(base)) prefixes.emplace_back(g / "drive_c", "bottles prefix " + g.string());
 
     std::error_code ec;
+    // Retail InstallShield target (data1.hdr): <ProgramFiles>\ValuSoft\Canopy Games\Hot Rod American Street Drag.
+    for (const auto& [driveC, origin] : prefixes) {
+        for (const char* pf : {"Program Files (x86)", "Program Files"}) {
+            const fs::path p = driveC / pf / "ValuSoft/Canopy Games/Hot Rod American Street Drag";
+            if (!fs::is_directory(p, ec)) continue;
+            s.tried.push_back(p.string());
+            if (looksLikeGameDir(p)) {
+                s.found = p;
+                s.origin = origin;
+                return s;
+            }
+        }
+    }
     for (const auto& [driveC, origin] : prefixes) {
         if (!fs::is_directory(driveC, ec)) continue;
         for (const char* pf : {"Program Files", "Program Files (x86)", "Games", "GOG Games"}) {
@@ -173,14 +224,14 @@ AssetReport validateGameDir(const fs::path& gameDir, bool deep)
         r.errors.push_back(gameDir.string() + " is not a directory");
         return r;
     }
-    auto rodPath = findChildNoCase(gameDir, "resource.rod");
+    auto rodPath = findDataFile(gameDir);
     if (!rodPath) {
         r.errors.push_back("resource.rod not found in " + gameDir.string() +
                            " — point --game-dir at the installed game folder (the one containing HotRod.exe)");
         return r;
     }
     const auto size = fs::file_size(*rodPath, ec);
-    r.info.push_back(std::format("resource.rod: {} bytes", size));
+    r.info.push_back(std::format("{}: {} bytes", rodPath->filename().string(), size));
     std::string err;
     auto rod = openRodArchive(*rodPath, err);
     if (!rod) {
@@ -192,7 +243,8 @@ AssetReport validateGameDir(const fs::path& gameDir, bool deep)
     if (entries.size() != kRetailRodEntries)
         r.warnings.push_back(std::format("resource.rod has {} entries, retail has {} (modified or different version)",
                                          entries.size(), kRetailRodEntries));
-    for (const char* req : {"cfg/gameoptions.ini", "cfg/cars.ini", "menu/main/main_background.jpg", "menu/main/main_ref.ref"})
+    for (const char* req : {"cfg/slots_engine.ini", "cfg/racers/racers.ini", "menu/main/main_background.jpg",
+                            "menu/main/main_ref.ref"})
         if (!rod->contains(req)) r.errors.push_back(std::string("resource.rod is missing required entry ") + req);
     if (size != kRetailRodSize)
         r.warnings.push_back(std::format("resource.rod size {} differs from retail {} (patched/modded data?)", size,
@@ -208,6 +260,27 @@ AssetReport validateGameDir(const fs::path& gameDir, bool deep)
         r.info.push_back(std::format("resource.rod CRC32 {:08x}", static_cast<std::uint32_t>(crc)));
         if (crc != kRetailRodCrc) r.warnings.push_back("resource.rod CRC32 does not match the retail release");
     }
+    // Installed layout read from disk by the exe (data.md §1.2/§1.3).
+    if (!findPathNoCase(gameDir, "cfg/gameoptions.ini"))
+        r.warnings.push_back("cfg/gameoptions.ini missing on disk (the original reads it before opening the archive); "
+                             "using the archive copy");
+    std::size_t cars = 0;
+    if (auto carDir = findPathNoCase(gameDir, "cfg/cars"))
+        for (fs::directory_iterator it(*carDir, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string n = it->path().filename().string();
+            cars += n.size() > 4 && ieq(std::string_view(n).substr(n.size() - 4), ".ini");
+        }
+    if (cars == 0)
+        r.errors.push_back("cfg/cars/*.ini missing in the game folder: the car list is only read from disk "
+                           "(installed from the CD's configs component)");
+    else
+        r.info.push_back(std::format("cfg/cars: {} car files", cars));
+    if (!findChildNoCase(gameDir, "Images"))
+        r.warnings.push_back("Images/ folder missing: candy-coat paint environment maps will be unavailable");
+    if (!findChildNoCase(gameDir, "paintshop"))
+        r.warnings.push_back("paintshop/ folder missing: no decals will be available");
+    if (!findPathNoCase(gameDir, "menu/magazine"))
+        r.warnings.push_back("menu/magazine/ missing: magazine covers cannot be generated");
     if (!findChildNoCase(gameDir, "HotRod.exe")) r.info.push_back("HotRod.exe not present (optional)");
     if (!findChildNoCase(gameDir, "ogg")) r.warnings.push_back("ogg/ music folder missing: menu/race music will be silent");
     r.ok = r.errors.empty();
@@ -227,10 +300,7 @@ bool mountGameVfs(Vfs& vfs, const fs::path& gameDir, const std::vector<fs::path>
             log::warn("vfs: skipping mod dir {}: {}", m.string(), e);
         }
     }
-    auto loose = openDirectory(gameDir, error);
-    if (!loose) return false;
-    vfs.mount(std::move(loose));
-    auto rodPath = findChildNoCase(gameDir, "resource.rod");
+    auto rodPath = findDataFile(gameDir);
     if (!rodPath) {
         error = "resource.rod not found in " + gameDir.string();
         return false;
@@ -238,6 +308,10 @@ bool mountGameVfs(Vfs& vfs, const fs::path& gameDir, const std::vector<fs::path>
     auto rod = openRodArchive(*rodPath, error);
     if (!rod) return false;
     vfs.mount(std::move(rod));
+    auto loose = openDirectory(gameDir, error);
+    if (!loose) return false;
+    vfs.mount(std::move(loose));
+    vfs.setSearchPaths(originalSearchPaths());
     return true;
 }
 

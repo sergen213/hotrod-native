@@ -52,20 +52,43 @@ struct RodEntryCheck {
 std::vector<RodEntryCheck> describeRodArchive(const IArchive& archive);
 // Decompresses every entry and checks its CRC32.
 std::vector<RodEntryCheck> verifyRodArchive(const IArchive& archive);
+// True for sources opened with openRodArchive.
+bool isRodArchive(const IArchive& archive);
+
+// srFileManager::addPath dirs registered by HotRod.exe main FUN_0046de10, in order (docs/re/data.md §1.1).
+inline const std::vector<std::string>& originalSearchPaths()
+{
+    static const std::vector<std::string> p{"cfg", "sounds", "ogg", "images", "pkg", "cmx", "levels"};
+    return p;
+}
 
 class Vfs {
 public:
     // Mount order = priority order: the first mounted source wins.
     void mount(std::unique_ptr<IArchive> source);
+    // addPath-style fallback dirs (normalised). Lookup per source, in mount order, mirrors dx.dll
+    // srBinIFStream::open @10005f90 / srBinFStream::mopen @10004c60: the path as given, then
+    // "<dir>/<path>" for each search dir in order; only then the next source.
+    void setSearchPaths(std::vector<std::string> dirs);
+    const std::vector<std::string>& searchPaths() const { return searchPaths_; }
+
+    struct Location {
+        const IArchive* source = nullptr;
+        std::string path; // normalised path inside source
+    };
+    std::optional<Location> locate(std::string_view path) const;
+
     std::optional<std::vector<std::uint8_t>> read(std::string_view path) const;
     std::optional<std::string> readText(std::string_view path) const;
     bool exists(std::string_view path) const;
     // Files under a directory prefix (normalised), optionally recursive; merged across sources.
+    // Exact paths only (no search-dir fallback).
     std::vector<FileInfo> list(std::string_view dirPrefix, bool recursive = true) const;
     const std::vector<std::unique_ptr<IArchive>>& sources() const { return sources_; }
 
 private:
     std::vector<std::unique_ptr<IArchive>> sources_;
+    std::vector<std::string> searchPaths_;
 };
 
 } // namespace hr::core
