@@ -1,0 +1,11 @@
+{
+  "name": "input_inject",
+  "renderer": "none",
+  "steps": [
+    {"op": "input_inject", "action": "Accelerate", "value": 0.75, "ticks": 2},
+    {"op": "input_tick", "n": 1},
+    {"op": "input_expect", "action": "Accelerate", "value": 0.75},
+    {"op": "input_tick", "n": 2},
+    {"op": "input_expect", "action": "Accelerate", "value": 0.0}
+  ]
+}

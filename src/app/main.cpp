@@ -13,6 +13,7 @@
 #include "core/paths.h"
 #include "audio/selftest_ops.h"
 #include "scene/selftest_ops.h"
+#include "input/selftest_ops.h"
 #include "core/settings.h"
 #include "core/vfs.h"
 #include "devtools/selftest.h"
@@ -280,6 +281,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, hr::core::Vfs* vfs
     hr::devtools::registerBuiltinOps();
     hr::audio::registerSelfTestOps();
     hr::scene::registerSelfTestOps();
+    hr::input::registerSelfTestOps();
     hr::devtools::Context base;
     base.vfs = vfs;
     base.settings = &settings;
