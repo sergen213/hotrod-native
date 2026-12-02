@@ -72,6 +72,8 @@ void RaceSession::reset()
     post_ = 6.0;
     breakdownT_ = camTime_ = burn_ = 0;
     rawSpeed_ = shownSpeed_ = topSpeed_ = needle_ = 0;
+    held_ = shown_ = prevSpeed_ = tachPrev_ = 0;
+    rising_ = false;
     playerET_ = oppET_ = 0;
     state_ = finishCount_ = 0;
     over_ = lastWon_ = leave_ = flyover_ = false;
@@ -325,15 +327,42 @@ void RaceSession::tick(const TickInput& live, double dt)
         }
     }
 
-    // HUD speedo (FUN_00426dc0, race.md §8) and tach needle.
-    const double target = v * 3.33;
-    if (target > rawSpeed_) rawSpeed_ = std::min(target, rawSpeed_ + std::max((target - rawSpeed_) * dt * 30.0, 0.1));
-    else if (!in.keys.accel && target < rawSpeed_ - 5.0) rawSpeed_ = target;
-    if (!started || target < 1.0 || (target < 10.0 && hb_)) rawSpeed_ = 0;
-    shownSpeed_ = rawSpeed_ * 1.8;
-    topSpeed_ = std::max(topSpeed_, shownSpeed_);
+    // HUD tach needle and speedo, FUN_00426dc0 0x427367..0x427679 (race.md §8). The needle creeps +3/s (0x4796f8)
+    // toward 95 while the tach holds steady in gear 4+; while it creeps and the speed is steady (< 0.1 change), the
+    // speedo shows 0.2 * (needle - tach) on top (0x427600).
     const double tach = player_->tachPercent(started);
-    needle_ = (started && player_->gear() > 3) ? std::min(std::max(needle_, tach) + 3.0 * dt, 95.0) : tach;
+    bool creep = false;
+    if (!replay_ && player_->gear() > 3) {
+        if (tach > tachPrev_ || tachPrev_ - tach >= 1.0 || tach >= 95.0) needle_ = tach;
+        else if (needle_ < 95.0) {
+            creep = true;
+            needle_ += dt * 3.0;
+        }
+        tachPrev_ = tach;
+    } else {
+        needle_ = tach;
+    }
+    double target = v * 3.33; // 0x4797e0
+    if (in.keys.accel && !player_->finished()) target = std::max(target, held_); // never drops while accelerating
+    if (target > held_) {
+        held_ = target;
+        rising_ = true;
+    } else if (target < held_) {
+        if (!rising_) held_ = target;
+        else if (target < held_ - 5.0) { // 0x4796d0: after a rise, drops of up to 5 are held
+            held_ = target;
+            rising_ = false;
+        }
+    }
+    if (held_ <= rawSpeed_) rawSpeed_ = held_;
+    else rawSpeed_ += std::max((held_ - rawSpeed_) * dt * 30.0, 0.1); // 0x477270, 0x477dc8
+    double s = rawSpeed_;
+    if ((v < 10.0 && hb_) || !started || s < 1.0) s = 0;
+    if (replay_ || !creep || std::abs(s - prevSpeed_) >= 0.1) shown_ = s;
+    else if (needle_ - tach > 0) shown_ = (needle_ - tach) * 0.2 + s;
+    prevSpeed_ = s;
+    shownSpeed_ = shown_ * 1.8; // 0x4797d8
+    topSpeed_ = std::max(topSpeed_, shownSpeed_);
 
     // FUN_0041c330: flyover / ENDCAM key time (not in states 3 and 4).
     if (state_ != 3 && state_ != 4) {

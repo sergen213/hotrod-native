@@ -148,6 +148,8 @@ private:
 
     double gameTime_ = 0, post_ = 6.0, breakdownT_ = 0, camTime_ = 0, burn_ = 0;
     double rawSpeed_ = 0, shownSpeed_ = 0, topSpeed_ = 0, needle_ = 0;
+    double held_ = 0, shown_ = 0, prevSpeed_ = 0, tachPrev_ = 0; // HUD +0x90, +0xb8, +0xa8, +0xb0
+    bool rising_ = false;                                       // HUD +0x98
     float playerET_ = 0, oppET_ = 0;
     int state_ = 0, finishCount_ = 0;
     bool over_ = false, lastWon_ = false, leave_ = false, flyover_ = false, firstFrame_ = true;

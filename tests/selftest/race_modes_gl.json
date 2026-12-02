@@ -7,6 +7,7 @@
     {"op": "race_drive", "expect_screen": 18, "shot": {"frame": 60, "path": "analysis/race_shots/showroom_{backend}.png"}},
     {"op": "race_start", "type": "testtrack", "seed": 3},
     {"op": "race_drive", "policy": "legal", "golden": true, "expect_state": 1, "expect_screen": 12,
-     "shot": {"et": 2.0, "path": "analysis/race_shots/testtrack_{backend}.png"}}
+     "shots": [{"et": 2.0, "path": "analysis/race_shots/testtrack_{backend}.png"},
+               {"over_frames": 60, "path": "analysis/race_shots/testtrack_endcam_{backend}.png"}]}
   ]
 }

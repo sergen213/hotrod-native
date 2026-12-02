@@ -18,7 +18,13 @@ constexpr float kFov = 0.87266463f; // FUN_0041a2f0 mode 0/3: 50 deg (pi/180 * 5
 constexpr float kShowroomFov = 1.1344640f; // FUN_0041f540 showroom camera: 65 deg (pi/180 * 65)
 constexpr const char* kPkgs[4] = {"FX_PEELOUTSMOKE_01_PKG.PKG", "FX_TAILPIPEFLAMESMOKE_PKG_01.PKG", "FX_CAR_SMOKE.PKG",
                                   "E_CAR_SMOKE_BLACK.PKG"};
+// Start-line flare cpCMXEntities (TRACK_02, TRACK_DRAG_01). Their SpawnState (0x5002) is 0, so cpEntity::update
+// turns them on at spawn (Cineplay 0x15140 -> turnOn) and cpCMXEntity::vUpdate draws them every frame; nothing in
+// HotRod.exe turns them off (it only turns off the cpCameraEntities, 0x50012).
 constexpr const char* kFlares[4] = {"RACE_3", "RACE_2", "RACE_1", "RACE_GO"};
+constexpr std::size_t kSkidPool = 0x800; // FUN_00467d80: addCMXResource("FX_Skidmark.CMX", 0x800)
+constexpr float kSkidStep = 0.1f;        // FUN_0046a980 [0x477dc8]: one mark per 0.1 units of tyre travel
+constexpr float kSkidY = 0.025f;         // 0x46ab1c: marks sit at world y = 0.025
 
 double lastKey(const formats::level::Level& lvl, std::string_view node)
 {
@@ -96,6 +102,14 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
             cc.offset = scene::toRender(dir - glm::vec3(0, 0, dir.z));
         }
     }
+    if (auto m = ctx.model("FX_Skidmark.CMX", &error)) {
+        v->skidMax_ = m->animLength(); // cpHierManager::getMaxTime (60 key frames)
+        v->skidModel_ = std::make_unique<scene::ModelInstance>(std::move(m));
+        v->skids_.resize(kSkidPool);
+    } else {
+        core::log::warn("race: FX_Skidmark.CMX: {}", error);
+    }
+    for (const char* f : kFlares) v->level_->setEntityVisible(f, true);
     error.clear();
     v->restart(false);
     return v;
@@ -119,7 +133,9 @@ void RaceView::restart(bool replay)
     for (auto& c : cars_) {
         c.prev = c.cur = {};
         c.fxTimer = 0;
+        c.skidPrev = false;
     }
+    for (auto& m : skids_) m.age = -1; // FUN_004230d0 -> FUN_00467cd0
     // FUN_0041a0f0: at the car, moveBackward(3.1), moveUp(0.75); sub mode 0.
     const glm::mat4 m = carMatrix(cars_[0], 1.0);
     camCur_ = camPrev_ = glm::vec3(m[3]) + glm::normalize(glm::vec3(m[2])) * 3.1f + glm::vec3(0, 0.75f, 0);
@@ -128,8 +144,6 @@ void RaceView::restart(bool replay)
     handoff_ = false;
     camTimePrev_ = camTimeCur_ = 0;
     if (!replay) sub_ = 0;
-    for (const char* f : kFlares) level_->setEntityVisible(f, false);
-    flares_ = -1;
 }
 
 void RaceView::switchCamera()
@@ -169,6 +183,53 @@ void RaceView::emitAt(int pkg, const Car& c, std::string_view node, double alpha
     f->emitBurst(glm::translate(glm::mat4(1), glm::vec3(at[3])), glm::mat3(car));
 }
 
+void RaceView::addSkid(const glm::vec3& pos, const glm::mat3& rot)
+{
+    // FUN_00467c30: the first free entry, else the oldest one.
+    SkidMark* slot = nullptr;
+    float oldest = -1000.0f; // [0x479f04]
+    for (auto& m : skids_) {
+        if (m.age < 0) {
+            slot = &m;
+            break;
+        }
+        if (m.age > oldest) {
+            oldest = m.age;
+            slot = &m;
+        }
+    }
+    if (slot) *slot = {pos, rot, 0.0f};
+}
+
+void RaceView::laySkid(Car& c, bool skid)
+{
+    // FUN_0046a980 (rear tyres TIRE_BACK_LEFT/RIGHT, vehicle +0xfc/+0x100): while the skid flag (+0x344) is set,
+    // marks are laid every 0.1 units from the last mark toward the tyre, flat at y 0.025, rotated to the car's
+    // heading and pitch (no roll). A new skid starts at the tyre.
+    if (!skid || skids_.empty() || !c.visual) {
+        c.skidPrev = skid;
+        return;
+    }
+    auto& body = c.visual->body();
+    const glm::mat4 car = carMatrix(c, 1.0);
+    body.setTransform(car);
+    const glm::mat3 rot(glm::normalize(glm::vec3(car[0])), glm::normalize(glm::vec3(car[1])),
+                        glm::normalize(glm::vec3(car[2])));
+    static constexpr const char* kTires[2] = {"TIRE_BACK_LEFT", "TIRE_BACK_RIGHT"};
+    for (std::size_t side = 0; side < 2; ++side) {
+        const int n = body.findNode(kTires[side]);
+        if (n < 0) continue;
+        const glm::vec3 tire(body.nodeWorld(n)[3]);
+        glm::vec3& last = c.skidLast[side];
+        if (!c.skidPrev) last = tire;
+        for (glm::vec3 d = tire - last; glm::length(d) > kSkidStep; d = tire - last) {
+            last += glm::normalize(d) * kSkidStep;
+            addSkid(glm::vec3(last.x, kSkidY, last.z), rot);
+        }
+    }
+    c.skidPrev = skid;
+}
+
 void RaceView::effects(Car& c, std::uint32_t ev, bool nitro, bool peel, bool skid, bool broken, double dt)
 {
     if (ev & physics::EvShiftUp) // FUN_00469160: smoke at the four tyres on every upshift
@@ -188,6 +249,7 @@ void RaceView::effects(Car& c, std::uint32_t ev, bool nitro, bool peel, bool ski
         every(0.05, [&] { for (const char* n : {"TIRE_BACK_LEFT", "TIRE_BACK_RIGHT"}) emitAt(0, c, n, 1.0); });
     if (broken) // FUN_0046bdf0: black smoke every 0.1 s (timer +0x2f0 shares the pace)
         every(0.1, [&] { emitAt(3, c, "", 1.0); });
+    // FX_CAR_SMOKE.PKG (package 2) is loaded by FUN_0045b9f0 but no FUN_0045bd60 call emits it (callers use 0, 1, 3).
 }
 
 void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
@@ -207,6 +269,8 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         c.visual->update(dt);
         effects(c, v->events(), v->nitroActive(), v->peeling(),
                 i == 0 ? s.playerSkid() : (hb && std::abs(v->speed()) > 2.0), v->brokenDown(), dt);
+        // Skid flag +0x344: set only by the handbrake above 2 units/s (FUN_00468f80), cleared every frame (FUN_00468a80).
+        laySkid(c, hb && std::abs(v->speed()) > 2.0);
     }
     if (const net::RaceLink* n = s.net(); n && n->hasRemote() && cars_[1].present) { // cpJeepNet: not simulated
         Car& c = cars_[1];
@@ -223,16 +287,10 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
     }
     for (auto& f : fx_)
         if (f) f->update(dt * scene::kKeyFramesPerSecond);
+    // FUN_00467cf0 (after the marks are laid): age in seconds; drawn at key time = age until the animation length.
+    for (auto& m : skids_)
+        if (m.age >= 0 && (m.age += static_cast<float>(dt)) >= skidMax_) m.age = -1;
     level_->update(dt);
-
-    // Start-light flares RACE_3/2/1/GO follow the tree [INFERENCE: the enabling code was not found].
-    using L = physics::RaceClock::Lights;
-    const L l = s.clock().lights();
-    const int stage = l == L::Amber1 ? 0 : l == L::Amber2 ? 1 : l == L::Amber3 ? 2 : l == L::Green ? 3 : -1;
-    if (stage != flares_) {
-        for (int i = 0; i < 4; ++i) level_->setEntityVisible(kFlares[i], i == stage);
-        flares_ = stage;
-    }
 
     // Chase camera FUN_0041a650 (render space): 5 units from the target on the current bearing, 0.6 up,
     // at most 2 units of travel per frame, looking at the car (biased toward the opponent).
@@ -290,14 +348,16 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
         c.fovY = kShowroomFov;
         return c;
     }
-    if (replay_) { // FUN_0041b230: the CAMERA_REPLAY_OBJ nearest to the car, looking at it
+    if (replay_) { // FUN_0041b230 / FUN_0041f2d0: the camera entity nearest to the car (within 1000), looking at it
         const auto cams = level_->replayCameras();
-        if (!cams.empty()) {
-            const auto it = std::min_element(cams.begin(), cams.end(), [&](const auto& x, const auto& y) {
-                return glm::length(x.position() - carPos) < glm::length(y.position() - carPos);
-            });
-            return withLens(scene::Camera::lookAt(it->position(), carPos));
-        }
+        const scene::Camera* best = nullptr;
+        float bestDist = 1000.0f;
+        for (const auto& cam : cams)
+            if (const float d = glm::length(cam.position() - carPos); d < bestDist) {
+                bestDist = d;
+                best = &cam;
+            }
+        if (best) return withLens(scene::Camera::lookAt(best->position(), carPos));
     }
     const double time = camTimePrev_ + (camTimeCur_ - camTimePrev_) * a;
     if (!replay_ && s.state() != 3 && s.state() != 4) {
@@ -335,6 +395,15 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
     level_->render(r, cam, vp, [&](const scene::DrawContext& dc) {
         for (auto& c : cars_)
             if (c.present) c.visual->draw(dc);
+        if (skidModel_)
+            for (const auto& m : skids_) {
+                if (m.age < 0) continue;
+                glm::mat4 w(m.rot);
+                w[3] = glm::vec4(m.pos, 1);
+                skidModel_->setTransform(w);
+                skidModel_->setTime(m.age);
+                skidModel_->draw(dc);
+            }
         for (auto& f : fx_)
             if (f) f->draw(dc);
     });

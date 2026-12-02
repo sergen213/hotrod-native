@@ -1,7 +1,8 @@
 // World side of the race: the LVL scene, both assembled cars placed from the physics state, cpHarleyCam
 // (HotRod.exe cpHarleyCam.cpp: chase sub-mode 0 FUN_0041a650, car cams 1/2 FUN_0041b3e0 from Car_Cam.cmx,
 // STARTCAM flyover / ENDCAM FUN_0041c330, replay camera entities FUN_0041b230), the effect packages of
-// FUN_0045b9f0 (peel-out smoke, tail-pipe flame smoke, black breakdown smoke) and the start-light flares.
+// FUN_0045b9f0 (peel-out smoke, tail-pipe flame smoke, black breakdown smoke), the skid marks (FUN_00467c30
+// pool) and the start-line flare entities.
 // Simulation-rate state advances in tick(); draw() interpolates between the last two ticks.
 #pragma once
 
@@ -9,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "race/session.h"
 #include "scene/camera.h"
@@ -53,8 +55,18 @@ private:
         glm::mat4 spawn{1};
         Pose prev, cur;
         double fxTimer = 0; // vehicle +0x1b8
+        std::array<glm::vec3, 2> skidLast{}; // vehicle +0x32c: last laid mark per rear tyre (render space)
+        bool skidPrev = false;               // vehicle +0x348
         bool present = false;
     };
+    // Skid-mark pool DAT_004a2f88 (FUN_00467d80): 2048 entries of position, rotation, age (s; < 0 free).
+    struct SkidMark {
+        glm::vec3 pos{0}; // render space
+        glm::mat3 rot{1};
+        float age = -1;
+    };
+    void laySkid(Car& c, bool skid);
+    void addSkid(const glm::vec3& pos, const glm::mat3& rot);
     glm::mat4 carMatrix(const Car& c, double alpha) const;
     void emitAt(int pkg, const Car& c, std::string_view node, double alpha);
     void effects(Car& c, std::uint32_t events, bool nitro, bool peel, bool skid, bool broken, double dt);
@@ -75,7 +87,9 @@ private:
     double roll_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
     bool handoff_ = false;
     glm::vec3 micPos_{0}, micRight_{1, 0, 0};
-    int flares_ = -1;
+    std::vector<SkidMark> skids_;
+    std::unique_ptr<scene::ModelInstance> skidModel_; // FX_Skidmark.CMX
+    double skidMax_ = 0;                              // getMaxTime: animation length
     std::optional<glm::dvec2> orbit_; // showroom azimuth, polar (deg)
 };
 

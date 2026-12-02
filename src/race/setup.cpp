@@ -134,7 +134,7 @@ RaceSetup streetRaceSetup(game::Career& career, const core::Vfs& vfs, int racer,
         o.rims = tireName(d, r.tires);
         o.mods = physics::Mods::uniform(physics::modValue(r.time)).clamped(); // FUN_00418fb0
         o.quarterTime = r.time;
-        o.nitroLevel = 0; // UNKNOWN: street racers carry no nitro field
+        o.nitroLevel = 1; // FUN_004660f0 (racer row -> car record) sets +0xd0 nitro level = 1 for every racer
         s.opponent = o;
     }
     s.carStats = loadCarStats(vfs);

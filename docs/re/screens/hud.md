@@ -131,7 +131,7 @@ MP value rule (each time t): t ≤ 0 → live ET if started and not finished, el
 
 ### Speedometer (Z 9.0)
 
-`"%05.1f"` @0x489bfc of `smoothed × 1.8` (race.md §8) at grid (16.4,12.0) → first glyph centre (554.5,573.7),
+`"%05.1f"` @0x489bfc of the speedo display × 1.8 (race.md §8: held / smoothed / needle-creep rule) at grid (16.4,12.0) → first glyph centre (554.5,573.7),
 5 glyphs to (620.9,573.7): inside the black window above "MPH" on the cluster. The same value feeds top speed
 (FUN_00417a90).
 
@@ -198,8 +198,10 @@ MP; the lobby shows the winner instead (multiplayer.md).
 At race start the full-screen quad textured with the loading picture (`images\HUD_LOADINGFADE_01.TGA`, same art
 as `menu\loading\loading.jpg`) is visible. Every frame `+0x40 += dt·30`; animation time = `+0x40`; when it reaches
 the animation length (60) the quad hides (00427df0). Material opacity keys: 1.0 at t 0–20 (t 30 has no key),
-0.667 at 40, 0.333 at 50, 0 at 60 → about 1 s fully opaque, then a linear fade to transparent over the next
-~1 s (opacity interpolation between keys assumed linear, UNKNOWN for the gap 20→40).
+0.667 at 40, 0.333 at 50, 0 at 60. The t 30 key has no material fields and is not a sample: opacity runs linearly
+20 → 40 (1 → 0.667), then 0.667 → 0 over 40 → 60. Confirmed by the race-start video (runs/qr01/run.mkv, t 4.4–6.0 s:
+slow fade then a faster one). In the original the first race frames carry the load hitch as a large dt, so the
+opaque hold (t 0–20, 0.67 s) is usually not seen; with a fixed dt the port shows it.
 
 ## 8. Exit dialog (FUN_00420dc0 input, 00427740)
 
@@ -221,6 +223,9 @@ Only if the level has a node named `SUN` (`hudR+0x938`). Five flare models in th
 Placement: `0x94c` at `cam + 40·d`; `P = cam + 7.5·f`; `e` = unit(sun − P); `0x93c` at `P − 5.5·e`, `0x940` at
 `P − 1·e`, `0x944` at `P + 0.5·e`, `0x948` at `P + 6·e`; all take the camera rotation; animation time of all five
 = `dot(d,f)·20 − 10`. Hidden otherwise.
+
+Never active in the shipped game: no LVL has a node named exactly `SUN` (only `*.CMX_SUN_LIGHT` lights) and
+Lens_Flare_01..04.cmx are absent from resource.rod, so `hudR+0x938` stays 0. The port draws no lens flare.
 
 ## 10. Sounds
 
@@ -246,12 +251,19 @@ in retail play.
 
 ## 12. UNKNOWN
 
+- (Resolved: HUD letter quads vs the D3D8 trace `frame_race.txt` HUD pass from line ~5540840: "YOUR CAR" 7 quads,
+  ET "0.00" + speed "000.0" 9 quads (5 draws, one 20-vertex batch), gear 1 quad (own texture, FUN_00414470) = 17
+  letter quads, the same 17 as the port's RenderDoc frame. The 22 vs ~18 draw difference is batching and a
+  different moment (test track: no OPPONENT text, no boost LEDs in both), not an extra element.)
+- (Resolved: the countdown lights are cumulative. FUN_00427820 only un-hides amber 1..3 / green (latch flags
+  `+0x68..+0x74`) at e = 27/58/89/120 and hides them all together at e ≥ 151 (`[0x4797e8]`), the tree at 180;
+  reference race_tree_quick shows all three ambers lit.)
+
 - (Resolved by the D3D8 trace `analysis/reference/apitrace/frame_race.md` @5540916 and the race reference frames:
   the needle is drawn after the cluster quads, **unblended** (ALPHABLENDENABLE FALSE, alpha test ≥ 1, fog on) even
   though its srShader says SRC_ALPHA/ONE (0x80c533, the only alpha-tested SRC_ALPHA/ONE material in the data);
   the port maps that combination to AlphaTest (scene/model.cpp mapShader) and draws the cluster in its own pass first.)
 - Exact UV/aspect handling of LETTER.CMX glyphs (stretch to square assumed).
-- Opacity at BlackFade key t = 30 (no key stored).
 - `race+0xc` modes that show the cover-shot graphic.
 - Race reference screenshots now exist (race_tree_*, race_in_progress_*, docs/FIDELITY.md); the cluster, tree, timer
   boxes and gauges match the computed positions within a few pixels.

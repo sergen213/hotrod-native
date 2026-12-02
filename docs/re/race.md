@@ -77,7 +77,7 @@ Showroom (type 4, loader `FUN_0041f540`, update `FUN_0041dce0`): the car is plac
 (0x479740) around the spawn location: Cine offset (sin az·sin pol, cos pol, cos az·sin pol), looking at the spawn.
 Azimuth `+0x300` (deg, starts 0) += spin·dt·5.5 (0x478808), wrapped to [0,360); spin `_DAT_004896d0` starts 1.0
 and is reset to ±1 every frame, a joystick X deflection sets it to −clamp(lX,−40,40). Polar `_DAT_004896d8`
-(starts 60°) += 2·lY·dt, clamped [40,80]. Verified against shopper_cars_view / garage_viewcar.
+(starts 60°) += 2·lY·dt, clamped [40,80] (port: analog MenuDown − MenuUp × 1000). Verified against shopper_cars_view / garage_viewcar.
 
 Best times: on the player's finish (ev 1) every type but 5 inserts (profile name, ET) into the best-times list
 `DAT_004a0a70` (`FUN_004265d0` @0x42554f); the reference high-score table holds both test-track runs.
@@ -209,16 +209,56 @@ checked and never steers.
 
 - **ET** = `race+0x278 − race+0x268`. Live display: `"%4.2f"` @0x489c0c while started and not over. After the
   finish it shows the stored `playerET`/`oppET`. Before green it shows `DAT_00489c04`.
-- **Speedometer**: `v = |phys speed (cpPhyJeep+0x4c)| × 3.33` (`[0x4797e0]`), then smoothed:
-  - While Accelerate is held, the display never drops. It drops only when the new value is below old − 5.0.
-  - It rises by `max((target − cur)·dt·30, 0.1)` per frame.
-  - It reads 0 before green, below 1.0, or when below 10 with the handbrake on.
-  - Shown value = `smoothed × 1.8` (`[0x4797d8]`) formatted `"%05.1f"` @0x489bfc. That value feeds
-    `topSpeed` (`FUN_00417a90`), shown after the race as `"%4.2f mph"`.
+- **Tach needle** (HUD_Tach_Needle +0x8c4) shows `FUN_004695e0` (tach 0..100) except in gear ≥ 4 (`car+0x14c`,
+  not in replay), 0x427385..0x42740f: if the tach rose (`> hud+0xb0`, the previous tach), fell by ≥ 1.0
+  (`[0x477db0]`) or is ≥ 95 (`[0x477278]`), the needle = tach; else, while the needle is < 95, it creeps
+  `+3·dt` (`[0x4796f8]`) ("creeping" flag). `hud+0xb0` = tach.
+- **Speedometer** (0x427427..0x427679), `v = |cpPhyJeep+0x4c|`:
+  1. `t = v × 3.33` (`[0x4797e0]`). While Accelerate (action 0x12) is held and the car has not finished
+     (`car+0x2dc`), `t = max(t, held)`.
+  2. `held` (`hud+0x90`): `t > held` → `held = t`, rising flag `hud+0x98 = 1`. `t < held`: with the flag clear,
+     `held = t`; with it set, only when `t < held − 5.0` (`[0x4796d0]`), which also clears the flag.
+  3. `smooth` (`hud+0xa0`): `held ≤ smooth` → `smooth = held`; else `smooth += max((held − smooth)·dt·30, 0.1)`
+     (`[0x477270]`, `[0x477dc8]`; no clamp to `held`).
+  4. `s = smooth`, forced to 0 when `v < 10` (`[0x476d90]`) with the handbrake flag `car+0xdc`, before green
+     (`race+0x298`), when `race+0x34` is set, or when `s < 1.0`.
+  5. Display `hud+0xb8`: `= s`, except while the needle creeps (not in replay) and `|s − hud+0xa8| < 0.1`: then
+     `needle − tach > 0` → `0.2·(needle − tach) + s` (`[0x4796c0]`), else the previous display is kept.
+     `hud+0xa8 = s`.
+  6. Shown value = display × 1.8 (`[0x4797d8]`) formatted `"%05.1f"` @0x489bfc. That value feeds `topSpeed`
+     (`FUN_00417a90`), shown after the race as `"%4.2f mph"`.
   - Net factor ≈ 5.994 × units/s. With 1 unit = 2.54 m [INFERENCE, levels.md], real mph would be 5.68 × units/s, so
     the "mph" is a game unit.
-- Gear indicator: `FUN_00414470(gear + 1)`. Tach needle (HUD_Tach_Needle +0x8c4) shows `FUN_004695e0` (0..100). In
-  top gear (gear > 3) the needle creeps up by `3·dt` (`[0x4796f8]`) up to 95 `[0x477278]`.
+- Gear indicator: `FUN_00414470(gear + 1)`.
+
+## 8a. Race-world effects [VERIFIED]
+
+- **Skid marks** (`FX_Skidmark.CMX`, 4-vertex quad, FX_SKIDMARK.TGA, SRC_ALPHA/INV_SRC_ALPHA, material opacity keyed
+  over 60 key frames). Pool `DAT_004a2f88`: `FUN_00467d80` `addCMXResource(.., 0x800)`, 2048 entries of stride 0x34
+  (position +0xc, 3×3 rotation +0x18, age +0x3c); `+8 = getMaxTime` = 60.
+  - Skid flag `car+0x344`: set only by the handbrake `FUN_00468f80` when `|v| > 5` on a new application or
+    `|v| > 2.0` (`[0x477288]`); cleared every frame (`FUN_00468a80`). In replay it comes from record bit 0x13.
+  - Lay `FUN_0046a980(car, side, tyre)` for the rear tyres (`car+0xfc` TIRE_BACK_LEFT side 0, `+0x100` side 1),
+    player then AI, from `FUN_0041d3a0` after peel smoke `FUN_0046acc0` and skid smoke `FUN_0046a830`; then
+    `+0x348 = +0x344`. On a new skid the last point (`car+0x32c + side·0xc`) = tyre. While `|last − tyre| > 0.1`
+    (`[0x477dc8]`): `last += unit(tyre − last)·0.1` and a mark is added at `(last.x, 0.025, last.z)` (0x46ab1c),
+    rotated by yaw `atan2(f.x, f.z)` then pitch of the car forward `f` (`FUN_00405560`, `FUN_00405360`).
+  - Add `FUN_00467c30`: first entry with age < 0, else the one with the largest age (start −1000 `[0x479f04]`); age 0.
+  - Update `FUN_00467cf0` (each frame after the camera): `age += dt` (seconds, `race+0x258`); `age < 60` →
+    `requestHierController(.., race+0x330, pos, rot, age)` (the key time is the age in seconds, so a mark fades over
+    60 s); else free. Reset on race (re)start/replay (`FUN_004230d0` → `FUN_00467cd0`, race load `FUN_00467dc0`).
+- **Start-line flares** RACE_3/2/1/GO (cpCMXEntity, TRACK_02 and TRACK_DRAG_01, all at the start line): SpawnState
+  (0x5002) = 0 in the LVL, so `cpEntity::update` (Cineplay 0x15140) turns them on at spawn and
+  `cpCMXEntity::vUpdate` draws them every frame at the entity time. HotRod.exe never names them; the only entities it
+  switches are the cpCameraEntities (class 0x50012, turned off at load). They burn for the whole race.
+- **Effect packages** `FUN_0045b9f0` loads FX_PEELOUTSMOKE_01_PKG (0), FX_TAILPIPEFLAMESMOKE_PKG_01 (1),
+  FX_CAR_SMOKE (2), E_CAR_SMOKE_BLACK (3). The five `FUN_0045bd60` emit calls (0x4692c2, 0x46a7b8, 0x46a96a,
+  0x46adf1, 0x46bef0) use packages 0, 1, 0, 0, 3: **FX_CAR_SMOKE is never emitted**.
+- **Sun lens flare** (`FUN_00414960`/`FUN_00414b30`, screens/hud.md §9) never runs with the shipped data: no level
+  has a node named exactly `SUN`, and Lens_Flare_01..04.cmx are not in resource.rod.
+- **Replay camera** `FUN_0041b230` (each frame in camera mode 3): `FUN_0041f2d0` picks the cpCameraEntity (all of
+  class 0x50012 gathered at load, `race+0x6d8`) nearest to the player car body within 1000 units; the camera moves to
+  that entity's camera node (param 0x5c01), pitches/yaws at the car and rolls upright. None within 1000 → unchanged.
 
 ## 9. Drag events [VERIFIED]
 
@@ -258,7 +298,7 @@ ETs cleared, `target[1..3]` = row `bracket` of this table (stack @0x418533..0x41
 ## 10. Opponent generation [VERIFIED]
 
 - **Street (type 2)**: Racers.ini row (Class, Name, Time = rumored ET, …) → gGameStats+0x108 (`FUN_00417d90` in
-  `FUN_004550c0`).
+  `FUN_004550c0`). The car record comes from `FUN_004660f0`, which sets nitro level (`+0xd0`) = 1 for every racer.
 - **Drag (types 6/7)** `FUN_00418670(target)`:
   - `T = target + 0.1 − (rand() % 50) × 0.01` (`[0x478cf0]` f 0.1, `[0x477dc0]` f 0.01).
   - nitro level = `rand() & 1`, forced to 1 if `T < 16.0` (`[0x478ce8]`).
@@ -388,6 +428,7 @@ records node transforms (`FUN_0040d8f0`, rate 10.0). The "m_maxTime <= time" ass
 
 - Which code writes "FINISH" into a car's contact list (see levels.md).
 - The lane-plane sign convention relative to the opponent lane.
+- MP remote skid marks: the remote car's skid flag travels in the net record; the port's net state has no skid bit.
 - Player car quarter time `0x4a06d8` derivation (`FUN_00408b20`; GameRE/physics).
 - `cpPhyJeep` internals: launch wheelspin `FUN_0046a7d0` sets `(3 − 2·traction − suspension)·100`, the launch nudge
   in `FUN_00469930`, and `+0xa0` decay.
