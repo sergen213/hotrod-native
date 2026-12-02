@@ -1,0 +1,87 @@
+# Vehicle roster
+
+## Facts that shape the roster
+
+- The game has **no licensed or named models**. Every car ini (`cfg/cars/*.ini`, data.md
+  §2.2) says `CAR_YEAR 00` and `CAR_MODEL Hatchback`. The player names each car on purchase
+  (`shopper_cars_namecar_popup.JPG` → `FUN_00408250`, default "Default Car Name" 0x488324).
+- The Car Guide PDF (`modding/Car_Guide.pdf`) only lists "Car_A … Car_T" with pictures.
+- Cars have **no class or list price of their own**:
+  - Lot price = `rand()%2001` + Σ ACV of the stock parts (economy.md).
+  - Performance comes entirely from installed parts.
+  - Racer "class" belongs to the racer (Racers.ini), not the body.
+- Body letters A..T are cosmetic (model, decal set).
+
+## Bodies (gGenCarInfo index order = NTFS name order of `cfg\cars\*.ini`)
+
+| idx | ini | CMX (identity) | Shopper pic | Decals in `paintshop/<CMX>/` (.tga) | Used by racers # (CAR field) |
+|---|---|---|---|---|---|
+| 0 | Car01 | CarA_01 | car_A | 9 | 1, 26 |
+| 1 | Car02 | CarB_01 | car_B | 9 | 7, 42, 50 |
+| 2 | Car03 | CarC_01 | car_C | 9 | 11, 18 |
+| 3 | Car04 | CarD_01 | car_D | 9 | 15, 19, 39, 49 |
+| 4 | Car05 | CarE_01 | car_E | 9 | 20, 21 |
+| 5 | Car06 | CarF_01 | car_F | 6 | 22, 45 |
+| 6 | Car07 | CarG_01 | car_G | 6 | 13, 23, 33 |
+| 7 | Car08 | CarH_01 | car_H | 10 | 12, 24 |
+| 8 | Car09 | CarI_01 | car_I | 13 | 10, 25 |
+| 9 | Car10 | CarJ_01 | car_J | 6 | 17 |
+| 10 | Car11 | CarK_01 | car_K | 8 | 9, 27, 34, 44, 48 |
+| 11 | Car12 | CarL_01 | car_L | 12 | 28, 40 |
+| 12 | Car13 | CarM_01 | car_M | 6 | 5, 29 |
+| 13 | Car14 | CarN_01 | car_N | 9 | 30, 31, 41 |
+| 14 | Car15 | CarO_01 | car_O | 9 | 6, 32 |
+| 15 | Car16 | CarP_01 | car_P | 10 | 14, 35, 43 |
+| 16 | Car17 | CarQ_01 | car_Q | 9 | 4, 36, 46 |
+| 17 | Car18 | CarR_01 | car_R | 6 | 2, 37, 47 |
+| 18 | Car19 | CarS_01 | car_S | 6 | 3, 16, 38 |
+| 19 | Car20 | CarT_01 | car_T | 6 | 8 |
+| 20 | CarB | BRAIN | car_A (reused) | 6 | — |
+| 21 | CarI | ALIEN | car_A | 8 | — |
+| 22 | CarR | REPTO | car_A | 12 | — |
+| 23 | CarS | SHEBEAST | car_A | 9 | — |
+
+Notes:
+
+- The decal count is the number of `.tga` files in the dir. `_GUI.jpg` thumbnails are not
+  counted (the scan keeps `.tga` only, data.md §1.2). A racer `DECAL n` is an index into this
+  list in FindNextFile order. Filenames mix case, so sort case-insensitively.
+- Pictures: `menu\shopper_cars\shopper_cars_car_<L>.jpg` (143×77). The lot blurb is a
+  **random** `shopper_cars_desc_01..17.jpg` (`rand()%17`, economy.md), unrelated to the body.
+  The texts are baked into the JPGs; see strings.md.
+- Paint templates: `modding/Car_Texture_Templates/Car_A..T.psd`.
+
+## Special ("bonus") bodies
+
+BRAIN, ALIEN, REPTO and SHEBEAST are never offered normally:
+
+- **Quick Race**: excluded by name (`FUN_00418a40`).
+- **Lot**: excluded only while the player owns no car (economy.md); as-implemented they can
+  appear once the player has a car.
+- **Cheat profile names** (`FUN_0044c400`):
+
+| Profile name | Car ini | Car name |
+|---|---|---|
+| "SheBeast" | CarS.ini | "She-mobile" |
+| "Reptomicus" | CarR.ini | "Reptomicar" |
+| "Invader" | CarI.ini | "Invadester" |
+| "Brain" | CarB.ini | "Super Brain" |
+
+Profile "MOISDNE" gets every car except CarS/CarR, named "Cheat Car %c" (or "%c%c").
+Details: save.md / economy.md.
+
+## Cougar / Nomad bonus content
+
+**Not present in this release.**
+
+- No file, string or directory containing "cougar" or "nomad" (case-insensitive) exists in:
+  - `_orig/game` (all binaries, cfg, paintshop, Images)
+  - `_orig/install`
+  - `_orig/iso` (incl. `extras/`)
+  - `resource.rod`
+- The exe enumerates cars purely from `cfg\cars\*.ini`, so such a car could be added as
+  data. A reimplementation should keep that enumeration open-ended rather than hard-code
+  24 bodies.
+
+Whether a patch or separate download once shipped them is UNKNOWN; not verifiable from the
+user's assets.

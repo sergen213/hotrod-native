@@ -1,0 +1,153 @@
+{
+  "source": "HotRod.exe (CinePlay 2.3); see docs/re/race.md. addr = VA of the constant or the instruction that builds it.",
+  "race_types": {
+    "global": "0x4a04e8",
+    "values": {"0": "NONE", "1": "TEST_TRACK", "2": "STREET", "3": "RACE_MULTIPLAYER", "4": "SHOWROOM",
+               "5": "QUICK_RACE", "6": "DRAG_QUALIFY", "7": "DRAG_STAGE"},
+    "with_ai_opponent": [2, 5, 6, 7],
+    "breakdown_disabled": [1, 3, 4, 5]
+  },
+  "locations": {
+    "global": "0x4a04f0",
+    "level_files": ["TRACK_TEST_00.LVL", "TRACK_01.LVL", "TRACK_02.LVL", "TRACK_03.LVL", "TRACK_04.LVL", "TRACK_DRAG_01.LVL"],
+    "builder": "0x4183a0"
+  },
+  "timing": {
+    "dt_clamp_s": {"value": 0.1, "addr": "0x477dc8"},
+    "countdown_start_s": {"value": 7.0, "addr": "0x4238f6"},
+    "post_race_timer_s": {"value": 6.0, "addr": "0x4238e0"},
+    "race_timeout_s": {"value": 30.0, "addr": "0x477270"},
+    "breakdown_dnf_delay_s": {"value": 6.0, "addr": "0x477e08"},
+    "part_heartbeat_period_s": {"value": 1.0, "addr": "0x477db0"}
+  },
+  "christmas_tree": {
+    "function": "0x427820",
+    "frame_formula": "e = 180 - 30*countdown_remaining",
+    "total_frames": {"value": 180.0, "addr": "0x477dd0"},
+    "anim_frame_scale": {"value": 0.5555555555555556, "addr": "0x479800"},
+    "steps": [
+      {"from_e": 0,   "to_e": 27,  "node": "HUD_Countdown.cmx", "sound": null},
+      {"from_e": 27,  "to_e": 58,  "node": "HUD_Lights_01.cmx", "sound": "Start_3.WAV", "sound_index": 10, "addr": "0x479810"},
+      {"from_e": 58,  "to_e": 89,  "node": "HUD_Lights_02.cmx", "sound": "Start_2.WAV", "sound_index": 9, "addr": "0x479808"},
+      {"from_e": 89,  "to_e": 120, "node": "HUD_Lights_03.cmx", "sound": "Start_1.WAV", "sound_index": 8, "addr": "0x4797f8"},
+      {"from_e": 120, "to_e": 151, "node": "HUD_Lights_04.cmx", "sound": "Start_GO.WAV", "sound_index": 11, "addr": "0x4797f0", "green": true},
+      {"from_e": 151, "to_e": 180, "node": null, "sound": null, "addr": "0x4797e8"}
+    ],
+    "red_light_node_when_state_4": "HUD_Lights_05.cmx",
+    "green_countdown_remaining_s": 2.0,
+    "random": false
+  },
+  "sounds": {"5": "Revs.WAV", "6": "Lose_Race.WAV", "7": "Win_Race.WAV", "8": "Start_1.WAV", "9": "Start_2.WAV",
+             "10": "Start_3.WAV", "11": "Start_GO.WAV", "14": "Engine_Damage.wav", "table_init": "0x416950"},
+  "result_states": {"0": "RACING", "1": "WIN", "2": "LOSE", "3": "DQ_COLLISION", "4": "DQ_JUMPSTART_OR_LANE", "5": "BREAKDOWN_DNF",
+                    "field": "race+0x32c", "function": "0x4229d0"},
+  "lane_dq": {
+    "function": "0x469930",
+    "tables_built_at": "0x469a5c",
+    "positive_side_limit": [1.0, 1.0, 1.0, 1.0, 1.0, 1.5],
+    "negative_side_limit": [1.5, 1.2, 1.85, 1.7, 1.7, 1.2],
+    "units": "world units (levels.md: 1 unit = 2.54 m, inference)",
+    "comparison": "strict >"
+  },
+  "qualify_brackets": {
+    "function": "0x4229d0", "table_addr": "0x422d4d",
+    "rule": "DQ if ET > max or ET < min",
+    "brackets": [
+      {"index": 0, "label": "20-22 sec.", "max": 22.0, "min": 20.0},
+      {"index": 1, "label": "15-20 sec.", "max": 20.0, "min": 15.0},
+      {"index": 2, "label": "12-15 sec.", "max": 15.0, "min": 12.0},
+      {"index": 3, "label": "sub 12 sec.", "max": 12.0, "min": 0.0},
+      {"index": 4, "label": "sub 10 sec.", "max": 10.0, "min": 0.0}
+    ]
+  },
+  "drag_targets": {
+    "function": "0x4184e0", "table_addr": "0x418533",
+    "rows": [[21.0, 20.0, 19.5], [17.5, 16.0, 14.5], [13.0, 12.0, 11.5], [11.0, 9.8, 9.0], [9.1, 8.8, 8.5]],
+    "use": "qualify and stage 1 use column 0, stage 2 column 1, stage 3 column 2"
+  },
+  "drag_placement": {
+    "function": "0x4193f0",
+    "cases": [
+      {"qualified": false, "place": -1},
+      {"cur": 2, "s1": true, "place": 1}, {"cur": 2, "s1": false, "place": 3},
+      {"cur": 3, "s1": true, "s2": true, "place": 1}, {"cur": 3, "s1": true, "s2": false, "place": 3},
+      {"cur": 3, "s1": false, "s2": true, "place": 3}, {"cur": 3, "s1": false, "s2": false, "place": 5},
+      {"cur": 4, "s1": true, "s2": true, "s3": true, "place": 1}, {"cur": 4, "s1": true, "s2": true, "s3": false, "place": 2},
+      {"cur": 4, "s1": true, "s2": false, "s3": true, "place": 3}, {"cur": 4, "s1": true, "s2": false, "s3": false, "place": 4},
+      {"cur": 4, "s1": false, "s2": true, "s3": true, "place": 3}, {"cur": 4, "s1": false, "s2": true, "s3": false, "place": 4},
+      {"cur": 4, "s1": false, "s2": false, "s3": true, "place": 5}, {"cur": 4, "s1": false, "s2": false, "s3": false, "place": 6}
+    ]
+  },
+  "opponent_generation": {
+    "drag": {"function": "0x418670", "time": "target + 0.1 - (rand()%50)*0.01", "nitro": "rand()&1, forced 1 if T < 16.0",
+             "addrs": {"0.1": "0x478cf0", "0.01": "0x477dc0", "16.0": "0x478ce8"}},
+    "quick_race": {"function": "0x440a60", "location": "rand()%6", "time": "12.5 + rand()%5", "addr_12_5": "0x479b88", "nitro": 1},
+    "ai_spawn_jitter": {"function": "0x41e830", "m_time": "T - (rand()%6)*0.1", "accel_table_time": "unjittered T (0x4a05e8)"},
+    "excluded_random_cars": ["SHEBEAST", "REPTO", "BRAIN", "ALIEN"]
+  },
+  "get_mod_val": {
+    "function": "0x419170", "zero_at_or_above": {"value": 21.95, "addr": "0x478d00"}, "one_at_or_below": {"value": 9.1, "addr": "0x478cf8"},
+    "table": [[21.95, 0.0], [20.16, 0.1], [18.06, 0.2], [16.31, 0.3], [14.49, 0.4], [13.53, 0.5], [12.65, 0.6],
+              [11.84, 0.7], [10.99, 0.8], [10.42, 0.9], [10.0, 0.95], [9.1, 1.0]],
+    "check_points": [{"t": 15.4, "mod": 0.35}, {"t": 10.21, "mod": 0.925}]
+  },
+  "carstats": {
+    "loader": "0x46c460", "lookup": "0x46c630",
+    "class_et": {"values": [17.0, 15.0, 13.0, 10.0, 7.0], "addr": "0x46c5d1"},
+    "accel_columns": [1, 3, 5, 7, 9, 11], "speed_columns_ignored": [2, 4, 6, 8, 10],
+    "time_clamp": {"min": 7.0, "max": 17.0, "addr_min": "0x47a020", "addr_max": "0x47a028"},
+    "gear_speed_override": {"values": [10000.0, 3.0, 7.0, 10.0, 14.0, 20.0], "addr": "0x4698f2", "index": "gear+1"},
+    "check_points": [{"t": 12.0, "accel": [60.0, 33.333332, 22.333334, 12.333333, 6.6666665, 3.5], "precision": "float32"}]
+  },
+  "vehicle": {
+    "gear_top_speed": {"formula": "hp*3 + (max_speed*0.65 + 0.75)*gear_speed[gear+1]", "addrs": {"3.0": "0x479fa8", "0.65": "0x479fb0", "0.75": "0x479788"}},
+    "rpm_clamp": [0.0, 100.0], "rev_limiter_set": 98.0, "coast_rate_per_s": {"value": 60.0, "addr": "0x477e20"},
+    "max_gear_index": 4,
+    "shift_penalty": {"base_gear3": {"value": 0.125, "addr": "0x479f94"}, "base_other": {"value": 0.25, "addr": "0x479f90"},
+                      "formula": "(2 - clutch_speed) * base", "bad_shift_extra": {"value": 0.25, "addr": "0x479798"},
+                      "bad_shift_if_player_tach_below": {"value": 75, "addr": "0x4691b9"}},
+    "nitro": {"duration_s": {"value": 2.0, "addr": "0x477288"}, "shots_per_race": 1,
+              "player_rate": "nitro_level*10 (MP: 10.0)", "ai_rate": "10 if location < 2 else (location-1)*10"}
+  },
+  "ai": {
+    "function": "0x401dc0",
+    "launch_min_rpm": {"value": 20.0, "addr": "0x477290"},
+    "slow_car_time_threshold": {"value": 10.0, "addr": "0x476d90"},
+    "slow_car_shift_tach": {"value": 78.0, "addr": "0x477280"},
+    "slow_car_nitro_min_gear": 2,
+    "fast_car_shift_tach": {"formula": "clamp(trunc(95 - (10 - m_time)*30), 65, 95)", "addrs": {"95": "0x477278", "30": "0x477270"}},
+    "fast_car_nitro_min_gear": 4,
+    "nitro_allowed": "raceType == 5 or location > 1",
+    "check_points": [{"m_time": 9.5, "shift_tach": 80}, {"m_time": 9.0, "shift_tach": 65}, {"m_time": 9.9, "shift_tach": 91, "note": "m_time is float32 (9.8999996), so 95-(10-t)*30 = 91.99999 truncates to 91"}]
+  },
+  "tweaks": {
+    "fields": {"tire_pressure": "car+0x78", "fuel_mixture": "car+0x80", "shocks": "car+0x88"},
+    "multiplier": {"formula": "1 + 0.1*tweak", "addr": "0x477dc8"},
+    "horse_power": "0x406450 uses fuel_mixture", "wheel_traction": "0x406700 uses tire_pressure", "suspension_traction": "0x406810 uses shocks",
+    "shocks_requires_part": "C_Shocks_02 in CHASSIS_06"
+  },
+  "part_blow": {
+    "function": "0x408850", "max_car_damage": {"value": 90.0, "addr": "0x477e28"},
+    "default_n": 100, "rule": "blow if rand() % N == 1",
+    "engine_00_02": {"n": "100 - trunc(mix*60)", "severity": "1 - trunc(mix*-5)", "addrs": {"60": "0x477e20", "-5": "0x477e18"}},
+    "chassis_03": "n = 100 - trunc(tire*30)", "chassis_all_add": {"n_add": "trunc(shock*-30)", "addr": "0x477e10"},
+    "category_1_never": true
+  },
+  "display": {
+    "et_format": {"value": "%4.2f", "addr": "0x489c0c"},
+    "speed_format": {"value": "%05.1f", "addr": "0x489bfc"},
+    "top_speed_format": {"value": "%4.2f mph", "addr": "0x48ea98"},
+    "speed_raw_scale": {"value": 3.33, "addr": "0x4797e0"},
+    "speed_display_scale": {"value": 1.8, "addr": "0x4797d8"},
+    "mp_result_format": {"value": ": %2i.%02i %s", "addr": "0x489b60"},
+    "mp_suffixes": {"winner": "(Winner)", "tie": "(Tie)", "other": " "},
+    "mp_dnf": {"value": ": DNF", "addr": "0x489b58", "remote_threshold_s": 90.0},
+    "mp_negative_time_shown_as": 30.0
+  },
+  "rng": {
+    "rand_iat": "0x476884", "srand_iat": "0x4768c4", "time_iat": "0x4768c8",
+    "seed_call": "0x46e018", "seed": "time(NULL)",
+    "lcg": {"mul": 214013, "add": 2531011, "out": "(x >> 16) & 0x7fff"},
+    "check_points": {"seed_1_first_three": [41, 18467, 6334]}
+  }
+}

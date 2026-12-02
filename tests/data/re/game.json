@@ -1,0 +1,135 @@
+{
+ "_source": "docs/re/game.md",
+ "hours_per_week": 36,
+ "day_of_hour": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6
+ ],
+ "race_day": 6,
+ "race_day_hours": [
+  28,
+  29
+ ],
+ "weeks_per_year": 48,
+ "hr_tour_week_mod48": 20,
+ "event_gen": {
+  "window_weeks": 10,
+  "gap": "rand()%3+1",
+  "title": "rand()%13+1",
+  "hr_insert_if_last_mod48_in": [
+   13,
+   19
+  ]
+ },
+ "event_titles": [
+  "Hot Rod American Drag Race Tour",
+  "Mighty Motor Mayhem",
+  "War of the Fuel Beasts",
+  "American Muscle Off",
+  "Top Dog Dash",
+  "Tournament of Torque",
+  "Clash of the Titans",
+  "Speed Scramble",
+  "Super Drag Saturday",
+  "Power Blast Raceday",
+  "Speedin' Showcase",
+  "HorsePower Heaven",
+  "Quarter Mile Showdown",
+  "Street Rod Spectacular"
+ ],
+ "respect_level": {
+  "fn": "FUN_004605c0",
+  "lt": [
+   20,
+   35,
+   55,
+   70
+  ]
+ },
+ "map_tier": {
+  "fn": "FUN_00463e90",
+  "gt": [
+   20,
+   40,
+   60,
+   80
+  ],
+  "locations": "tier+1"
+ },
+ "racers_shown_per_location": 6,
+ "racers_per_location": 10,
+ "max_covers": 10,
+ "quick_race": {
+  "tracks": 6,
+  "et": "rand()%5+12.5",
+  "excluded_cmx": [
+   "SHEBEAST",
+   "REPTO",
+   "BRAIN",
+   "ALIEN"
+  ],
+  "tires_mod": 8,
+  "gloss": "rand()%3+1",
+  "color": "(rand()%101)*0.01"
+ },
+ "worked_examples": [
+  {
+   "hours": 0,
+   "week": 0,
+   "day": 0,
+   "hour": 0
+  },
+  {
+   "hours": 8,
+   "week": 0,
+   "day": 1,
+   "hour": 0
+  },
+  {
+   "hours": 29,
+   "week": 0,
+   "day": 6,
+   "hour": 1
+  },
+  {
+   "hours": 784,
+   "week": 21,
+   "day": 6,
+   "hour": 0
+  }
+ ]
+}

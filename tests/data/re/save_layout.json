@@ -1,0 +1,152 @@
+{
+  "_comment": "Hot Rod: American Street Drag save formats. All integers little-endian, x86 MSVC6 layout, no file header/magic/version/checksum. Offsets are relative to the start of the record. 'src' = HotRod.exe function that reads/writes/uses the field. See docs/re/save.md.",
+  "types": {
+    "u8": 1, "u16": 2, "u32": 4, "i32": 4, "f32": 4, "f64": 8,
+    "char": 1, "raw": 1
+  },
+  "records": {
+    "ProfileHeader": {
+      "size": 540,
+      "memory_base": "gPlayerProfile 0x4a0c30 + 0x8 (file offset = object offset - 8)",
+      "io": "FUN_0045e970 ReadFile 0x21c / FUN_0045f630 WriteFile 0x21c",
+      "fields": [
+        {"offset": 0,   "size": 40,  "type": "char", "count": 40, "name": "playerName", "meaning": "profile name, strncpy(…,0x28) => NUL padded unless 40 chars", "src": "FUN_0045e530,FUN_0045fe80"},
+        {"offset": 40,  "size": 4,   "type": "i32", "name": "respectLevel", "meaning": "0..4 from total respect (<20,<35,<55,<70,else); 1 at creation", "src": "FUN_004605c0,FUN_0045e530"},
+        {"offset": 44,  "size": 4,   "type": "i32", "name": "money", "meaning": "dollars; 5000 for a new career (FUN_0044c400 overrides FUN_0045e530's 10000)", "src": "FUN_0044c400,FUN_00463e70"},
+        {"offset": 48,  "size": 4,   "type": "i32", "name": "earnedRespect", "meaning": "respect from races; total respect = this + current car parts respect (FUN_00463b60)", "src": "FUN_00463e90"},
+        {"offset": 52,  "size": 4,   "type": "f32", "name": "bestET", "meaning": "best quarter-mile time in seconds; 100.0 at creation; kept as minimum", "src": "FUN_00460130"},
+        {"offset": 56,  "size": 200, "type": "i32", "count": 50, "name": "racerWins", "meaning": "wins against street racer i (Racers.ini index); >9 switches the racer to its second bet value", "src": "FUN_00460110,FUN_00453130"},
+        {"offset": 256, "size": 4,   "type": "i32", "name": "raceWins", "meaning": "street races won", "src": "FUN_00453130"},
+        {"offset": 260, "size": 4,   "type": "i32", "name": "raceLosses", "meaning": "street races lost", "src": "FUN_00453130"},
+        {"offset": 264, "size": 4,   "type": "i32", "name": "penaltyTier", "meaning": "1 at creation, clamped to <= respectLevel on load; selects money penalty in race-result case 3 (1:-90 2:-150 3:-300 4:-900 else -40). No other writer found", "src": "FUN_0045e530,FUN_0045e970,FUN_00453130"},
+        {"offset": 268, "size": 4,   "type": "i32", "name": "currentCar", "meaning": "index into owned cars, -1 = none", "src": "FUN_00463ad0,FUN_00460620,FUN_004639f0,FUN_00463a60"},
+        {"offset": 272, "size": 4,   "type": "u32", "name": "calendarHours", "meaning": "game hours since start; week = h/36, hour-of-week = h%36", "src": "FUN_004628c0,FUN_00462000"},
+        {"offset": 276, "size": 12,  "type": "i32", "count": 3, "name": "eventPlaceCounts", "meaning": "number of sanctioned events finished 1st/2nd/3rd", "src": "0x0043a912"},
+        {"offset": 288, "size": 4,   "type": "i32", "name": "lifetimeEarnings", "meaning": "sum of positive money deltas through FUN_00463e70", "src": "FUN_00463e70"},
+        {"offset": 292, "size": 40,  "type": "char", "count": 40, "name": "coversDir", "meaning": "relative dir 'covers\\\\<UPPERCASE NAME>[_n]' created by _mkdir; bytes after NUL are stale buffer content", "src": "FUN_0045e530,FUN_00438560"},
+        {"offset": 332, "size": 4,   "type": "i32", "name": "magazineCovers", "meaning": "number of COVER%i.JPG magazine covers earned (max 10)", "src": "FUN_0041cca0,FUN_00438560,FUN_00459e20"},
+        {"offset": 336, "size": 4,   "type": "u32", "name": "respectMilestone", "meaning": "highest total-respect milestone announced: 1 >20, 2 >40, 3 >60, 4 >80; map screen unlocks milestone+1 areas", "src": "FUN_00463e90,FUN_00441c10"},
+        {"offset": 340, "size": 200, "type": "i32", "count": 50, "name": "voiceTipPlayed", "meaning": "per-screen 'Dave McClelland tip already played' flags; known indices 0 main menu (FUN_00440560), 9 race map (FUN_00441c10), 13 last-minute tweaks (FUN_0043ffb0), 17 parts store (FUN_0044a090)", "src": "FUN_0045e530"}
+      ]
+    },
+    "PartRecord": {
+      "size": 92,
+      "io": "FUN_00461b10 read / FUN_00461a30 write",
+      "fields": [
+        {"offset": 0,  "size": 80, "type": "char", "count": 80, "name": "partId", "meaning": "catalogue part ID (part object +0x08 std::string, e.g. 'C_Shocks_02'); NUL-terminated; writer strcpy's into an uninitialised stack buffer so bytes after the NUL are garbage; reader looks the ID up in the parts catalogue (0x4a0c18) and copies every other field from it; an unknown ID makes the original dereference NULL", "src": "FUN_00461a30,FUN_00461b10,FUN_0045cc60"},
+        {"offset": 80, "size": 4,  "type": "u32", "name": "durability", "meaning": "current durability (part +0x3c); max durability (+0x40) comes from the catalogue PART_DURA", "src": "FUN_00461a30,FUN_0045dfd0"},
+        {"offset": 84, "size": 8,  "type": "raw", "count": 8, "name": "unknown68", "meaning": "UNKNOWN: part object +0x68..+0x6f, zero in catalogue parts (FUN_0045c0f0); only copied, never interpreted in code found", "src": "FUN_00461a30,FUN_00461b10"}
+      ]
+    },
+    "CarBlock": {
+      "size": 304,
+      "memory_base": "car object (0x160 bytes, ctor FUN_00405f70) + 0x8; record offset = object offset - 8",
+      "fields": [
+        {"offset": 0,   "size": 4,   "type": "u32", "name": "unknown08", "meaning": "UNKNOWN: car +0x08, 0 from ctor", "src": "FUN_00405f70"},
+        {"offset": 4,   "size": 40,  "type": "char", "count": 40, "name": "carIni", "meaning": "car definition key matched against carlist entries (+0x30) e.g. 'CarS.ini'", "src": "FUN_004080f0,FUN_0044c400"},
+        {"offset": 44,  "size": 20,  "type": "char", "count": 20, "name": "carName", "meaning": "player-given car name, strncpy(…,0x14); default 'Default Car Name' (16 chars)", "src": "FUN_00408250,FUN_00405f70"},
+        {"offset": 64,  "size": 4,   "type": "u32", "name": "unknown48", "meaning": "UNKNOWN: car +0x48, 0 from ctor; garage screen ticks a counter up to it (FUN_0043c130), possibly hours worked", "src": "FUN_0043c130"},
+        {"offset": 68,  "size": 4,   "type": "u32", "name": "unknown4c", "meaning": "UNKNOWN: car +0x4c, zeroed by ctor name-clear loop, no other use found", "src": "FUN_00405f70"},
+        {"offset": 72,  "size": 8,   "type": "f64", "name": "bestET", "meaning": "car best ET seconds, kept as minimum; ctor leaves 0.0 (name-clear loop overwrites FUN_00406070's 100.0); any value < 6.0 is reset to 90.0", "src": "FUN_00408020"},
+        {"offset": 80,  "size": 8,   "type": "f64", "name": "bestMPH", "meaning": "car best trap speed, kept as maximum (low dword zeroed by ctor loop)", "src": "FUN_004080d0"},
+        {"offset": 88,  "size": 12,  "type": "f32", "count": 3, "name": "paintRGB", "meaning": "paint colour r,g,b 0..1; ctor rand()%11*0.1 each", "src": "FUN_00406070,FUN_00448870,FUN_00408b20"},
+        {"offset": 100, "size": 2,   "type": "u16", "name": "paintType", "meaning": "0 none, 1 B_Paint_00 stock gloss, 2 B_Paint_01 custom, 3 B_Paint_02 deluxe; >1 counts as custom paint for the Tour", "src": "FUN_00448870,FUN_004416a0"},
+        {"offset": 102, "size": 2,   "type": "raw", "count": 2, "name": "pad6e", "meaning": "padding, never written by any code found; content = whatever the allocation held", "src": ""},
+        {"offset": 104, "size": 4,   "type": "u32", "name": "keepTweaks", "meaning": "last-minute tweaks 'keep' toggle; when 0 the tweak screen starts from defaults", "src": "0x0043fec3,FUN_0043ffb0"},
+        {"offset": 108, "size": 4,   "type": "raw", "count": 4, "name": "pad74", "meaning": "padding before f64, never written", "src": ""},
+        {"offset": 112, "size": 8,   "type": "f64", "name": "tweak0", "meaning": "last-minute tweak value 0; car ctor leaves 0.0, tweak screen default 0.0 when keepTweaks==0", "src": "FUN_0043ffb0,FUN_00440280"},
+        {"offset": 120, "size": 8,   "type": "f64", "name": "tweak1", "meaning": "last-minute tweak value 1; car ctor leaves 0.0, tweak screen default 0.5 when keepTweaks==0", "src": "FUN_0043ffb0,FUN_00440280"},
+        {"offset": 128, "size": 8,   "type": "f64", "name": "tweak2", "meaning": "last-minute tweak value 2, only used with part C_Shocks_02 installed; screen default 0.0", "src": "FUN_0043ffb0,FUN_00440280"},
+        {"offset": 136, "size": 4,   "type": "u32", "name": "decalEnabled", "meaning": "0 = no decal", "src": "FUN_00448870,FUN_00408b20"},
+        {"offset": 140, "size": 160, "type": "char", "count": 160, "name": "decalName", "meaning": "sprintf'd 'NONE' or decal class name; true buffer length UNKNOWN (bounded here by next field), bytes after NUL stale", "src": "FUN_00448870,FUN_00408b20,FUN_004325b0"},
+        {"offset": 300, "size": 4,   "type": "i32", "name": "baseValue", "meaning": "car value without parts; ctor rand()%2001; car value = this + sum(part ACV)", "src": "FUN_00406070,FUN_00406c40,FUN_00406c00"}
+      ]
+    },
+    "CarRecord": {
+      "sequence": [
+        {"name": "block", "type": "CarBlock"},
+        {"name": "partCount", "type": "u32"},
+        {"name": "parts", "type": "PartRecord", "count": "partCount", "meaning": "installed parts (car +0x140 vector, 0xf0 objects); reader re-installs via FUN_00407190 which replaces a part already in the same slot"}
+      ],
+      "io": "FUN_00461610 read / FUN_004612d0 write"
+    },
+    "EventRecord": {
+      "size": 28,
+      "memory": "gPlayerProfile+0x250 vector, created by FUN_004623a0",
+      "fields": [
+        {"offset": 0,  "size": 4, "type": "u32", "name": "week", "meaning": "calendar week of the event; Tour weeks have week%48 == 20", "src": "FUN_004620f0,FUN_004623a0"},
+        {"offset": 4,  "size": 2, "type": "u16", "name": "eventType", "meaning": "0 = Hot Rod American Drag Race Tour, 1..13 named events (FUN_00463b90 table)", "src": "FUN_00463b90,FUN_004416a0"},
+        {"offset": 6,  "size": 2, "type": "raw", "count": 2, "name": "pad06", "meaning": "uninitialised stack bytes at creation; preserved by load/save", "src": "FUN_004623a0"},
+        {"offset": 8,  "size": 4, "type": "u32", "name": "unknown08", "meaning": "UNKNOWN: always 100 at creation, no reader found", "src": "FUN_004623a0"},
+        {"offset": 12, "size": 4, "type": "u32", "name": "registered", "meaning": "1 after paying the registration fee", "src": "0x00450a82,0x00451630"},
+        {"offset": 16, "size": 4, "type": "u32", "name": "unknown10", "meaning": "UNKNOWN: 0 at creation, no access found", "src": "FUN_004623a0"},
+        {"offset": 20, "size": 4, "type": "u32", "name": "bracket", "meaning": "registered ET bracket index (fee/prize table FUN_00463d00); 4 for the Tour", "src": "0x00450aa4,0x0045164d,FUN_004184e0"},
+        {"offset": 24, "size": 2, "type": "u16", "name": "result", "meaning": "finishing place from FUN_004193f0 (0 = not run); 1..3 also increments eventPlaceCounts", "src": "0x0043a90c,FUN_00462170"},
+        {"offset": 26, "size": 2, "type": "raw", "count": 2, "name": "pad1a", "meaning": "uninitialised stack bytes at creation", "src": "FUN_004623a0"}
+      ]
+    }
+  },
+  "files": {
+    "PlayerProfileNN.cfg": {
+      "name_format": "PlayerProfile%02u.cfg (NN = 00..99, only 00..07 reachable: max 8 profiles)",
+      "directory": "process current directory (no path prefix)",
+      "sequence": [
+        {"name": "header", "type": "ProfileHeader"},
+        {"name": "carCount", "type": "u32"},
+        {"name": "cars", "type": "CarRecord", "count": "carCount", "meaning": "owned cars, object +0x228 vector (0x160 stride)"},
+        {"name": "shelfPartCount", "type": "u32"},
+        {"name": "shelfParts", "type": "PartRecord", "count": "shelfPartCount", "meaning": "uninstalled parts owned, object +0x23c vector"},
+        {"name": "eventCount", "type": "u32"},
+        {"name": "events", "type": "EventRecord", "count": "eventCount", "meaning": "object +0x250 vector"},
+        {"name": "usedLotCars", "type": "CarRecord", "count": 6, "meaning": "this week's used-car lot, object +0x260"},
+        {"name": "shopperParts", "type": "PartRecord", "count": 15, "meaning": "this week's Auto Shopper parts, object +0xaa8 vector; writer pads to 15 with default-constructed 'NONE' parts whose durability/unknown68 are uninitialised stack bytes"},
+        {"name": "usedLotBought", "type": "u32", "count": 6, "meaning": "object +0xab8; 1 = car already bought this week", "src": "0x0044e3c4"},
+        {"name": "shopperPartBought", "type": "u32", "count": 15, "meaning": "object +0xad0; 1 = part already bought this week", "src": "0x0044f7d2"},
+        {"name": "usedLotImage", "type": "u16", "count": 6, "meaning": "object +0xb0c; rand()%17 per lot car, used as menu image index", "src": "FUN_00462930,0x0044d553"}
+      ],
+      "io": "FUN_0045e970 read / FUN_0045f630 write"
+    },
+    "ProfileMaster.cfg": {
+      "size": 8,
+      "fields": [
+        {"offset": 0, "size": 4, "type": "i32", "name": "profileCount", "meaning": "object +0xb18", "src": "FUN_0045fd80,FUN_0045fe20"},
+        {"offset": 4, "size": 4, "type": "i32", "name": "currentProfile", "meaning": "object +0xb1c; clamped to [0,count-1] on load", "src": "FUN_0045fd80,FUN_0045fe20"}
+      ]
+    },
+    "HiScores.cfg": {
+      "sequence": [
+        {"name": "count", "type": "i32"},
+        {"name": "entries", "type": "HiScoreRecord", "count": "count", "meaning": "sorted ascending by time, at most 10"}
+      ],
+      "io": "FUN_00426280 read / FUN_00426520 write / FUN_004265d0 insert",
+      "HiScoreRecord": {
+        "size": 96,
+        "fields": [
+          {"offset": 0,  "size": 80, "type": "char", "count": 80, "name": "profileName", "meaning": "strncpy(…,0x50) of the profile name (zero padded)"},
+          {"offset": 80, "size": 8,  "type": "f64", "name": "time", "meaning": "ET seconds (finish - start)"},
+          {"offset": 88, "size": 4,  "type": "u32", "name": "zero", "meaning": "always 0"},
+          {"offset": 92, "size": 4,  "type": "raw", "count": 4, "name": "pad5c", "meaning": "uninitialised stack bytes"}
+        ]
+      }
+    },
+    "SETTINGS.CFG": {
+      "size": 384,
+      "io": "FUN_00416570 read / FUN_00416520 write (gGameOptions 0x4a01d0 + 4)",
+      "entry": {"size": 8, "count": 48, "fields": [
+        {"offset": 0, "size": 4, "type": "u32", "name": "numChoices"},
+        {"offset": 4, "size": 4, "type": "u32", "name": "value"}
+      ]},
+      "defaults": {
+        "_format": "index: [value, numChoices] from FUN_00416260 / FUN_004163b0; unlisted indices are [0,0]",
+        "1": [1, 3], "2": [0, 4], "3": [5, 10], "4": [0, 3], "5": [255, 6], "6": [0, 1], "7": [1, 2],
+        "8": [0, 2], "9": [0, 2], "10": [1, 2], "11": [0, 2], "12": [0, 2], "13": [1, 2], "14": [6, 12],
+        "15": [1, 2], "16": [6, 12], "17": [0, 2],
+        "18": [17, 1], "19": [30, 1], "20": [32, 1], "21": [31, 1], "22": [57, 1], "23": [60, 1],
+        "24": [25, 1], "25": [50, 1], "26": [59, 1], "27": [18, 1], "28": [16, 1], "29": [46, 1],
+        "30": [34, 1], "31": [48, 1], "32": [15, 1], "33": [1, 1], "34": [88, 1], "35": [61, 1],
+        "36": [18, 1], "37": [27, 1], "38": [31, 1], "39": [22, 1], "40": [0, 1], "41": [0, 1],
+        "42": [0, 1], "43": [0, 1], "44": [18, 1], "45": [22, 1], "46": [0, 2], "47": [0, 2]
+      }
+    }
+  }
+}

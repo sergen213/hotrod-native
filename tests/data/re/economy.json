@@ -1,0 +1,255 @@
+{
+ "_source": "docs/re/economy.md; values verified against HotRod.exe disassembly and _orig/rod/cfg data",
+ "start_money": 5000,
+ "cheats": {
+  "MOISDNE": {
+   "money": 200000,
+   "earned_respect": 80
+  }
+ },
+ "formulas": {
+  "new_part_price": "cost",
+  "used_part_price": "max(5, trunc(cost*0.55))",
+  "part_sell_value": "cur>=max ? cost : max(5, trunc(cost*0.75*cur/max))",
+  "installed_part_value": "cur>=max ? acv : trunc(acv*cur/max)",
+  "car_value": "base + sum(installed_part_value)",
+  "lot_car_price": "base + sum(acv)",
+  "lot_car_base": "rand()%2001"
+ },
+ "part_examples": [
+  {
+   "part": "E_BLOCK_00",
+   "cost": 2500,
+   "acv": 625,
+   "max": 10000,
+   "cur": 10000,
+   "new_price": 2500,
+   "used_price": 1375,
+   "sell_value": 2500,
+   "installed_value": 625
+  },
+  {
+   "part": "E_BLOCK_00",
+   "cost": 2500,
+   "acv": 625,
+   "max": 10000,
+   "cur": 5000,
+   "new_price": 2500,
+   "used_price": 1375,
+   "sell_value": 937,
+   "installed_value": 312
+  },
+  {
+   "part": "E_OIL_00",
+   "cost": 22,
+   "acv": 10,
+   "max": 10,
+   "cur": 1,
+   "new_price": 22,
+   "used_price": 12,
+   "sell_value": 5,
+   "installed_value": 1
+  },
+  {
+   "part": "E_OIL_00",
+   "cost": 22,
+   "acv": 10,
+   "max": 10,
+   "cur": 10,
+   "new_price": 22,
+   "used_price": 12,
+   "sell_value": 22,
+   "installed_value": 10
+  },
+  {
+   "part": "C_TIRES_02",
+   "cost": 800,
+   "acv": 450,
+   "max": 80,
+   "cur": 40,
+   "new_price": 800,
+   "used_price": 440,
+   "sell_value": 300,
+   "installed_value": 225
+  },
+  {
+   "part": "B_Paint_02",
+   "cost": 3000,
+   "acv": 2500,
+   "max": 10000,
+   "cur": 10000,
+   "new_price": 3000,
+   "used_price": 1650,
+   "sell_value": 3000,
+   "installed_value": 2500
+  }
+ ],
+ "lot_price_level1": {
+  "needed_slots": [
+   "ENGINE_00",
+   "ENGINE_01",
+   "ENGINE_02",
+   "ENGINE_04",
+   "ENGINE_05",
+   "ENGINE_06",
+   "ENGINE_07",
+   "ENGINE_08",
+   "ENGINE_09",
+   "ENGINE_10",
+   "ENGINE_11",
+   "ENGINE_12",
+   "ENGINE_13",
+   "ENGINE_14",
+   "ENGINE_15",
+   "ENGINE_16",
+   "CHASSIS_00",
+   "CHASSIS_01",
+   "CHASSIS_02",
+   "CHASSIS_03",
+   "CHASSIS_04",
+   "CHASSIS_05",
+   "CHASSIS_06",
+   "CHASSIS_07",
+   "CHASSIS_10",
+   "CHASSIS_11",
+   "CHASSIS_12"
+  ],
+  "optional_body_slots": [
+   "BODY_01",
+   "BODY_02",
+   "BODY_03",
+   "BODY_07"
+  ],
+  "sum_acv_needed": 2530,
+  "sum_acv_optional_body": 149,
+  "lot_price_min": 2530,
+  "lot_price_max": 4679
+ },
+ "paint": {
+  "1": {
+   "part": "B_Paint_00",
+   "cost": 100,
+   "hours": 8
+  },
+  "2": {
+   "part": "B_Paint_01",
+   "cost": 1000,
+   "hours": 48
+  },
+  "3": {
+   "part": "B_Paint_02",
+   "cost": 3000,
+   "hours": 96
+  },
+  "decal": {
+   "part": "B_Decal_00",
+   "cost": 300,
+   "hours": 24
+  }
+ },
+ "event_table": {
+  "columns": [
+   "fee",
+   "1st",
+   "2nd",
+   "3rd"
+  ],
+  "rows": [
+   [
+    50,
+    300,
+    150,
+    100
+   ],
+   [
+    100,
+    600,
+    300,
+    200
+   ],
+   [
+    200,
+    1500,
+    750,
+    500
+   ],
+   [
+    300,
+    2550,
+    1275,
+    850
+   ],
+   [
+    500,
+    5000,
+    2275,
+    1250
+   ]
+  ],
+  "bracket_labels": [
+   "20-22 sec.",
+   "15-20 sec.",
+   "12-15 sec.",
+   "sub 12 sec.",
+   "sub 10 sec."
+  ],
+  "late_fee_check_multiplier_saturday": 2,
+  "late_fee_charged_multiplier": 1,
+  "hr_tour_bracket": 4,
+  "hr_tour_min_gloss": 2
+ },
+ "street": {
+  "stake": "counter>9 ? LOWBET : BET",
+  "first_win_respect": 2,
+  "collision_penalty_by_profile_0x110": {
+   "0": -40,
+   "1": -90,
+   "2": -150,
+   "3": -300,
+   "4": -900
+  }
+ },
+ "time_costs_hours": {
+  "street_race": 2,
+  "drag_event": 8,
+  "install": "trunc(PART_INSTALL)",
+  "paint": [
+   8,
+   48,
+   96
+  ],
+  "decal": 24
+ },
+ "handling_label": [
+  [
+   0.9,
+   "Excellent"
+  ],
+  [
+   0.7,
+   "Good"
+  ],
+  [
+   0.3,
+   "Fair"
+  ],
+  [
+   -1000000000.0,
+   "Poor"
+  ]
+ ],
+ "respect": {
+  "level_thresholds_lt": [
+   20,
+   35,
+   55,
+   70
+  ],
+  "tier_thresholds_gt": [
+   20,
+   40,
+   60,
+   80
+  ]
+ }
+}
