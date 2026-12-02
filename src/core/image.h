@@ -23,5 +23,6 @@ std::optional<Image> decodeTga(std::span<const std::uint8_t> data, std::string& 
 std::optional<Image> decodeImage(std::span<const std::uint8_t> data, std::string_view nameHint, std::string& error);
 std::optional<Image> loadImageFile(const std::filesystem::path& p, std::string& error);
 bool writePng(const std::filesystem::path& p, const Image& img, std::string& error);
+bool writeJpg(const std::filesystem::path& p, const Image& img, int quality, std::string& error);
 
 } // namespace hr::core

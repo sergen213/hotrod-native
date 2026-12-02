@@ -8,6 +8,8 @@
 //           returns false: menu.switchTo(mode->nextScreen()).
 #pragma once
 
+#include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -47,6 +49,9 @@ struct RaceServices {
     int sensitivity = 5;                     // game option 3
     bool textureDetailLow = false;           // game option 8 == 0: D3DTSS_MAXMIPLEVEL 1
     ui::Painter* painter = nullptr;          // attached menu painter for the loading bar (nullable: own one)
+    std::filesystem::path saveDir;           // magazine covers are written under <saveDir>/<profile covers dir>
+    std::function<bool()> saveProfile;       // FUN_0045f630, run after a cover is earned (nullable)
+    std::function<void(double)> recordHiScore; // FUN_004265d0: best-times list insert under the profile name (nullable)
 };
 
 // The race the next RaceMode::create() of the app runs (set by Quick Race, Racers, Dragstrip).
@@ -95,6 +100,7 @@ private:
     void simTick();
     void render(int winW, int winH, double alpha);
     void leave();
+    void takeCover(); // FUN_0041cca0 @0x41d105: COVER%i.JPG = screenshot scaled to 800x600 under magazine_%02i.tga
 
     RaceServices svc_;
     std::unique_ptr<scene::SceneContext> ctx_;
@@ -105,8 +111,9 @@ private:
     struct Steering;
     std::unique_ptr<Steering> steering_;
     game::RaceResult result_;
-    bool applied_ = false, done_ = false, paused_ = false, quit_ = false;
-    double acc_ = 0, bullet_ = 0, orbit_ = 0;
+    bool applied_ = false, done_ = false, paused_ = false, quit_ = false, coverChecked_ = false;
+    int cover_ = 0; // race scene +0x0c: 10 when the Hot Rod Tour final is won, counts down per frame, shot at 1
+    double acc_ = 0, bullet_ = 0, orbit_ = 0, spin_ = 1.0; // showroom azimuth (deg) and spin (FUN_0041dce0)
 };
 
 // Registers QuickStats (0x06) and Dragstrip (0x0e) with ui::registerScreen.

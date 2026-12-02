@@ -15,6 +15,7 @@ namespace hr::race {
 namespace {
 
 constexpr float kFov = 0.87266463f; // FUN_0041a2f0 mode 0/3: 50 deg (pi/180 * 50)
+constexpr float kShowroomFov = 1.1344640f; // FUN_0041f540 showroom camera: 65 deg (pi/180 * 65)
 constexpr const char* kPkgs[4] = {"FX_PEELOUTSMOKE_01_PKG.PKG", "FX_TAILPIPEFLAMESMOKE_PKG_01.PKG", "FX_CAR_SMOKE.PKG",
                                   "E_CAR_SMOKE_BLACK.PKG"};
 constexpr const char* kFlares[4] = {"RACE_3", "RACE_2", "RACE_1", "RACE_GO"};
@@ -67,6 +68,9 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
         c.visual->setPart(scene::CarPart::Boost, spec->nitroLevel ? "on" : "");
         const int lane = setup.net && !setup.net->isHost() ? 1 - i : i; // MP client drives SPAWNPOINT02
         c.spawn = v->level_->spawn(lane).value_or(glm::mat4(1));
+        // FUN_0041f540 (showroom/car lot) places the car at SPAWNPOINT01's location only (FUN_0042a400), keeping
+        // the model's own orientation.
+        if (setup.type == RaceType::Showroom) c.spawn = glm::translate(glm::mat4(1), glm::vec3(c.spawn[3]));
         c.present = true;
     }
     for (int i = 0; i < 4; ++i) {
@@ -277,10 +281,14 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
     const auto fa = static_cast<float>(a);
     const glm::vec3 target = glm::mix(targetPrev_, target_, fa);
     const glm::vec3 carPos(carMatrix(cars_[0], a)[3]);
-    if (orbit_) {
-        const glm::vec3 look = carPos + glm::vec3(0, 0.5f, 0);
-        const auto y = static_cast<float>(*orbit_);
-        return withLens(scene::Camera::lookAt(look + glm::vec3(std::sin(y) * 5.0f, 0.9f, std::cos(y) * 5.0f), look));
+    if (orbit_) { // FUN_0041dce0: spawn + R(sin az sin pol, cos pol, cos az sin pol) in Cine space, R = 1.65 (0x479740)
+        const glm::vec3 spawn(cars_[0].spawn[3]);
+        const double az = glm::radians(orbit_->x), pol = glm::radians(orbit_->y);
+        const glm::vec3 off = scene::toRender(glm::vec3(glm::dvec3(std::sin(az) * std::sin(pol), std::cos(pol),
+                                                                   std::cos(az) * std::sin(pol)) * 1.65));
+        scene::Camera c = withLens(scene::Camera::lookAt(spawn + off, spawn));
+        c.fovY = kShowroomFov;
+        return c;
     }
     if (replay_) { // FUN_0041b230: the CAMERA_REPLAY_OBJ nearest to the car, looking at it
         const auto cams = level_->replayCameras();

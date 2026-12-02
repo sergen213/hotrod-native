@@ -1,5 +1,6 @@
 #include "core/image.h"
 
+#include <climits>
 #include <cstring>
 #include <fstream>
 
@@ -92,12 +93,14 @@ std::optional<Image> decodeTga(std::span<const std::uint8_t> d, std::string& err
     };
 
     const std::size_t count = static_cast<std::size_t>(w) * h;
+    // Validate against the input size before allocating: an RLE packet (>= 2 bytes) yields at most 128 pixels,
+    // so a 64K x 64K header on a tiny file cannot request gigabytes.
+    if (pos > d.size() || (!rle && count * bytesPP > d.size() - pos) || (rle && count > (d.size() - pos) / 2 * 128)) {
+        error = rle ? "TGA: truncated RLE data" : "TGA: truncated pixel data";
+        return std::nullopt;
+    }
     std::vector<std::uint8_t> px(count * 4); // in file order
     if (!rle) {
-        if (pos + count * bytesPP > d.size()) {
-            error = "TGA: truncated pixel data";
-            return std::nullopt;
-        }
         for (std::size_t i = 0; i < count; ++i) toRgba(&d[pos + i * bytesPP], &px[i * 4]);
     } else {
         std::size_t i = 0;
@@ -149,11 +152,17 @@ std::optional<Image> decodeImage(std::span<const std::uint8_t> data, std::string
 {
     if (hasTgaExt(nameHint)) return decodeTga(data, error);
     int w = 0, h = 0, n = 0;
-    stbi_uc* p = stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n, 4);
+    // stb takes an int length and allocates w*h*4 from the header alone; refuse what no game image needs
+    // (largest shipped image: 1024x1024) instead of letting a corrupt header request gigabytes.
+    constexpr long long kMaxPixels = 8192LL * 8192;
+    const bool sane = data.size() <= INT_MAX &&
+                      (!stbi_info_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n) ||
+                       static_cast<long long>(w) * h <= kMaxPixels);
+    stbi_uc* p = sane ? stbi_load_from_memory(data.data(), static_cast<int>(data.size()), &w, &h, &n, 4) : nullptr;
     if (!p) {
         std::string tgaErr;
         if (auto t = decodeTga(data, tgaErr)) return t;
-        error = std::string("image decode failed: ") + stbi_failure_reason();
+        error = std::string("image decode failed: ") + (sane ? stbi_failure_reason() : "image too large");
         return std::nullopt;
     }
     Image img;
@@ -185,6 +194,21 @@ bool writePng(const std::filesystem::path& p, const Image& img, std::string& err
     if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
     if (!stbi_write_png(p.c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(),
                         static_cast<int>(img.width * 4))) {
+        error = "cannot write " + p.string();
+        return false;
+    }
+    return true;
+}
+
+bool writeJpg(const std::filesystem::path& p, const Image& img, int quality, std::string& error)
+{
+    if (img.rgba.size() != static_cast<std::size_t>(img.width) * img.height * 4 || img.width == 0) {
+        error = "writeJpg: invalid image";
+        return false;
+    }
+    std::error_code ec;
+    if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+    if (!stbi_write_jpg(p.c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(), quality)) {
         error = "cannot write " + p.string();
         return false;
     }

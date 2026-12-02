@@ -27,8 +27,9 @@ public:
     void restart(bool replay); // race start / replay start (FUN_0041b140 replay camera mode)
     void switchCamera();       // Switch Cam (FUN_00420dc0): sub mode (m + 1) % 5, >2 => 0
     int cameraSubMode() const { return sub_; }
-    // Showroom (race type 4) orbit camera around the car [INFERENCE: FUN_0041dce0 mouse/joystick orbit simplified].
-    void setOrbit(double yaw) { orbit_ = yaw; }
+    // Showroom (race type 4) orbit camera (FUN_0041dce0): azimuth/polar in degrees on a 1.65-unit sphere around
+    // SPAWNPOINT01, looking at it.
+    void setOrbit(double azimuthDeg, double polarDeg = 60.0) { orbit_ = glm::dvec2(azimuthDeg, polarDeg); }
     // remoteEvents: physics::Event bits of the MP remote car this tick (RaceLink::takeRemoteEvents).
     void tick(const RaceSession& s, double dt, std::uint32_t remoteEvents = 0);
     // World pass into `viewport` at interpolation factor alpha in [0,1].
@@ -75,7 +76,7 @@ private:
     bool handoff_ = false;
     glm::vec3 micPos_{0}, micRight_{1, 0, 0};
     int flares_ = -1;
-    std::optional<double> orbit_;
+    std::optional<glm::dvec2> orbit_; // showroom azimuth, polar (deg)
 };
 
 } // namespace hr::race

@@ -1,0 +1,1694 @@
+{
+ "name": "career_e2e_rookie_vk",
+ "renderer": "vulkan",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "career_ui_set",
+   "seed": 7,
+   "note": "economy.md / game.md formulas; seed 7 lot/racer draws"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 9
+  },
+  {
+   "op": "ui_key",
+   "text": "ROOKIE"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 12
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_cars"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 5000
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "map_tier",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "penalty_tier",
+   "value": 1
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "new"
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 395
+  },
+  {
+   "op": "ui_click",
+   "x": 135,
+   "y": 395
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_key",
+   "text": "SLEEPER"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.name",
+   "value": "SLEEPER"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.3.sold",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "new",
+   "equals_path": "lot.3.lot_price",
+   "from": "new",
+   "scale": -1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 1468
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "button": 1
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_parts"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "galore"
+  },
+  {
+   "op": "ui_click",
+   "x": 580,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 580,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "used_parts.2.sold",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "E_Distributer_00"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.cur",
+   "value": 19
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "galore",
+   "value": -165
+  },
+  {
+   "op": "ui_click",
+   "button": 35
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "current_car",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "button": 29
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "partstore"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "store"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 424
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 424
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "C_Transmission_01"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.cur",
+   "value": 20
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "store",
+   "value": -300
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "install"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.hours_worked",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "C_Transmission_01"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "E_Distributer_00"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.cur",
+   "value": 3
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.sell_value",
+   "value": 16
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 9
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.hours_worked",
+   "value": 9
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "C_Transmission_00"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "install",
+   "value": 0
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "sell"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    40,
+    149
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 15
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "sell",
+   "value": 16
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "C_Transmission_00"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    40,
+    149
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 15
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "sell",
+   "equals_path": "shelf.1.sell_value",
+   "from": "sell",
+   "plus": 16
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf",
+   "value": []
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "paint: Stock Gloss + decal = B_Paint_00 $100/8h + B_Decal_00 $300/24h; respect +2 +8"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "paint"
+  },
+  {
+   "op": "ui_click",
+   "button": 38
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "paintshop"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$100  8 hours"
+  },
+  {
+   "op": "ui_click",
+   "x": 663,
+   "y": 97
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$400  32 hours"
+  },
+  {
+   "op": "ui_click",
+   "button": 26
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "paint",
+   "value": -400
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "paint",
+   "value": 32
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.gloss",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.decal",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "car_respect",
+   "delta_from": "paint",
+   "value": 10
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "crossing hour 36 ran the weekly refresh and the event generator once"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "week",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.1.week",
+   "value": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "street race 1 (cash): jump start = foul, rewritten to a loss (FUN_00423160): stake lost, losses++"
+  },
+  {
+   "op": "ui_click",
+   "button": 62
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "map"
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Tach"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$50"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "street1"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "street1",
+   "value": -50
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "street1",
+   "value": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$-50 (Cur: $769)"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "+0 (Cur: 13)"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_losses",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_wins",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "street1",
+   "value": -50
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 0
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "map"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "part store: scroll chassis/engine lists (hover auto-repeat), buy Traction Bars II $120 and Cold Air Intake $200"
+  },
+  {
+   "op": "ui_click",
+   "button": 29
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "partstore"
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 271
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "TRACTION BARS KIT II"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "store2"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 484
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 484
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "C_TractionBars_01"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "store2",
+   "value": -120
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 271
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "COLD AIR INTAKE"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 484
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 484
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "E_Intake_01"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "store2",
+   "value": -320
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "inst2"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "installs: 2 h + 2 h; the replaced Ram Air Intake goes back to the shelf (CHASSIS_09 was empty)"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "inst2",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.hours_worked",
+   "value": 13
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "E_Intake_00"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.cur",
+   "value": 67
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.sell_value",
+   "value": 39
+  },
+  {
+   "op": "render_frames",
+   "count": 60
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "street race 2: Goober (TIME 22.0, BET 30): win = +stake, first win +2 respect"
+  },
+  {
+   "op": "ui_click",
+   "button": 62
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Goober"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$30"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "street2"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "street2",
+   "value": -30
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "street2",
+   "value": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$30 (Cur: $479)"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "+2 (Cur: 15)"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "street2",
+   "value": 30
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_wins",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "racer_wins.0",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lifetime_earnings",
+   "value": 30
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "map_tier",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.best_et",
+   "max": 21.0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "best_et",
+   "max": 21.0
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "calendar skip to Saturday 28 of the event week, unregistered -> event shopper; late registration needs 2x fee on hand"
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "skip"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_day",
+   "value": true
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 64
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "week",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "day",
+   "value": 6
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.registered",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "x": 379,
+   "y": 489
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$600"
+  },
+  {
+   "op": "ui_click",
+   "button": 15
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_late_nomoney_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "sub-12 class: $479 >= $300 fee but < 2 x $300 -> no money popup, nothing charged"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.registered",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "skip",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "x": 379,
+   "y": 396
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$100"
+  },
+  {
+   "op": "ui_click",
+   "button": 15
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "20-22 class on race day: charged the undoubled $50"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.registered",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.bracket",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "skip",
+   "value": -50
+  },
+  {
+   "op": "ui_click",
+   "button": 17
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Qualify"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "qualify against the clock (20-22 s window), then three stages; each stage jump-started (foul = stage lost)"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Stage 1"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Done"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$0"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "dragdone"
+  },
+  {
+   "op": "ui_click",
+   "button": 16
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "place = FUN_004193f0(cur 4, q only) = 6: no trophy, prize table(0,6) = 0, +8 h -> week 2 refresh"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.place",
+   "value": 6
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "place_counts",
+   "value": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "dragdone",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 72
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "week",
+   "value": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "weekly refresh while a car is owned: no special/duplicate filtering (FUN_00462930 quirk): Reptomicar + two Car18"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.2.ini",
+   "value": "CarR.ini"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.1.ini",
+   "value": "Car18.ini"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.4.ini",
+   "value": "Car18.ini"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "lot.2.lot_price",
+   "value": 3362
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "used_parts.4.id",
+   "value": "C_Springs_02"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "used_parts.4.price",
+   "value": 165
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "save, quit to the main menu, reload the profile, continue"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "saved"
+  },
+  {
+   "op": "ui_click",
+   "button": 63
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 13
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 11
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "main"
+  },
+  {
+   "op": "career_ui_set",
+   "money": 1,
+   "note": "scribble over the live model: the reload must restore it"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_expect_profiles",
+   "count": 1,
+   "current": 0,
+   "name": "ROOKIE"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "the live model differs from the file: \"save?\" popup, N = load the file"
+  },
+  {
+   "op": "ui_key",
+   "key": "N"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "penaltyTier is clamped to the cached respect level on load (FUN_0045e970); single player never refreshes +0x30 (only FUN_00411540 does), so it stays 1"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 429
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 72
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.0.place",
+   "value": 6
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.0.name",
+   "value": "SLEEPER"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "penalty_tier",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "respect_level",
+   "value": 1
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "Parts Galore (week 2 stock): used Race Springs $165, Hi-Flow Fuel Rail $170, worn Fog Lamps $55 = max(5, trunc(cost*0.55))"
+  },
+  {
+   "op": "ui_click",
+   "button": 40
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_cars"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_lot_week2_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "button": 1
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_parts"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "galore2"
+  },
+  {
+   "op": "ui_click",
+   "x": 312,
+   "y": 304
+  },
+  {
+   "op": "ui_click",
+   "x": 312,
+   "y": 304
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_click",
+   "x": 580,
+   "y": 424
+  },
+  {
+   "op": "ui_click",
+   "x": 580,
+   "y": 424
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_click",
+   "x": 43,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 43,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "galore2",
+   "value": -390
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 39
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "C_Springs_02"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.2.id",
+   "value": "E_FuelRail_01"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.3.id",
+   "value": "B_FogLight_00"
+  },
+  {
+   "op": "ui_click",
+   "button": 35
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "inst3"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    100,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    100,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "inst3",
+   "value": 14
+  },
+  {
+   "op": "render_frames",
+   "count": 60
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "pink slip: cash < stake -> racers slips popup; Y races for the car (no stake taken); a loss removes the car"
+  },
+  {
+   "op": "ui_click",
+   "button": 62
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "pink"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_pinkslip_{backend}.png"
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "pink",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "pink",
+   "value": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "lost car"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars",
+   "value": []
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "has_car",
+   "value": false
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "current_car",
+   "value": -1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "pink",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_losses",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "race_wins",
+   "value": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  }
+ ]
+}

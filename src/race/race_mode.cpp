@@ -1,6 +1,7 @@
 #include "race/race_mode.h"
 
 #include <algorithm>
+#include <format>
 #include <utility>
 
 #include <SDL3/SDL_events.h>
@@ -8,6 +9,7 @@
 #include "audio/engine_sound.h"
 #include "audio/game_sounds.h"
 #include "audio/sound_system.h"
+#include "core/image.h"
 #include "core/log.h"
 #include "game/data.h"
 #include "input/classic.h"
@@ -137,7 +139,13 @@ void RaceMode::simTick()
     if (type == RaceType::Showroom) { // FUN_0041dce0: no race, only the car on the lot; Esc leaves
         paused_ = false;
         if (st.pressed(Action::Escape)) done_ = true;
-        orbit_ += ((st.down(Action::SteerLeft) ? 1.0 : 0.0) - (st.down(Action::SteerRight) ? 1.0 : 0.0)) * dt;
+        // The turntable spins at 5.5 deg/s (0x478808) in the direction of the last stick deflection; a deflection
+        // spins at -clamp(lX, -40, 40) times that (DirectInput lX range +-1000). The port feeds the steer axis.
+        spin_ = spin_ > 0 ? 1.0 : spin_ < 0 ? -1.0 : spin_;
+        if (const double x = st.steer(); x != 0) spin_ = -std::clamp(x * 1000.0, -40.0, 40.0);
+        orbit_ += spin_ * dt * 5.5;
+        if (orbit_ >= 360.0) orbit_ -= 360.0;
+        else if (orbit_ < 0) orbit_ += 360.0;
         view_->setOrbit(orbit_);
         view_->tick(*session_, dt);
         return;
@@ -207,6 +215,13 @@ void RaceMode::simTick()
         if (snd & SndBrakeMedium) engine_->play(C::BrakeMedium);
         if (snd & SndBrakeHard) engine_->play(C::BrakeHard);
     }
+    // FUN_004229d0 ev 1, type 7: winning the Hot Rod Tour final (curStage 3, qualified, stages 1-2 won, week % 48 == 20)
+    // arms the cover sequence (race+0xc = 10). The cheat flag DAT_004bcf94 has no port counterpart.
+    if (!coverChecked_ && session_->setup().type == RaceType::DragStage && session_->state() == 1) {
+        coverChecked_ = true;
+        const auto* c = svc_.career;
+        if (c && c->dragStage() == 3 && c->dragWon()[0] && c->dragWon()[1] && c->dragWon()[2] && c->tourWeek()) cover_ = 10;
+    }
     if (session_->leaveRequested()) leave();
 }
 
@@ -217,6 +232,10 @@ void RaceMode::leave() // FUN_00423160
         result_ = session_->result();
         gLast = {session_->setup().type, session_->state(), result_, true};
         if (svc_.career) svc_.career->applyRaceResult(result_);
+        // FUN_004229d0 ev 1 (player crossed the line): every mode but the quick race enters the best times.
+        if (svc_.recordHiScore && session_->setup().type != RaceType::QuickRace && session_->player().finished() &&
+            result_.playerET > 0.0)
+            svc_.recordHiScore(result_.playerET);
     }
     if (!quit_ && session_->replayWanted()) { // FUN_0041b140 + FUN_004230d0
         session_->startReplay();
@@ -238,8 +257,55 @@ void RaceMode::render(int w, int h, double alpha)
     }
     if (!r.beginFrame(view_->clearColor())) return;
     view_->draw(r, {0, 0, w, h}, *session_, alpha);
-    if (session_->setup().type != RaceType::Showroom) hud_->draw(r, fit4x3(w, h), *session_);
+    if (session_->setup().type != RaceType::Showroom && cover_ <= 1) hud_->draw(r, fit4x3(w, h), *session_);
     r.endFrame();
+    if (cover_ > 1) {
+        --cover_;
+    } else if (cover_ == 1) {
+        cover_ = 0;
+        takeCover();
+    }
+}
+
+void RaceMode::takeCover()
+{
+    auto* c = svc_.career;
+    if (!c || c->profile().covers >= 10) return;
+    std::vector<std::uint8_t> shot;
+    int sw = 0, sh = 0;
+    if (!svc_.renderer->readback(shot, sw, sh) || sw <= 0 || sh <= 0) {
+        core::log::error("race: cover screenshot failed");
+        return;
+    }
+    auto& p = c->profile();
+    // FUN_00467a40: iluScale(800, 600), then ilOverlayImage(template, 0, 0) and ilSaveImage.
+    core::Image img{800, 600, std::vector<std::uint8_t>(800u * 600u * 4u)};
+    for (std::uint32_t y = 0; y < img.height; ++y)
+        for (std::uint32_t x = 0; x < img.width; ++x) {
+            const auto sx = static_cast<std::size_t>(x * static_cast<std::uint32_t>(sw) / img.width);
+            const auto sy = static_cast<std::size_t>(y * static_cast<std::uint32_t>(sh) / img.height);
+            std::copy_n(&shot[(sy * static_cast<std::size_t>(sw) + sx) * 4], 4, &img.rgba[(y * img.width + x) * 4]);
+        }
+    const std::string tpl = std::format("menu\\magazine\\magazine_{:02}.tga", p.covers + 1);
+    std::string err;
+    const auto bytes = svc_.vfs->read(tpl);
+    const auto over = bytes ? core::decodeImage(*bytes, tpl, err) : std::nullopt;
+    if (!over) core::log::error("race: cover template {}: {}", tpl, bytes ? err : std::string("missing"));
+    else
+        for (std::uint32_t y = 0; y < std::min(img.height, over->height); ++y)
+            for (std::uint32_t x = 0; x < std::min(img.width, over->width); ++x) {
+                const std::uint8_t* s = &over->rgba[(y * over->width + x) * 4];
+                std::uint8_t* d = &img.rgba[(y * img.width + x) * 4];
+                for (int k = 0; k < 3; ++k) d[k] = static_cast<std::uint8_t>((s[k] * s[3] + d[k] * (255 - s[3])) / 255);
+                d[3] = 255;
+            }
+    std::string dir = game::getStr(p.coversDir);
+    std::ranges::replace(dir, '\\', '/');
+    const auto path = svc_.saveDir / dir / std::format("COVER{}.JPG", p.covers);
+    if (!core::writeJpg(path, img, 90, err)) core::log::error("race: cover: {}", err);
+    c->awardCover(); // covers += 1 (the original counts the cover even when the file write fails)
+    if (svc_.saveProfile && !svc_.saveProfile()) core::log::error("race: profile save after the cover failed");
+    core::log::info("race: magazine cover {} -> {}", p.covers, path.string());
 }
 
 bool RaceMode::step(int w, int h)

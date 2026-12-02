@@ -808,6 +808,8 @@ void Career::applyStreetResult(const RaceResult& r)
         break;
     case Outcome::Lose:
     case Outcome::Breakdown:
+    case Outcome::Foul: // FUN_00423160 type 2 rewrites state 4 (jump start / lane) and 0 (quit) to 2 before the stats
+    case Outcome::None:
         if (!street_.pinkSlip) {
             street_.delta = -stake;
             ++p_.raceLosses;
@@ -821,7 +823,6 @@ void Career::applyStreetResult(const RaceResult& r)
         p_.money += stake + street_.delta;
         break;
     }
-    default: break; // jump start / out of lane: stake stays lost, no counters
     }
     street_.racer = -1;
 }

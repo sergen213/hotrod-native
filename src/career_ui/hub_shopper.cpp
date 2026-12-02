@@ -563,7 +563,7 @@ public:
         switch (elements()[static_cast<std::size_t>(idx)].rid) {
         case 0: menu_.switchTo(sid::ShopperCars); break;
         case 1: menu_.switchTo(sid::ShopperParts); break;
-        case 0x0a: shopperEventsBack(menu_); break;
+        case 0x0a: back(); break;
         case 0x0b: {
             const auto* e = event();
             auto* c = careerOf(menu_);
@@ -595,10 +595,18 @@ public:
             return;
         }
         if (pr.index) return;
-        if (menu_.keyboard().consume(ui::dik::Escape)) shopperEventsBack(menu_);
+        if (menu_.keyboard().consume(ui::dik::Escape)) back();
     }
 
 private:
+    // FUN_00451660(this) reads this screen's own +0x388, which enter set to the tour event: a tour registered on
+    // race day (calendar skip / map) goes straight to the dragstrip.
+    void back()
+    {
+        hub().shopperEvent = event_;
+        shopperEventsBack(menu_);
+    }
+
     const game::Event* event()
     {
         auto* c = careerOf(menu_);
@@ -606,7 +614,7 @@ private:
         return &c->profile().events[static_cast<std::size_t>(event_)];
     }
 
-    int event_ = -1; // own +0x388 (never exposed to callers: FUN_00451660 then reads event[-1], see hub.cpp)
+    int event_ = -1; // own +0x388 (enter: the next tour event)
     bool nomoney_ = false, yousure_ = false, paint_ = false;
 };
 

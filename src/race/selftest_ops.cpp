@@ -126,6 +126,7 @@ void registerSelfTestOps()
         const Policy policy = policyOf(a);
         const TrackFacts track = activeRace()->session().track();
         const int maxFrames = static_cast<int>(a.value("max_seconds", 90.0) * 60.0);
+        const bool watchFlyover = a.value("watch_flyover", false);
         // shots: [{et | frame | over_frames, path}] (or one "shot"); the last one taken stays the run's final frame.
         json shots = a.value("shots", json::array());
         if (a.contains("shot")) shots.push_back(a["shot"]);
@@ -188,7 +189,8 @@ void registerSelfTestOps()
             put(Action::ShiftUp, d.keys.shiftUp);
             put(Action::Boost, d.keys.nitro);
             put(Action::SteerRight, d.keys.right);
-            put(Action::Skip, d.skip);
+            // "watch_flyover": true keeps the start flyover (like the reference drive.py runs) instead of skipping it.
+            put(Action::Skip, d.skip && !(watchFlyover && s.flyover()));
             if (auto r = draw(due >= 0); !r.ok) return r;
             if (auto r = shoot(); !r.ok) return r;
         }

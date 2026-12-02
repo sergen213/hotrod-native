@@ -1,0 +1,3832 @@
+{
+ "name": "career_e2e_pro",
+ "renderer": "opengl",
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": true
+ },
+ "steps": [
+  {
+   "op": "career_ui_set",
+   "seed": 11,
+   "note": "MOISDNE: the original name cheat (FUN_0045e530) $200000, respect 80, every car but CarS/CarR"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 9
+  },
+  {
+   "op": "ui_key",
+   "text": "MOISDNE"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "value": 200000
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 80
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "map_tier",
+   "value": 0
+  },
+  {
+   "op": "ui_click",
+   "button": 12
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "part store: best engine/chassis part per slot, 30 parts, $29375"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "store"
+  },
+  {
+   "op": "ui_click",
+   "button": 29
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "partstore"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$400"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.0.id",
+   "value": "C_DriveShaft_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$1500"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.1.id",
+   "value": "C_Transmission_03"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$550"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.2.id",
+   "value": "C_Gears_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$1400"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.3.id",
+   "value": "C_TIRES_04"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$475"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.4.id",
+   "value": "C_Rotors_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$1080"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.5.id",
+   "value": "C_Shocks_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$300"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.6.id",
+   "value": "C_Springs_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$220"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.7.id",
+   "value": "C_SwayBars_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$120"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.8.id",
+   "value": "C_TractionBars_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$800"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.9.id",
+   "value": "C_Exhaust_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 514,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 514,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$840"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 364
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 364
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.10.id",
+   "value": "C_Header_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$150"
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 484
+  },
+  {
+   "op": "ui_click",
+   "x": 400,
+   "y": 484
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.11.id",
+   "value": "C_Catalytic_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$8000"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.12.id",
+   "value": "E_Block_10"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$600"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.13.id",
+   "value": "E_Camshaft_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$2100"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.14.id",
+   "value": "E_CylinderHead_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$3200"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.15.id",
+   "value": "E_Turbo_05"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$600"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.16.id",
+   "value": "E_Distributer_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$160"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.17.id",
+   "value": "E_PLUGS_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$1500"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.18.id",
+   "value": "E_Ignition_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$500"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.19.id",
+   "value": "E_IntakeMan_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$200"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.20.id",
+   "value": "E_Intake_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$50"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.21.id",
+   "value": "E_AirFilter_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$700"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.22.id",
+   "value": "E_OILCOOLER_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$580"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.23.id",
+   "value": "E_Radiator_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$850"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.24.id",
+   "value": "E_FI_CARB_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$310"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.25.id",
+   "value": "E_FuelRail_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$180"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.26.id",
+   "value": "E_FuelFilter_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$660"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 244
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.27.id",
+   "value": "E_FuelPump_01"
+  },
+  {
+   "op": "ui_move",
+   "x": 781,
+   "y": 410,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "x": 781,
+   "y": 410,
+   "down": true,
+   "frames": 1
+  },
+  {
+   "op": "career_ui_mouse",
+   "down": false,
+   "frames": 1
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$50"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 304
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 304
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.28.id",
+   "value": "E_OIL_02"
+  },
+  {
+   "op": "ui_move",
+   "x": 780,
+   "y": 20,
+   "frames": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$1300"
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 484
+  },
+  {
+   "op": "ui_click",
+   "x": 680,
+   "y": 484
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "shelf.29.id",
+   "value": "E_N20_02"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "store",
+   "value": -29375
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "install all 30 parts from shelf slot 0: 180.0 h"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "inst"
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_drag",
+   "from": [
+    40,
+    149
+   ],
+   "to": [
+    150,
+    400
+   ]
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "inst",
+   "value": 180.0
+  },
+  {
+   "op": "render_frames",
+   "count": 60
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "test track run"
+  },
+  {
+   "op": "ui_click",
+   "button": 65
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.21.best_et",
+   "max": 9.0
+  },
+  {
+   "op": "render_frames",
+   "count": 30
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "deluxe custom paint (gloss 3) $3000/96 h + decal $300/24 h"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "paint"
+  },
+  {
+   "op": "ui_click",
+   "button": 38
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "paintshop"
+  },
+  {
+   "op": "ui_click",
+   "button": 30
+  },
+  {
+   "op": "ui_click",
+   "x": 663,
+   "y": 97
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$3300  120 hours"
+  },
+  {
+   "op": "ui_click",
+   "button": 26
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "paint",
+   "value": -3300
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "paint",
+   "value": 120
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "cars.21.gloss",
+   "value": 3
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "street win at the country road: the first win lifts total respect over 80 -> map tier 4 at once"
+  },
+  {
+   "op": "ui_click",
+   "button": 62
+  },
+  {
+   "op": "ui_click",
+   "button": 0
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "street1"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_pro_unlock_{backend}.png"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$40 (Cur: $167325)"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "+2 (Cur: 123)"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "map_tier",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "earned_respect",
+   "value": 82
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "total_respect",
+   "value": 123
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "map"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "lakefront (track 4) is open: King of the street"
+  },
+  {
+   "op": "ui_click",
+   "button": 3
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Burn Out"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$400 - Part(PRO CYLINDER HEADS)"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "part bet: a win also takes the racer part (E_CylinderHead_01) onto the shelf"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "partbet"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$400 (Cur: $167325)"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "partbet",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "racer_wins.40",
+   "value": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "racers"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "second draw: King (racer 49, TIME 8.8, BET 500, respect 80) in slot 5"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "ui_key",
+   "key": "Down"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "King"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$500"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "king"
+  },
+  {
+   "op": "ui_click",
+   "button": 19
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "lastminute"
+  },
+  {
+   "op": "ui_click",
+   "button": 7
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "stats"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "King outcome depends on the AI pace (see report); only the stake bookkeeping is asserted"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "king",
+   "min": -500,
+   "max": 500
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "delta_from": "king",
+   "value": 2
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "week 8 event on race day: sub-12 class, late fee check $600, charged $300"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "ev8"
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 316
+  },
+  {
+   "op": "ui_click",
+   "x": 379,
+   "y": 489
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$600"
+  },
+  {
+   "op": "ui_click",
+   "button": 15
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.4.registered",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.4.bracket",
+   "value": 3
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "ev8",
+   "value": -300
+  },
+  {
+   "op": "ui_click",
+   "button": 17
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "qualify (< 12 s) and stage 1 (target 11.0) legal; stages 2/3 jump-started so the place is fixed: s1 only -> 4th"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Done"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "ev8done"
+  },
+  {
+   "op": "ui_click",
+   "button": 16
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.4.place",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "place_counts",
+   "value": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "ev8done",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 324
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "ui_click",
+   "button": 17
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "map"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_events"
+  },
+  {
+   "op": "ui_click",
+   "button": 17
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "map"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "Hot Rod American Drag Race Tour (week 20, title 0): fee $500, $1000 on race day, needs gloss >= 2"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "tour"
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 36
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "shopper_hr"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "week",
+   "value": 20
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "day",
+   "value": 6
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "$5000"
+  },
+  {
+   "op": "ui_click",
+   "button": 11
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Y"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.7.registered",
+   "value": 1
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.7.bracket",
+   "value": 4
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "tour",
+   "value": -500
+  },
+  {
+   "op": "ui_click",
+   "button": 10
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "dragstrip"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "career_ui_race_running"
+  },
+  {
+   "op": "race_drive",
+   "policy": "jump",
+   "max_seconds": 120
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "tour qualified (< 10 s), stages jump-started: 6th, no prize, no cover"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "Done"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "tourdone"
+  },
+  {
+   "op": "ui_click",
+   "button": 16
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "events.7.place",
+   "value": 6
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "covers",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "money",
+   "delta_from": "tourdone",
+   "value": 0
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "hours",
+   "value": 756
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "career / awards screen (calendar AWARDS): raced events with class, place and winnings"
+  },
+  {
+   "op": "ui_click",
+   "button": 46
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "calendar"
+  },
+  {
+   "op": "ui_click",
+   "button": 51
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "career"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "MOISDNE"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "sub 12 sec"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "4th"
+  },
+  {
+   "op": "ui_text_contains",
+   "text": "6th"
+  },
+  {
+   "op": "screenshot",
+   "path": "career_e2e_pro_awards_{backend}.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 683,
+   "y": 368
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "career"
+  },
+  {
+   "op": "render_frames",
+   "count": 1,
+   "note": "save, back to the main menu, load, and compare the whole career state"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_snapshot",
+   "name": "final"
+  },
+  {
+   "op": "ui_click",
+   "button": 63
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 13
+  },
+  {
+   "op": "render_frames",
+   "count": 1
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_click",
+   "button": 11
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "main"
+  },
+  {
+   "op": "ui_key",
+   "key": "Return"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "profile"
+  },
+  {
+   "op": "ui_click",
+   "button": 14
+  },
+  {
+   "op": "render_frames",
+   "count": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "garage"
+  },
+  {
+   "op": "career_ui_expect",
+   "path": "",
+   "snapshot": "final"
+  }
+ ]
+}

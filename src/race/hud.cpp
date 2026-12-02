@@ -213,6 +213,7 @@ void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession
     dc.renderer = &r;
     dc.view = sp.view;
     dc.eye = sp.cameraPosition;
+    dc.anisotropic = false; // overlay: never anisotropic (renderer.anisotropy is a 3D-world enhancement)
     auto pass = [&](std::initializer_list<int> models, bool letters) {
         r.setViewport(rect); // clears depth: every HUD node draws without the z-buffer of the world
         r.setScene(sp);
@@ -229,11 +230,15 @@ void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession
             m.cull = render::CullMode::None;
             m.depthTest = m.depthWrite = false;
             m.lit = m.fog = false;
+            m.anisotropic = false;
             r.draw(it);
         }
     };
-    pass({Cluster, Needle, PlayerBox, OppBox, Countdown, L1, L2, L3, L4, L5, CountdownR, L1R, L2R, L3R, L4R, L5R,
-          Win, Qualified, Lose, Replay},
+    // The cluster first: the reference frames show the tach needle over it (sorting the blended quads by depth
+    // put the cluster on top and hid the needle).
+    pass({Cluster}, false);
+    pass({Needle, PlayerBox, OppBox, Countdown, L1, L2, L3, L4, L5, CountdownR, L1R, L2R, L3R, L4R, L5R, Win,
+          Qualified, Lose, Replay},
          false);
     pass({Disqualified}, true);
     pass({Escape, Fade}, false);

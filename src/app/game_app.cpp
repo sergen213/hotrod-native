@@ -89,6 +89,9 @@ bool GameApp::init(std::string& error)
         rs.sensitivity = options_.get(ui::opt::Sensitivity);
         rs.textureDetailLow = options_.get(ui::opt::TextureDetail) == 0;
         rs.painter = &menu_->painter();
+        rs.saveDir = cfg_.saveDir;
+        rs.saveProfile = [this] { return profiles_ && profiles_->count() > 0 && profiles_->saveCurrent(*career_); };
+        rs.recordHiScore = [this](double et) { hiscores_.insert(career_->profile().name(), et); };
         std::string err;
         race_ = race::RaceMode::create(rs, *setup, winW_, winH_, err);
         if (!race_) hlog::error("race: {}", err);

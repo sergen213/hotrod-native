@@ -148,14 +148,15 @@ TEST(GameCareer, StreetRaceOutcomes)
     auto [crash, stake3] = race(Outcome::Collision, 2);
     (void)stake3;
     EXPECT_EQ(crash, -90); // penaltyTier is 1 from profile creation
-    // Jump start / out of lane (R=4): jump-table entry 0x4535f0 skips everything; the stake paid at the start stays lost.
+    // Jump start / out of lane (R=4): FUN_00423160 case 2 rewrites R 4 (and 0, quit) to 2 before the stats screen,
+    // so a foul is an ordinary loss: stake lost, losses++, no respect.
     const int wins = p.raceWins, losses = p.raceLosses, respect = p.earnedRespect;
     auto [foul, stake4] = race(Outcome::Foul, 3);
     EXPECT_EQ(foul, -stake4);
-    EXPECT_EQ(p.raceLosses, losses);
+    EXPECT_EQ(p.raceLosses, losses + 1);
     EXPECT_EQ(p.raceWins, wins);
     EXPECT_EQ(p.earnedRespect, respect);
-    EXPECT_EQ(c.lastStreetDelta(), 0);
+    EXPECT_EQ(c.lastStreetDelta(), -stake4);
 }
 
 TEST(GameCareer, DragEventPaysPrize)
