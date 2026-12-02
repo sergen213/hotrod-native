@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.hotrodnative.HotRod</id>
+  <id>io.github.sergen213.HotRodNative</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Hot Rod: American Street Drag</name>
@@ -15,11 +15,11 @@
       to choose the folder that contains resource.rod.
     </p>
   </description>
-  <url type="homepage">https://github.com/hotrodnative/hotrod</url>
-  <developer id="io.github.hotrodnative">
+  <url type="homepage">https://github.com/sergen213/hotrod-native</url>
+  <developer id="io.github.sergen213">
     <name>Hot Rod native port contributors</name>
   </developer>
-  <launchable type="desktop-id">io.github.hotrodnative.HotRod.desktop</launchable>
+  <launchable type="desktop-id">io.github.sergen213.HotRodNative.desktop</launchable>
   <provides>
     <binary>hotrod</binary>
   </provides>

@@ -23,7 +23,7 @@ done
 LD_TAG=1-alpha-20251107-1
 LD_SHA256=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/hotrod-appimage"
-APP_ID=io.github.hotrodnative.HotRod
+APP_ID=io.github.sergen213.HotRodNative
 
 if [ -z "${HR_LINUXDEPLOY:-}" ]; then
     HR_LINUXDEPLOY="$CACHE/linuxdeploy-$LD_TAG-x86_64.AppImage"
