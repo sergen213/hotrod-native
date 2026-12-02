@@ -188,6 +188,48 @@ The original only offered 4:3 modes (800x600, 1024x768; screens/display.md). Por
   rate); `FixedStepLoop::measuredFps()` is logged at exit. Measured in the private compositor (60 Hz):
   limit 60 → 60.2–60.7, limit 144 → 143.0–143.7, VSync on → 60.2–60.6 fps on both backends.
 
+## Driver / display matrix (verified, scripts/test-drivers.sh)
+
+`scripts/test-drivers.sh <build> [out] [display:driver...]` runs the GPU self-tests (startup_*, ui_main_menu_*,
+race_quick_*, scene_car_*, career_garage_flow*, display_*) per configuration and compares every screenshot with
+`wayland:hw` using the test's own `compare_backends` thresholds (default min PSNR 35).
+- Drivers: **hw** = radeonsi GL + RADV VK; **sw** = llvmpipe GL (`LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe`)
+  + lavapipe VK (`VK_DRIVER_FILES`; when `vulkan-swrast` is not installed the script extracts the package of the
+  installed mesa version to `~/.cache/hr-lavapipe`, no root); **zink** = GL on zink over RADV
+  (`MESA_LOADER_DRIVER_OVERRIDE=zink`), VK unchanged. AMDVLK is not installed on the test machine (not run).
+- Displays: **wayland** = private kwin (`scripts/test-private.sh`); **x11** = the same kwin with `--xwayland`,
+  `SDL_VIDEODRIVER=x11` (`HR_DISPLAY=x11 scripts/test-private.sh`); **xvfb** = `xvfb-run`, no window manager.
+
+Result (Mesa 26.3.1, RX 7900 XTX, SDL 3.4.22; cell = result and lowest PSNR vs wayland-hw, none = identical or no
+screenshot; `*` = above the GL/VK threshold, see below):
+
+| test | wayland-hw | wayland-sw | wayland-zink | x11-hw | x11-sw | x11-zink | xvfb-sw |
+|---|---|---|---|---|---|---|---|
+| startup_both / _opengl / _vulkan | PASS | PASS 59dB | PASS 86dB (GL) | PASS | PASS 59dB | PASS 86dB (GL) | PASS 59dB |
+| ui_main_menu_both / _gl / _vk | PASS | PASS 58dB | PASS | PASS | PASS 58dB | PASS | PASS 58dB |
+| race_quick_both / _gl / _vk | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| scene_car_both / _gl / _vk | PASS | PASS 53dB | PASS 58dB (GL) | PASS | PASS 53dB | PASS 58dB (GL) | PASS 53dB |
+| career_garage_flow (GL) | PASS | PASS 50dB | PASS 57dB | PASS | PASS 50dB | PASS 57dB | PASS 50dB |
+| career_garage_flow_vk | PASS | PASS 50dB | PASS | PASS | PASS 50dB | PASS | PASS 50dB |
+| display_aspect_garage_gl | PASS | PASS 58dB | PASS 62dB | PASS | PASS 58dB | PASS 62dB | PASS 58dB |
+| display_aspect_garage_vk | PASS | PASS 60dB | PASS | PASS | PASS 60dB | PASS | PASS 60dB |
+| display_aspect_menu | PASS | PASS 60dB | PASS 85dB | PASS | PASS 60dB | PASS 85dB | PASS 60dB |
+| display_aspect_race | PASS | PASS 53dB | PASS 60dB | PASS | PASS 53dB | PASS 60dB | PASS 53dB |
+| display_modes | PASS | PASS* 37dB | PASS 61dB | PASS | PASS* 37dB | PASS 61dB | N/A (no WM) |
+| display_texture_quality | PASS | PASS* 37dB | PASS 60dB | PASS | PASS* 37dB | PASS 60dB | PASS* 37dB |
+
+- X11 and Wayland frames are bit-identical on every driver.
+- `*`: the lavapipe **race** frames (display_modes_race_vulkan, display_texq_*_vulkan) differ from RADV by rmse
+  3.4 (PSNR 37) against the GL/VK `max_rmse` 3.0. The difference is rasterisation coverage on silhouette edges
+  only: 99.9% of the differing pixels vanish under a 3x3 erosion, and outside 1-px-dilated edges the rmse is
+  0.7–0.8. Race frames are dense in high-contrast edges (sky/buildings/cars); RADV GL vs RADV VK on the same frame
+  is already rmse 2.4, llvmpipe GL vs lavapipe VK rmse 2.7 (both within 3.0). Shading, textures, fog and HUD
+  match; not a port bug.
+- xvfb: `display_modes` needs a window manager to switch to fullscreen (`_NET_WM_STATE`); bare Xvfb leaves the
+  window at 1024x768, so it is skipped there (passes under kwin's Xwayland). Hardware drivers on Xvfb: no DRI3, so
+  GL is llvmpipe and RADV reports no presentation support (Vulkan cannot open; `auto` falls back to GL).
+- llvmpipe/lavapipe runs are slow (races ~10x); the whole matrix takes ~45 min.
+
 ## RenderDoc capture of a port race frame (analysis/rdc/)
 
 `tests/renderdoc/race_frame.json` (test track, frame ~570) with the `renderdoc_capture` op (RenderDoc in-app API,
