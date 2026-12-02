@@ -20,8 +20,10 @@ python3 tools/refcompare/refcompare.py compare      # analysis/fidelity/report.t
   week and opponents differ between any two runs. These screens are judged on layout, text, fonts, colours and
   behaviour, not RMSE. The flow pins the reproducible cases (career seed giving the same Country Road racer, the
   blown air filter).
-- Race ETs are owned by physics; differences there (port test track 23.95 s vs original 28.24/30.00 s, quick race
-  13.37 s vs 19.17 s) are listed but not fixed here.
+- Race ETs in the screenshots are not comparable: the reference captures ran uncapped (~1200 fps), and the
+  original's frame-coupled physics runs ~3 s slower there. At the 60 fps cap the port matches the original
+  (stock test track 23.37 vs 23.30 s; six AI opponents within 0.15 s; `tests/data/re/reference_runs.json`,
+  `PhysicsReference.*`).
 
 GL and VK agree on every screen (max 0.1 RMSE apart).
 
