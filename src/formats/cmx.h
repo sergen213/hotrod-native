@@ -31,8 +31,8 @@ enum class ClassId : std::uint32_t {
     ModelInstance = 0x20002,  // cpModelInstance (node that draws a cpMeshModel)
     HierController = 0x20003, // cpHierController (root of every CMX)
     Node = 0x20004,           // cpNode (dummy / attach point)
-    Scene = 0x20005,          // cpScene
-    Camera = 0x20006,         // cpCamera
+    Camera = 0x20005,         // cpCamera (fields 0x1701..0x170c, seen in LVL files)
+    Scene = 0x20006,          // cpScene
     MeshModel = 0x20100,      // cpMeshModel
     Material = 0x20200,       // cpMaterial
     TextureFile = 0x20300,    // cpTextureFile (name only => images/<name>)
