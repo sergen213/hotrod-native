@@ -1,0 +1,56 @@
+// Virtual filesystem: original game layout (loose files + resource.rod ZIP archive) with mod overlays.
+// Lookup is case-insensitive and accepts '\\' or '/' separators, matching the original Windows game.
+// Priority (highest first): user mod directories, loose files in the game directory, resource.rod.
+// Never writes to the game directory.
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace hr::core {
+
+struct FileInfo {
+    std::string path;       // normalised: lowercase, '/' separated, no leading slash
+    std::string originalPath; // as stored in source (case preserved)
+    std::uint64_t size = 0;
+    std::string source;     // "rod:<archive>", "dir:<root>"
+};
+
+class IArchive {
+public:
+    virtual ~IArchive() = default;
+    virtual std::string_view name() const = 0;
+    virtual std::vector<FileInfo> list() const = 0;
+    virtual std::optional<std::vector<std::uint8_t>> read(std::string_view normalisedPath) const = 0;
+    virtual bool contains(std::string_view normalisedPath) const = 0;
+};
+
+// Opens a resource.rod (PKZIP: stored/deflate entries) and validates CRCs on read.
+std::unique_ptr<IArchive> openRodArchive(const std::filesystem::path& file, std::string& error);
+// Loose-directory source (case-insensitive index built once).
+std::unique_ptr<IArchive> openDirectory(const std::filesystem::path& root, std::string& error);
+
+std::string normalisePath(std::string_view p);
+
+class Vfs {
+public:
+    // Mount order = priority order: the first mounted source wins.
+    void mount(std::unique_ptr<IArchive> source);
+    std::optional<std::vector<std::uint8_t>> read(std::string_view path) const;
+    std::optional<std::string> readText(std::string_view path) const;
+    bool exists(std::string_view path) const;
+    // Files under a directory prefix (normalised), optionally recursive; merged across sources.
+    std::vector<FileInfo> list(std::string_view dirPrefix, bool recursive = true) const;
+    const std::vector<std::unique_ptr<IArchive>>& sources() const { return sources_; }
+
+private:
+    std::vector<std::unique_ptr<IArchive>> sources_;
+};
+
+} // namespace hr::core

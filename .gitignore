@@ -1,0 +1,13 @@
+# Original copyrighted game data — never commit
+/_orig/
+/*.zip
+/*.ISO
+# Ghidra projects and raw decompiler output of proprietary binaries
+/ghidra/
+/analysis/
+# Builds
+/build*/
+/dist/
+/out/
+*.AppImage
+__pycache__/

@@ -1,0 +1,22 @@
+find_package(GTest REQUIRED)
+# Every tests/unit/*.cpp compiles into hr_unit_tests; link targets via HR_TEST_LIBS set by modules.
+file(GLOB_RECURSE HR_UNIT_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/unit/*.cpp)
+get_property(HR_TEST_LIBS GLOBAL PROPERTY HR_TEST_LIBS)
+if(HR_UNIT_SOURCES)
+    add_executable(hr_unit_tests ${HR_UNIT_SOURCES})
+    target_link_libraries(hr_unit_tests PRIVATE GTest::gtest_main ${HR_TEST_LIBS})
+    target_compile_definitions(hr_unit_tests PRIVATE HR_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+    include(GoogleTest)
+    # Tests locate the original game via $HR_GAME_DIR, else this default (skip when absent).
+    target_compile_definitions(hr_unit_tests PRIVATE HR_DEFAULT_GAME_DIR="${PROJECT_SOURCE_DIR}/_orig/game")
+    gtest_discover_tests(hr_unit_tests DISCOVERY_TIMEOUT 60)
+endif()
+# Self-test scenarios (JSON) run through the real executable.
+file(GLOB HR_SELFTESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/selftest/*.json)
+if(TARGET hotrod)
+    foreach(t ${HR_SELFTESTS})
+        get_filename_component(n ${t} NAME_WE)
+        add_test(NAME selftest.${n} COMMAND hotrod --self-test ${t})
+        set_tests_properties(selftest.${n} PROPERTIES LABELS selftest)
+    endforeach()
+endif()
