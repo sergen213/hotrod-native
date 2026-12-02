@@ -246,11 +246,12 @@ in retail play.
 
 ## 12. UNKNOWN
 
-- Draw order of overlapping quads inside one scene with z-buffer off. The needle is loaded before the cluster and
-  the lights after the countdown tree, yet the needle (z −0.004) and lights (z −0.0095) must appear on top; the
-  renderer presumably sorts blended quads back to front. Needs a reference capture.
+- (Resolved by the D3D8 trace `analysis/reference/apitrace/frame_race.md` @5540916 and the race reference frames:
+  the needle is drawn after the cluster quads, **unblended** (ALPHABLENDENABLE FALSE, alpha test ≥ 1, fog on) even
+  though its srShader says SRC_ALPHA/ONE (0x80c533, the only alpha-tested SRC_ALPHA/ONE material in the data);
+  the port maps that combination to AlphaTest (scene/model.cpp mapShader) and draws the cluster in its own pass first.)
 - Exact UV/aspect handling of LETTER.CMX glyphs (stretch to square assumed).
 - Opacity at BlackFade key t = 30 (no key stored).
 - `race+0xc` modes that show the cover-shot graphic.
-- No reference screenshot of a race exists yet (`analysis/reference/screens` has only the main menu); all pixel
-  positions here are computed from the projection, not measured.
+- Race reference screenshots now exist (race_tree_*, race_in_progress_*, docs/FIDELITY.md); the cluster, tree, timer
+  boxes and gauges match the computed positions within a few pixels.

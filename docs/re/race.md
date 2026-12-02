@@ -71,6 +71,17 @@ Drag events always use 5. Track lengths are about 400 m from spawn to the FINISH
 The Racers-menu location pictures are registered in index order country, business, mainstreet, river, lakefront
 (`0x454a18..0x454a5d`). [INFERENCE] picture index = location index.
 
+Showroom (type 4, loader `FUN_0041f540`, update `FUN_0041dce0`): the car is placed at SPAWNPOINT01's location only
+(`FUN_0042a400`; the spawn rotation is read but not applied, so the model keeps its own orientation). Camera FOV
+π/180·65 (0x479708·0x4796a0·0x479698), clip 0.05..10000. Each frame the camera sits on a sphere of radius 1.65
+(0x479740) around the spawn location: Cine offset (sin az·sin pol, cos pol, cos az·sin pol), looking at the spawn.
+Azimuth `+0x300` (deg, starts 0) += spin·dt·5.5 (0x478808), wrapped to [0,360); spin `_DAT_004896d0` starts 1.0
+and is reset to ±1 every frame, a joystick X deflection sets it to −clamp(lX,−40,40). Polar `_DAT_004896d8`
+(starts 60°) += 2·lY·dt, clamped [40,80]. Verified against shopper_cars_view / garage_viewcar.
+
+Best times: on the player's finish (ev 1) every type but 5 inserts (profile name, ET) into the best-times list
+`DAT_004a0a70` (`FUN_004265d0` @0x42554f); the reference high-score table holds both test-track runs.
+
 ## 3. Frame order and timing (`FUN_0041d3a0`) [VERIFIED]
 
 1. `dt = now − last` (`+0x258`), clamped to 0.1 s (`[0x477dc8] = 0.1`), and 0 while paused (`+0x2c`).

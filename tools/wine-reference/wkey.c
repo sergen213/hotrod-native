@@ -13,7 +13,7 @@
  *   wkey btn <title-substr> <text>    BM_CLICK the child button whose text contains <text> (installer dialogs)
  *   wkey settext <title> <idx> <text> WM_SETTEXT into the idx-th Edit child
  *   wkey type <text> [title]          type ASCII text as VK/scancode key presses
- *   wkey timed <upshift-ms,...> [brake <release-ms>]  memory-driven timed race driver (see timedRace)
+ *   wkey timed <upshift-ms,...|tach:<x>> [brake <release-ms>]  memory-driven timed race driver (see timedRace; WKEY_WHEELS=1 adds 4 wheel rot_speed[3] + body speed[3] columns, WKEY_TAP=ms)
  *   wkey serve                        read the commands above from stdin, one per line (low latency)
  * Default title: "HotRod" (class GameWin). Title matching is substring, case-sensitive.
  */
@@ -130,10 +130,13 @@ static double rdd(DWORD a) { double v = 0; ReadProcessMemory(g_proc, (void *)a, 
  * topSpeed (double, displayed units) 0x4a07e0. */
 #include <tlhelp32.h>
 /* the game samples the keyboard once per frame: a tap must outlast one frame (30 ms was missed at 30 fps) */
-static void tapE(void) { sendKey(0x45, 0); Sleep(getenv("WKEY_TAP") ? atoi(getenv("WKEY_TAP")) : 60); sendKey(0x45, 1); }
+static DWORD g_eDown; /* non-blocking: released by the poll loop, so no frame is skipped in the log */
+static void tapE(void) { sendKey(0x45, 0); g_eDown = GetTickCount() | 1; }
 static int timedRace(int argc, char **argv) {
     double up[16]; int nUp = 0;
     printf("# timed upshifts_ms=%s", argv[2]);
+    double tachUp = !strncmp(argv[2], "tach:", 5) ? atof(argv[2] + 5) : 0; /* shift on the game's tach 0x2e0 instead */
+    if (tachUp) argv[2] = "";
     for (char *t = strtok(argv[2], ","); t && nUp < 16; t = strtok(NULL, ",")) up[nUp++] = atof(t) / 1000.0;
     int brake = argc > 4 && !strcmp(argv[3], "brake");
     double release = brake ? atof(argv[4]) / 1000.0 : 0;
@@ -145,12 +148,14 @@ static int timedRace(int argc, char **argv) {
     timeBeginPeriod(1);
     printf(" brake=%d release_ms=%.0f\n# t_s gear cap tach speed_0x4c z\n", brake, release * 1000);
     DWORD tLastW = 0, tStart = GetTickCount();
-    int gear1 = 0, nextUp = 0, braking = 0, lastGear = -2, seenCountdown = 0;
-    double lastClock = -1, green = 0, finishT = -1;
+    int gear1 = 0, nextUp = 0, braking = 0, lastGear = -2, seenCountdown = 0, wheels = getenv("WKEY_WHEELS") != 0;
+    DWORD tap = getenv("WKEY_TAP") ? atoi(getenv("WKEY_TAP")) : 60;
+    double lastClock = -1, green = 0, finishT = -1, lastUp = 0;
     for (;;) {
         DWORD now = GetTickCount();
+        if (g_eDown && now - g_eDown >= tap) { sendKey(0x45, 1); g_eDown = 0; }
         if (now - tLastW > 500) { sendKey(0x57, 0); if (braking) sendKey(VK_SPACE, 0); tLastW = now; }
-        if (now - tStart > 120000) { printf("# timeout\n"); break; }
+        if (now - tStart > 300000) { printf("# timeout\n"); break; }
         DWORD race = rd32(0x4bd0ac);
         if (!race) { Sleep(1); continue; }
         DWORD veh = rd32(race + 0x310);
@@ -167,11 +172,24 @@ static int timedRace(int argc, char **argv) {
         double t = clock - green;
         if (!gear1) { tapE(); gear1 = 1; printf("# 1st gear at t=%.4f\n", t); }
         if (braking && t >= release) { sendKey(VK_SPACE, 1); braking = 0; printf("# brake released at t=%.4f\n", t); }
+        if (tachUp && veh && rdf(veh + 0x2e0) >= tachUp && (int)rd32(veh + 0x14c) >= 0 && (int)rd32(veh + 0x14c) < 4 && t - lastUp > 0.5 && !g_eDown) {
+            tapE(); lastUp = t; printf("# upshift (tach %.4f) pressed at t=%.4f\n", rdf(veh + 0x2e0), t);
+        }
         if (nextUp < nUp && t >= up[nextUp]) { tapE(); printf("# upshift %d pressed at t=%.4f (target %.3f)\n", nextUp + 1, t, up[nextUp]); nextUp++; }
         if (clock != lastClock && veh) {
             DWORD jeep = rd32(veh + 0xd4);
             int gear = rd32(veh + 0x14c);
-            printf("%.4f %d %.4f %.4f %.4f %.3f\n", t, gear, rdf(veh + 0x180), rdf(veh + 0x2e0), jeep ? rdf(jeep + 0x4c) : 0.f, rdf(veh + 0x24));
+            printf("%.4f %d %.4f %.4f %.4f %.3f", t, gear, rdf(veh + 0x180), rdf(veh + 0x2e0), jeep ? rdf(jeep + 0x4c) : 0.f, rdf(veh + 0x24));
+            if (wheels && jeep) { /* IVP: wheel_i = *(jeep+0x78+4i), core = *(obj+0xa4), rot_speed float[3] at core+0x38;
+                                     body core = *(*(jeep+0x8)+0xa4), speed float[3] at core+0xa4 */
+                for (int i = 0; i < 4; i++) {
+                    DWORD core = rd32(rd32(jeep + 0x78 + 4 * i) + 0xa4);
+                    for (int k = 0; k < 3; k++) printf(" %.4f", rdf(core + 0x38 + 4 * k));
+                }
+                DWORD bc = rd32(rd32(jeep + 0x8) + 0xa4);
+                for (int k = 0; k < 3; k++) printf(" %.4f", rdf(bc + 0xa4 + 4 * k));
+            }
+            printf("\n");
             if (gear != lastGear) { printf("# gear %d at t=%.4f\n", gear, t); lastGear = gear; }
             lastClock = clock;
         }

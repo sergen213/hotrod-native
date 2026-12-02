@@ -28,7 +28,8 @@ ShaderMapping mapShader(const cmx::ShaderState& s, const cmx::Mesh& mesh)
     const auto src = s.srcBlend(); // ZERO, ONE, SRC_ALPHA, INV_SRC_ALPHA
     const auto dst = s.dstBlend(); // ZERO, ONE, SRC_COLOR, INV_SRC_COLOR, SRC_ALPHA, INV_SRC_ALPHA
     if (src == 1 && dst == 0) m.blend = s.alphaTest() ? BlendMode::AlphaTest : BlendMode::Opaque;
-    else if (dst == 1) m.blend = BlendMode::Additive;                 // SRC_ALPHA/ONE (retail), ONE/ONE
+    // SRC_ALPHA/ONE + alpha test (only HUD_Tach_Needle, 0x80c533) is drawn unblended: trace frame_race @5540916.
+    else if (dst == 1) m.blend = s.alphaTest() ? BlendMode::AlphaTest : BlendMode::Additive; // SRC_ALPHA/ONE, ONE/ONE
     else if (src == 0 && dst == 2) m.blend = BlendMode::Modulate;     // ZERO/SRC_COLOR
     else m.blend = s.alphaTest() && !s.blended() ? BlendMode::AlphaTest : BlendMode::AlphaBlend;
     m.depthTest = s.depthFunc() != 7; // ALWAYS

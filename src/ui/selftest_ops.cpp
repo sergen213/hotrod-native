@@ -12,6 +12,7 @@
 #include "game/career.h"
 #include "save/profile_manager.h"
 #include "save/settings_cfg.h"
+#include "ui/loading.h"
 #include "ui/menu.h"
 
 namespace hr::ui {
@@ -179,6 +180,23 @@ void registerSelfTestOps()
         std::string ids;
         for (int id : m->missingScreens()) ids += std::format(" 0x{:02x}", id);
         return StepResult::fail("not registered:" + ids);
+    });
+    // {"op": "ui_title"}: start the title video (self-tests boot with it off), as at process start.
+    devtools::registerOp("ui_title", [](devtools::Context& c, const json& a) {
+        NEED_MENU;
+        m->setTitleEnabled(true);
+        return frames(c, a.value("frames", 1));
+    });
+    // {"op": "ui_loading", "percent": 10}: one race loading frame (ui/loading.h) read back as the last frame, so
+    // screenshot/compare ops see it (the race load draws these blocking frames without readback).
+    devtools::registerOp("ui_loading", [](devtools::Context& c, const json& a) {
+        NEED_MENU;
+        if (!c.renderer) return StepResult::fail("needs a renderer");
+        if (c.lastFrame.empty())
+            if (auto r = c.renderFrames(1); !r.ok) return r; // the window size
+        LoadingScreen(m->painter()).draw(a.value("percent", 10), c.lastWidth, c.lastHeight);
+        if (!c.renderer->readback(c.lastFrame, c.lastWidth, c.lastHeight)) return StepResult::fail("readback failed");
+        return StepResult::pass();
     });
     devtools::registerOp("ui_compare_reference", [](devtools::Context& c, const json& a) {
         if (!c.renderer) return StepResult::fail("needs a renderer");
