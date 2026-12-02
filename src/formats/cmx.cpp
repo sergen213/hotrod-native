@@ -103,7 +103,7 @@ struct Reader {
     {
         if (std::uint64_t(n) * 4 > d.size() - std::min(p, d.size())) return fail("dword list exceeds file");
         out.resize(n);
-        std::memcpy(out.data(), d.data() + p, std::size_t(n) * 4);
+        if (n) std::memcpy(out.data(), d.data() + p, std::size_t(n) * 4); // memcpy(null, ..., 0) is UB
         p += std::size_t(n) * 4;
         return true;
     }

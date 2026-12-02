@@ -19,12 +19,14 @@ template <class T> bool rd(std::span<const std::uint8_t> d, std::uint64_t off, T
 }
 
 // Follows a sector chain in `table`, concatenating sectors read by `sector(i)`; fails on loops/out of range.
+// `budget` bounds the bytes all chains of one file may produce: a valid file reads each sector about once,
+// while chains that share sectors would otherwise multiply a small file into gigabytes.
 template <class F>
 bool readChain(const std::vector<std::uint32_t>& table, std::uint32_t start, std::size_t sectorSize, F sector,
-               std::vector<std::uint8_t>& out, std::string& error)
+               std::vector<std::uint8_t>& out, std::size_t& budget, std::string& error)
 {
     for (std::size_t n = 0; start != kEndOfChain; ++n) {
-        if (start >= table.size() || n > table.size()) {
+        if (start >= table.size() || n > table.size() || budget < sectorSize) {
             error = std::format("bad sector chain at {}", start);
             return false;
         }
@@ -34,6 +36,7 @@ bool readChain(const std::vector<std::uint32_t>& table, std::uint32_t start, std
             return false;
         }
         out.insert(out.end(), s.begin(), s.end());
+        budget -= sectorSize;
         start = table[start];
     }
     return true;
@@ -71,6 +74,12 @@ std::optional<CompoundFile> parseCompoundFile(std::span<const std::uint8_t> d, s
         return std::nullopt;
     }
     const std::size_t ss = std::size_t(1) << shift, mss = std::size_t(1) << miniShift;
+    const std::size_t fileSectors = d.size() / ss;
+    std::size_t budget = 2 * d.size() + 4 * ss;
+    if (nFat > fileSectors || nDifat > fileSectors) {
+        error = "FAT/DIFAT count exceeds file";
+        return std::nullopt;
+    }
     auto sector = [&](std::uint32_t i) -> std::span<const std::uint8_t> {
         const std::uint64_t off = (std::uint64_t(i) + 1) * ss;
         return off + ss <= d.size() ? d.subspan(off, ss) : std::span<const std::uint8_t>{};
@@ -111,8 +120,8 @@ std::optional<CompoundFile> parseCompoundFile(std::span<const std::uint8_t> d, s
         std::memcpy(fat.data() + base, sec.data(), ss);
     }
     std::vector<std::uint8_t> dir, miniFatBytes;
-    if (!readChain(fat, dirStart, ss, sector, dir, error)) return std::nullopt;
-    if (nMiniFat && !readChain(fat, miniFatStart, ss, sector, miniFatBytes, error)) return std::nullopt;
+    if (!readChain(fat, dirStart, ss, sector, dir, budget, error)) return std::nullopt;
+    if (nMiniFat && !readChain(fat, miniFatStart, ss, sector, miniFatBytes, budget, error)) return std::nullopt;
     std::vector<std::uint32_t> miniFat(miniFatBytes.size() / 4);
     if (!miniFat.empty()) std::memcpy(miniFat.data(), miniFatBytes.data(), miniFat.size() * 4);
 
@@ -130,7 +139,8 @@ std::optional<CompoundFile> parseCompoundFile(std::span<const std::uint8_t> d, s
         std::memcpy(&start, e + 116, 4);
         std::memcpy(&size, e + 120, 4);
         if (ent.type == 5) { // root entry owns the mini stream
-            if (!readChain(fat, start, ss, sector, miniStream, error)) return std::nullopt;
+            miniStream.clear(); // only one root is valid; a repeated one must not append
+            if (!readChain(fat, start, ss, sector, miniStream, budget, error)) return std::nullopt;
         } else if (ent.type == 2) {
             if (size < miniCutoff) {
                 auto mini = [&](std::uint32_t i) -> std::span<const std::uint8_t> {
@@ -138,8 +148,8 @@ std::optional<CompoundFile> parseCompoundFile(std::span<const std::uint8_t> d, s
                     return o + mss <= miniStream.size() ? std::span<const std::uint8_t>(miniStream).subspan(o, mss)
                                                         : std::span<const std::uint8_t>{};
                 };
-                if (!readChain(miniFat, start, mss, mini, ent.data, error)) return std::nullopt;
-            } else if (!readChain(fat, start, ss, sector, ent.data, error)) {
+                if (!readChain(miniFat, start, mss, mini, ent.data, budget, error)) return std::nullopt;
+            } else if (!readChain(fat, start, ss, sector, ent.data, budget, error)) {
                 return std::nullopt;
             }
             if (ent.data.size() < size) {

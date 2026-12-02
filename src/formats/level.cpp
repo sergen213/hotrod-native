@@ -3,6 +3,7 @@
 #include <cstring>
 #include <format>
 #include <map>
+#include <unordered_set>
 #include <unordered_map>
 
 namespace hr::formats::level {
@@ -60,9 +61,16 @@ std::optional<CompactSurface> parseCompactSurface(std::span<const std::uint8_t> 
     }
     std::map<std::uint64_t, std::uint32_t> pointIndex; // absolute point offset -> points index
     std::vector<std::uint64_t> stack{s.ledgetreeRoot};
+    // A ledgetree is a tree with one ledge per leaf: offsets that converge (a DAG) would be walked
+    // exponentially often and duplicate triangles, so a second visit means a corrupt surface.
+    std::unordered_set<std::uint64_t> visited;
     while (!stack.empty()) {
         const std::uint64_t node = stack.back();
         stack.pop_back();
+        if (!visited.insert(node).second) {
+            error = std::format("ledgetree node 0x{:x} reached twice", node);
+            return std::nullopt;
+        }
         std::int32_t right = 0, ledgeRel = 0;
         if (node < 48 || !rd(d, node, right) || !rd(d, node + 4, ledgeRel)) {
             error = std::format("ledgetree node 0x{:x} out of range", node);
@@ -82,6 +90,10 @@ std::optional<CompactSurface> parseCompactSurface(std::span<const std::uint8_t> 
         std::uint16_t ntri = 0;
         if (ledge < 48 || !rd(d, ledge, pointRel) || !rd(d, ledge + 12, ntri)) {
             error = std::format("ledge at {} out of range", ledge);
+            return std::nullopt;
+        }
+        if (!visited.insert(static_cast<std::uint64_t>(ledge) | 1ull << 63).second) {
+            error = std::format("ledge at {} shared by two leaves", ledge);
             return std::nullopt;
         }
         const std::int64_t pointBase = ledge + pointRel;

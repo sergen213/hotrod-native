@@ -51,7 +51,7 @@ std::array<std::uint8_t, 0x180> GameOptions::bytes() const
 
 void GameOptions::fromBytes(const std::uint8_t* data, std::size_t size)
 {
-    std::memcpy(opt.data(), data, std::min<std::size_t>(size, sizeof(opt)));
+    if (size) std::memcpy(opt.data(), data, std::min<std::size_t>(size, sizeof(opt))); // data may be null when empty
 }
 
 bool GameOptions::load(const std::filesystem::path& file)
