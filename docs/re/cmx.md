@@ -180,8 +180,8 @@ interpolation between neighbouring keys (`cpPBAnimation::interpolateVector3` `10
 | 0x20002 | cpModelInstance | 105 | node that draws a mesh |
 | 0x20003 | cpHierController | 85 | root, one per file |
 | 0x20004 | cpNode | 225 | dummy / attach point |
-| 0x20005 | cpScene | 0 | |
-| 0x20006 | cpCamera | 0 | |
+| 0x20005 | cpCamera | 0 | fields 0x1701 Near Clip Range .. 0x170C Projection Type (LVL files) |
+| 0x20006 | cpScene | 0 | |
 | 0x20100 | cpMeshModel | 296 | geometry |
 | 0x20200 | cpMaterial | 158 | |
 | 0x20300 | cpTextureFile | 159 | name only |
