@@ -42,9 +42,12 @@ per-screen results and the known differences. Reverse-engineering notes are in [
    - `HotRod-<version>-x86_64.AppImage`: `chmod +x HotRod-*.AppImage && ./HotRod-*.AppImage`
    - Ubuntu 24.04 / Debian: `sudo apt install ./hotrod-native_<version>_amd64.deb`, then run `hotrod`
    - Arch Linux: `makepkg -si` in `packaging/arch/` (builds the tagged release)
-   - Windows: `HotRod-<version>-windows-x64.zip`: extract it anywhere and run `hotrod.exe`. Settings are kept in
-     `%APPDATA%\hotrod`, saves and logs in `%LOCALAPPDATA%\hotrod`; an installed original under
-     `Program Files (x86)\ValuSoft\Canopy Games` is found automatically.
+   - Windows: `HotRod-<version>-windows-x64-setup.exe` installs per user (no administrator rights) and asks for the
+     game files: your CD image (.iso, or the .zip holding it), an installed Hot Rod folder or the CD, or later. It
+     adds Start menu entries "Hot Rod" and "Hot Rod Launcher"; uninstall from Settings → Apps. Or extract
+     `HotRod-<version>-windows-x64.zip` anywhere and run `hotrod.exe`. Settings are kept in `%APPDATA%\hotrod`,
+     saves and logs in `%LOCALAPPDATA%\hotrod`; an installed original under `Program Files (x86)\ValuSoft\Canopy
+     Games` is found automatically.
 2. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
    `~/Games`, the current directory, an imported CD in `~/.local/share/hotrod/game`). If none is found, a dialog
    asks you to choose the folder that contains `resource.rod`, or to import your CD image (`.iso`, or the `.zip`
@@ -60,8 +63,8 @@ per-screen results and the known differences. Reverse-engineering notes are in [
 **Already installed with Wine?** Nothing to do: the default install path
 `drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag` is found automatically.
 
-**Only the CD or ISO?** Import it without Wine or any other tool: "Import CD image…" in the first-launch dialog,
-"Import ISO/ZIP" in the launcher, or from the command line:
+**Only the CD or ISO?** Import it without Wine or any other tool: the Windows setup's "Game files" page,
+"Import CD image…" in the first-launch dialog, "Import ISO/ZIP" in the launcher, or from the command line:
 
 ```sh
 hotrod --import-game "/path/to/Hot Rod American Street Drag.ISO"   # or the .zip holding the ISO, or the mounted CD
@@ -71,6 +74,7 @@ hotrod --import-game "/path/to/Hot Rod American Street Drag.ISO"   # or the .zip
 The InstallShield cabinets are extracted into the same layout the Windows installer creates (`HotRod.exe`,
 `resource.rod`, `cfg/`, `Images/`, `paintshop/`, `menu/magazine/`, `ogg/`, `videos/`, ...) and the folder is
 remembered as the game folder. Default destination: `~/.local/share/hotrod/game` (`--game-dir <dir>` to change it).
+Given an installed game folder (one holding `resource.rod`), `--import-game` only remembers it; nothing is copied.
 
 Check a game folder: `hotrod --game-dir <dir> --check-data` (verifies `resource.rod` against the retail CRC).
 
@@ -86,8 +90,9 @@ hotrod [options]
   --screenshot-after <frames> <file.png>   render, save a screenshot and exit
   --self-test <scenario.json> [--self-test-report <report.json>]
   --check-data                    validate the game folder (full CRC) and exit
-  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, or
-                                  the mounted CD) into --game-dir (default ~/.local/share/hotrod/game), exit
+  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, the
+                                  mounted CD) into --game-dir (default ~/.local/share/hotrod/game), or
+                                  remember an installed game folder; exit
   --new-profile <name>            create a career profile and exit; a name starting with "Unlocked" (port cheat,
                                   also in the game's new-profile screen) gets every map location and $1,000,000
   --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)

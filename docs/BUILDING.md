@@ -107,6 +107,7 @@ cmake -S . -B build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/min
       -DCMAKE_BUILD_TYPE=Release
 cmake --build build-windows            # -> build-windows/bin/hotrod.exe + SDL3.dll
 cpack --config build-windows/CPackConfig.cmake   # -> dist/HotRod-<version>-windows-x64.zip
+scripts/windows/build-installer.sh dist/HotRod-<version>-windows-x64.zip   # NSIS (makensis) -> ...-setup.exe
 ```
 
 SDL3, glm, nlohmann-json, Vulkan-Headers and GoogleTest come from FetchContent. libstdc++, libgcc, winpthread,
@@ -127,6 +128,13 @@ On Windows, settings live in `%APPDATA%\hotrod\settings.json`; saves, logs and a
 `%LOCALAPPDATA%\hotrod\`. The original install under `<SystemDrive>\Program Files (x86)\ValuSoft\Canopy Games\`
 is found automatically.
 
+The setup (`packaging/windows/hotrod.nsi`) installs per user into `%LOCALAPPDATA%\Programs\Hot Rod` without
+administrator rights, adds Start menu entries ("Hot Rod", "Hot Rod Launcher"), an optional desktop shortcut and an
+entry under Settings → Apps. Its "Game files" page takes the CD image, an installed game folder or the CD and runs
+`hotrod.exe --import-game` on it after installing (or leaves it to the first start). The uninstaller removes the
+installed files by name and never touches saves, settings or imported game files. Unattended:
+`setup.exe /S [/GAME=<iso|zip|folder>]`, `uninstall.exe /S`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml`:
@@ -138,7 +146,8 @@ is found automatically.
 | `appimage` | builds the AppImage, runs `--version`, uploads it as the `HotRod-AppImage` artifact |
 | `deb` | builds the `.deb` with CPack, installs it with apt and runs `hotrod --version`; artifact `HotRod-deb` |
 | `windows` | `archlinux:latest` container, MinGW-w64 cross build and Windows zip; artifact `HotRod-windows` |
-| `release` | on `v*` tags: publishes the AppImage, the `.deb` and the Windows zip as a GitHub release |
+| `windows-setup` | builds the NSIS setup `.exe` from that zip; artifact `HotRod-windows-setup` |
+| `release` | on `v*` tags: publishes the AppImage, the `.deb`, the Windows zip and setup as a GitHub release |
 
 No original game data exists in CI; every data-dependent test skips.
 

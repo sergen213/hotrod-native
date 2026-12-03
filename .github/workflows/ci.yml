@@ -111,10 +111,28 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  windows-setup:
+    name: Windows setup (NSIS)
+    needs: windows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: HotRod-windows
+          path: dist
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: scripts/windows/build-installer.sh dist/HotRod-*-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HotRod-windows-setup
+          path: dist/*-setup.exe
+          if-no-files-found: error
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ubuntu, arch, appimage, deb, windows]
+    needs: [ubuntu, arch, appimage, deb, windows, windows-setup]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -130,4 +148,4 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.AppImage dist/*.deb dist/*.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/*.AppImage dist/*.deb dist/*.zip dist/*-setup.exe --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

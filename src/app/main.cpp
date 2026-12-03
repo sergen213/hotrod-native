@@ -100,8 +100,9 @@ void usage()
         "  --screenshot-after <frames> <file.png>   render, save a screenshot and exit\n"
         "  --self-test <scenario.json> [--self-test-report <report.json>]\n"
         "  --check-data                    validate the game folder (full CRC) and exit\n"
-        "  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, or\n"
-        "                                  the mounted CD) into --game-dir (default ~/.local/share/hotrod/game), exit\n"
+        "  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, the\n"
+        "                                  mounted CD) into --game-dir (default ~/.local/share/hotrod/game), or\n"
+        "                                  remember an installed game folder; exit\n"
         "  --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)\n"
         "  --new-profile <name>            create a career profile in the save folder and exit (name cheats apply;\n"
         "                                  \"Unlocked...\": every map location, $1,000,000)\n"
@@ -566,6 +567,20 @@ int main(int argc, char** argv)
     loadWithOverrides();
 
     if (cli.importGame) {
+        const auto remember = [&](const fs::path& dir) {
+            hr::core::Settings stored; // without the CLI overrides
+            if (!hr::core::loadSettings(settingsPath, stored, err)) stored = {};
+            stored.gameDir = dir.string();
+            if (!hr::core::saveSettings(settingsPath, stored, err)) hlog::warn("game folder not remembered: {}", err);
+        };
+        // An installed game (the folder holding resource.rod) is used in place; nothing is copied.
+        if (std::error_code ec; fs::is_directory(*cli.importGame, ec) && hr::core::looksLikeGameDir(*cli.importGame)) {
+            const fs::path dir = fs::absolute(*cli.importGame).lexically_normal();
+            remember(dir);
+            std::printf("Game folder: %s (saved in %s)\n", dir.string().c_str(), settingsPath.string().c_str());
+            hlog::shutdown();
+            return 0;
+        }
         const fs::path dest = fs::absolute(cli.gameDir.value_or(hr::install::defaultImportDir())).lexically_normal();
         std::printf("Importing %s into %s ...\n", cli.importGame->string().c_str(), dest.string().c_str());
         std::string stage;
@@ -578,10 +593,7 @@ int main(int argc, char** argv)
             hlog::shutdown();
             return 1;
         }
-        hr::core::Settings stored; // without the CLI overrides
-        if (!hr::core::loadSettings(settingsPath, stored, err)) stored = {};
-        stored.gameDir = dest.string();
-        if (!hr::core::saveSettings(settingsPath, stored, err)) hlog::warn("game folder not remembered: {}", err);
+        remember(dest);
         std::printf("Imported %zu files. Game folder: %s (saved in %s)\n", res.files, dest.string().c_str(), settingsPath.string().c_str());
         hlog::shutdown();
         return 0;

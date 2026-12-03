@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.1
+
+- Windows setup: `HotRod-<version>-windows-x64-setup.exe` installs the game for the current user without
+  administrator rights. Its "Game files" page takes your CD image (.iso, or the .zip holding it), an installed Hot
+  Rod folder or the CD, and sets the game up right away. Start menu entries for the game and the launcher, an
+  optional desktop shortcut and an uninstaller under Settings → Apps (it keeps your saves and settings). The
+  portable zip stays available.
+- `--import-game` also accepts an installed game folder and just remembers it.
+
 ## v0.4.0
 
 - Windows version: `HotRod-<version>-windows-x64.zip` (Windows 10/11 x64). Extract it anywhere and run
