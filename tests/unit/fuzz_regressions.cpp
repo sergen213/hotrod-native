@@ -54,6 +54,7 @@ TEST(FuzzRegression, ZipDeclaredSizeBeyondDeflateLimitIsRejected)
     ASSERT_EQ(v.size(), 1u);
     EXPECT_FALSE(v[0].ok);
     EXPECT_NE(v[0].error.find("deflate limit"), std::string::npos) << v[0].error;
+    a.reset(); // Windows cannot delete an open file
     std::filesystem::remove_all(dir);
 }
 

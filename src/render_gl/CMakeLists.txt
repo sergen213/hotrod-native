@@ -13,5 +13,5 @@ add_custom_command(
 
 add_library(hr_render_gl STATIC gl_renderer.cpp ${HR_GL_SHADER_CPP})
 target_include_directories(hr_render_gl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(hr_render_gl PUBLIC hr_render_api PRIVATE hr_render OpenGL::OpenGL)
+target_link_libraries(hr_render_gl PUBLIC hr_render_api PRIVATE hr_render)
 set_property(GLOBAL APPEND PROPERTY HR_TEST_LIBS hr_render_gl)

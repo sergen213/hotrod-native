@@ -5,8 +5,14 @@
 #include <map>
 #include <unordered_map>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 #include <zlib.h>
 
 #include "core/log.h"
@@ -55,6 +61,32 @@ std::uint32_t rd32(const std::uint8_t* p)
            (static_cast<std::uint32_t>(p[2]) << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
 }
 
+#ifdef _WIN32
+int openRead(const fs::path& p) { return ::_wopen(p.c_str(), _O_RDONLY | _O_BINARY | _O_NOINHERIT); }
+void closeFile(int fd) { ::_close(fd); }
+std::int64_t fileSize(int fd) { return ::_lseeki64(fd, 0, SEEK_END); }
+
+bool preadAll(int fd, void* dst, std::size_t n, std::uint64_t off)
+{
+    const auto h = reinterpret_cast<HANDLE>(::_get_osfhandle(fd));
+    auto* d = static_cast<std::uint8_t*>(dst);
+    while (n > 0) {
+        OVERLAPPED ov{}; // positional read, like pread
+        ov.Offset = static_cast<DWORD>(off);
+        ov.OffsetHigh = static_cast<DWORD>(off >> 32);
+        DWORD r = 0;
+        if (!::ReadFile(h, d, static_cast<DWORD>(std::min<std::size_t>(n, 1u << 30)), &r, &ov) || r == 0) return false;
+        d += r;
+        n -= r;
+        off += r;
+    }
+    return true;
+}
+#else
+int openRead(const fs::path& p) { return ::open(p.c_str(), O_RDONLY | O_CLOEXEC); }
+void closeFile(int fd) { ::close(fd); }
+std::int64_t fileSize(int fd) { return ::lseek(fd, 0, SEEK_END); }
+
 bool preadAll(int fd, void* dst, std::size_t n, std::uint64_t off)
 {
     auto* d = static_cast<std::uint8_t*>(dst);
@@ -67,6 +99,7 @@ bool preadAll(int fd, void* dst, std::size_t n, std::uint64_t off)
     }
     return true;
 }
+#endif
 
 // PKZIP reader (APPNOTE 6.3): only what resource.rod uses (stored + deflate, no zip64/encryption).
 class ZipArchive final : public IArchive {
@@ -83,18 +116,18 @@ public:
 
     ~ZipArchive() override
     {
-        if (fd_ >= 0) ::close(fd_);
+        if (fd_ >= 0) closeFile(fd_);
     }
 
     bool open(const fs::path& file, std::string& error)
     {
         name_ = file.filename().string();
-        fd_ = ::open(file.c_str(), O_RDONLY | O_CLOEXEC);
+        fd_ = openRead(file);
         if (fd_ < 0) {
             error = "cannot open " + file.string() + ": " + std::strerror(errno);
             return false;
         }
-        const off_t size = ::lseek(fd_, 0, SEEK_END);
+        const std::int64_t size = fileSize(fd_);
         fileSize_ = size > 0 ? static_cast<std::uint64_t>(size) : 0;
         if (size < 22) {
             error = file.string() + ": too small to be a ZIP archive";
@@ -319,14 +352,14 @@ public:
         auto it = files_.find(normalisePath(p));
         if (it == files_.end()) return std::nullopt;
         const fs::path full = root_ / it->second.originalPath;
-        const int fd = ::open(full.c_str(), O_RDONLY | O_CLOEXEC);
+        const int fd = openRead(full);
         if (fd < 0) {
             log::error("cannot open {}: {}", full.string(), std::strerror(errno));
             return std::nullopt;
         }
-        std::vector<std::uint8_t> out(static_cast<std::size_t>(::lseek(fd, 0, SEEK_END)));
+        std::vector<std::uint8_t> out(static_cast<std::size_t>(fileSize(fd)));
         const bool ok = preadAll(fd, out.data(), out.size(), 0);
-        ::close(fd);
+        closeFile(fd);
         if (!ok) {
             log::error("read error on {}", full.string());
             return std::nullopt;

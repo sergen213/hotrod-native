@@ -192,7 +192,7 @@ bool writePng(const std::filesystem::path& p, const Image& img, std::string& err
     }
     std::error_code ec;
     if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
-    if (!stbi_write_png(p.c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(),
+    if (!stbi_write_png(p.string().c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(),
                         static_cast<int>(img.width * 4))) {
         error = "cannot write " + p.string();
         return false;
@@ -208,7 +208,7 @@ bool writeJpg(const std::filesystem::path& p, const Image& img, int quality, std
     }
     std::error_code ec;
     if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
-    if (!stbi_write_jpg(p.c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(), quality)) {
+    if (!stbi_write_jpg(p.string().c_str(), static_cast<int>(img.width), static_cast<int>(img.height), 4, img.rgba.data(), quality)) {
         error = "cannot write " + p.string();
         return false;
     }

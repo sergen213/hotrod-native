@@ -20,3 +20,10 @@ target_compile_definitions(hr_unshield PRIVATE HAVE_CONFIG_H)
 target_link_libraries(hr_unshield PRIVATE ZLIB::ZLIB)
 target_compile_options(hr_unshield PRIVATE -w)
 set_target_properties(hr_unshield PROPERTIES C_STANDARD 17) # K&R md5c.c: C23 () means (void)
+
+# volk (MIT, github.com/zeux/volk): loads Vulkan at runtime, so the game starts on machines without a Vulkan driver.
+add_library(hr_volk STATIC volk/volk.c)
+target_include_directories(hr_volk SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/volk)
+target_compile_definitions(hr_volk PUBLIC VK_NO_PROTOTYPES)
+target_link_libraries(hr_volk PUBLIC Vulkan::Headers ${CMAKE_DL_LIBS})
+target_compile_options(hr_volk PRIVATE -w)

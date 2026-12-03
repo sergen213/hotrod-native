@@ -12,7 +12,13 @@
 #include <optional>
 #include <string>
 
+#ifdef _WIN32
+#include <clocale>
+#include <process.h>
+#include <windows.h>
+#else
 #include <unistd.h>
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -499,11 +505,29 @@ int createProfile(const std::string& name, const fs::path& gameDir, const hr::co
     return 0;
 }
 
+#ifdef _WIN32
+// hotrod.exe is a GUI-subsystem program: print to the console it was started from (cmd, PowerShell) unless the
+// output is redirected. The manifest makes the code page UTF-8; the CRT locale must agree for path conversions.
+void initWindowsProcess()
+{
+    std::setlocale(LC_CTYPE, ".UTF8");
+    const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    const bool redirected = out && out != INVALID_HANDLE_VALUE && GetFileType(out) != FILE_TYPE_UNKNOWN;
+    if (!redirected && AttachConsole(ATTACH_PARENT_PROCESS)) {
+        [[maybe_unused]] auto* o = std::freopen("CONOUT$", "w", stdout);
+        [[maybe_unused]] auto* e = std::freopen("CONOUT$", "w", stderr);
+    }
+}
+#endif
+
 } // namespace
 
 int main(int argc, char** argv)
 {
     Cli cli;
+#ifdef _WIN32
+    initWindowsProcess();
+#endif
     if (!parseCli(argc, argv, cli)) {
         usage();
         return 2;
@@ -543,7 +567,7 @@ int main(int argc, char** argv)
 
     if (cli.importGame) {
         const fs::path dest = fs::absolute(cli.gameDir.value_or(hr::install::defaultImportDir())).lexically_normal();
-        std::printf("Importing %s into %s ...\n", cli.importGame->c_str(), dest.c_str());
+        std::printf("Importing %s into %s ...\n", cli.importGame->string().c_str(), dest.string().c_str());
         std::string stage;
         const auto res = hr::install::importGame(*cli.importGame, dest, [&](std::string_view s, float) {
             if (s != stage) std::printf("  %s\n", (stage = s).c_str());
@@ -558,7 +582,7 @@ int main(int argc, char** argv)
         if (!hr::core::loadSettings(settingsPath, stored, err)) stored = {};
         stored.gameDir = dest.string();
         if (!hr::core::saveSettings(settingsPath, stored, err)) hlog::warn("game folder not remembered: {}", err);
-        std::printf("Imported %zu files. Game folder: %s (saved in %s)\n", res.files, dest.c_str(), settingsPath.c_str());
+        std::printf("Imported %zu files. Game folder: %s (saved in %s)\n", res.files, dest.string().c_str(), settingsPath.string().c_str());
         hlog::shutdown();
         return 0;
     }

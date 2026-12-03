@@ -22,5 +22,5 @@ target_include_directories(hr_render_vk PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 # Vulkan idiom `VkFooInfo ci{VK_STRUCTURE_TYPE_...}` zero-fills the rest on purpose.
 target_compile_options(hr_render_vk PRIVATE -Wno-missing-field-initializers)
 # hr_render provides canvas.h helpers (cyclic static dependency with hr_render is fine in CMake).
-target_link_libraries(hr_render_vk PUBLIC hr_render_api PRIVATE hr_render Vulkan::Vulkan)
+target_link_libraries(hr_render_vk PUBLIC hr_render_api PRIVATE hr_render hr_volk)
 set_property(GLOBAL APPEND PROPERTY HR_TEST_LIBS hr_render_vk)

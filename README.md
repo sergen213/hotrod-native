@@ -1,8 +1,9 @@
-# Hot Rod: American Street Drag — native Linux port
+# Hot Rod: American Street Drag — native Linux and Windows port
 
-A native Linux reimplementation of **Hot Rod: American Street Drag** (Canopy Games / ValuSoft, 2003), written in
-C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel exactly like the
-original. It runs on **your own copy of the original game**: no game data is included or distributed.
+A native reimplementation of **Hot Rod: American Street Drag** (Canopy Games / ValuSoft, 2003) for Linux and
+Windows, written in C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel
+exactly like the original. It runs on **your own copy of the original game**: no game data is included or
+distributed.
 
 ![Drag race on Country Road with sun shadows](docs/screenshots/race-day.jpg)
 
@@ -32,7 +33,7 @@ per-screen results and the known differences. Reverse-engineering notes are in [
 
 ## Requirements
 
-- Linux x86-64 with a Vulkan 1.3 driver, or OpenGL 4.5 (Mesa, NVIDIA, AMD).
+- Linux x86-64 or Windows 10/11 x64, with a Vulkan 1.3 driver or OpenGL 4.5 (Mesa, NVIDIA, AMD, Intel).
 - The original game: an installed copy (for example under Wine) or the original CD / ISO image.
 
 ## Quick start
@@ -41,6 +42,9 @@ per-screen results and the known differences. Reverse-engineering notes are in [
    - `HotRod-<version>-x86_64.AppImage`: `chmod +x HotRod-*.AppImage && ./HotRod-*.AppImage`
    - Ubuntu 24.04 / Debian: `sudo apt install ./hotrod-native_<version>_amd64.deb`, then run `hotrod`
    - Arch Linux: `makepkg -si` in `packaging/arch/` (builds the tagged release)
+   - Windows: `HotRod-<version>-windows-x64.zip`: extract it anywhere and run `hotrod.exe`. Settings are kept in
+     `%APPDATA%\hotrod`, saves and logs in `%LOCALAPPDATA%\hotrod`; an installed original under
+     `Program Files (x86)\ValuSoft\Canopy Games` is found automatically.
 2. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
    `~/Games`, the current directory, an imported CD in `~/.local/share/hotrod/game`). If none is found, a dialog
    asks you to choose the folder that contains `resource.rod`, or to import your CD image (`.iso`, or the `.zip`

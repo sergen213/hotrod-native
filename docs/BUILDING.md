@@ -96,6 +96,37 @@ cd packaging/arch && makepkg -si
 DESTDIR=/tmp/stage cmake --install build --component hotrod
 ```
 
+## Windows
+
+Cross-compiled from Linux with MinGW-w64 GCC (Arch: `mingw-w64-gcc`; 14 or newer for C++26), into a
+portable zip:
+
+```sh
+scripts/windows/build-deps.sh          # zlib + minimal static FFmpeg -> build-windows-deps/prefix (once, ~20 s)
+cmake -S . -B build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake \
+      -DCMAKE_BUILD_TYPE=Release
+cmake --build build-windows            # -> build-windows/bin/hotrod.exe + SDL3.dll
+cpack --config build-windows/CPackConfig.cmake   # -> dist/HotRod-<version>-windows-x64.zip
+```
+
+SDL3, glm, nlohmann-json, Vulkan-Headers and GoogleTest come from FetchContent. libstdc++, libgcc, winpthread,
+zlib and FFmpeg are linked statically, so the zip holds only `hotrod.exe` and `SDL3.dll`. OpenGL and Vulkan
+are loaded at run time (SDL / volk), so the game starts with either driver missing. The executable is a
+GUI-subsystem program with an embedded manifest (UTF-8 code page, per-monitor DPI) and icon
+(`packaging/windows/`); `--help` and `--version` print to the console it was started from.
+
+Test under Wine with a private prefix (ctest runs the `.exe`s through Wine, set as the cross-compiling emulator;
+`SDL_VIDEODRIVER` must not name a Linux driver):
+
+```sh
+export WINEPREFIX=~/.cache/hotrod-wine/prefix WINEDLLOVERRIDES=winemenubuilder.exe=d WINEDEBUG=-all
+HR_DISPLAY=x11 scripts/test-private.sh build-windows env -u SDL_VIDEODRIVER ctest --test-dir build-windows -j6
+```
+
+On Windows, settings live in `%APPDATA%\hotrod\settings.json`; saves, logs and an imported CD in
+`%LOCALAPPDATA%\hotrod\`. The original install under `<SystemDrive>\Program Files (x86)\ValuSoft\Canopy Games\`
+is found automatically.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml`:
@@ -106,7 +137,8 @@ DESTDIR=/tmp/stage cmake --install build --component hotrod
 | `arch` | `archlinux:latest` container, system GCC and packages |
 | `appimage` | builds the AppImage, runs `--version`, uploads it as the `HotRod-AppImage` artifact |
 | `deb` | builds the `.deb` with CPack, installs it with apt and runs `hotrod --version`; artifact `HotRod-deb` |
-| `release` | on `v*` tags: publishes the AppImage and the `.deb` as a GitHub release |
+| `windows` | `archlinux:latest` container, MinGW-w64 cross build and Windows zip; artifact `HotRod-windows` |
+| `release` | on `v*` tags: publishes the AppImage, the `.deb` and the Windows zip as a GitHub release |
 
 No original game data exists in CI; every data-dependent test skips.
 

@@ -23,7 +23,7 @@
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
 #include <glm/gtc/type_ptr.hpp>
-#include <vulkan/vulkan.h>
+#include <volk.h>
 
 #include "render/canvas.h"
 #include "render/shader_interface.h"
@@ -370,6 +370,14 @@ private:
 
 bool VkRendererImpl::createInstance(std::string& error)
 {
+    // volk: no link-time libvulkan/vulkan-1.dll, so a machine without Vulkan still starts (GL fallback). Same
+    // loader SDL opened for this window.
+    auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
+    if (!gipa) {
+        error = std::string("Vulkan loader: ") + SDL_GetError();
+        return false;
+    }
+    volkInitializeCustom(gipa);
     Uint32 extCount = 0;
     const char* const* sdlExt = SDL_Vulkan_GetInstanceExtensions(&extCount);
     if (!sdlExt) {
@@ -423,6 +431,7 @@ bool VkRendererImpl::createInstance(std::string& error)
         error = "vkCreateInstance failed (" + std::to_string(int(r)) + ")";
         return false;
     }
+    volkLoadInstance(instance_);
     if (haveDebugUtils) {
         setObjectName_ = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
             vkGetInstanceProcAddr(instance_, "vkSetDebugUtilsObjectNameEXT"));

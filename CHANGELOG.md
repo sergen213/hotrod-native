@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.0
+
+- Windows version: `HotRod-<version>-windows-x64.zip` (Windows 10/11 x64). Extract it anywhere and run
+  `hotrod.exe`; it finds an installed original under `Program Files (x86)\ValuSoft\Canopy Games` or imports the CD
+  image like on Linux. OpenGL and Vulkan, LAN multiplayer, the launcher and the title video all work. Settings are
+  kept in `%APPDATA%\hotrod`, saves, logs and an imported CD in `%LOCALAPPDATA%\hotrod`.
+- Linux: the game no longer links against the Vulkan and OpenGL libraries; they are opened at start-up, so a
+  missing Vulkan loader only disables the Vulkan renderer.
+
 ## v0.3.4
 
 - Cars sit on the road with sun shadows on: the original's contact shadow under each car now stays on with the

@@ -10,8 +10,13 @@
 #include <map>
 #include <thread>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+#else
 #include <dlfcn.h>
 #include <unistd.h>
+#endif
 #if __has_include(<renderdoc_app.h>)
 #include <renderdoc_app.h>
 #endif
@@ -60,12 +65,18 @@ void pump(Context& c)
 
 double rssMb()
 {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS pmc{};
+    const double bytes = GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof pmc) ? double(pmc.WorkingSetSize) : 0.0;
+    return bytes / (1024.0 * 1024.0);
+#else
     long pages = 0, resident = 0;
     if (FILE* f = std::fopen("/proc/self/statm", "r")) {
         if (std::fscanf(f, "%ld %ld", &pages, &resident) != 2) resident = 0;
         std::fclose(f);
     }
     return static_cast<double>(resident) * static_cast<double>(sysconf(_SC_PAGESIZE)) / (1024.0 * 1024.0);
+#endif
 }
 
 std::uint32_t validationMessages()

@@ -9,7 +9,6 @@
 #include <map>
 #include <vector>
 
-#define GL_GLEXT_PROTOTYPES 1
 #include <GL/glcorearb.h>
 #include <SDL3/SDL.h>
 
@@ -30,6 +29,21 @@ extern const char* const hr_gl_shader_sprite_frag;
 
 namespace hr::render::gl {
 namespace {
+
+#define HR_GL_FN(type, name) type name = nullptr;
+#include "gl_functions.inc"
+#undef HR_GL_FN
+
+// Returns the first entry point the current context lacks, or nullptr.
+const char* loadGlFunctions()
+{
+    const char* missing = nullptr;
+#define HR_GL_FN(type, name) \
+    if (!(name = reinterpret_cast<type>(SDL_GL_GetProcAddress(#name))) && !missing) missing = #name;
+#include "gl_functions.inc"
+#undef HR_GL_FN
+    return missing;
+}
 
 constexpr GLuint kUboFrame = 0, kUboDraw = 1, kUboSprite = 2;
 constexpr GLuint kUnitBase = 0, kUnitSecond = 1, kUnitEnv = 2, kUnitShadow = 3;
@@ -236,11 +250,20 @@ bool GlRenderer::init(std::string& error)
         return false;
     }
     SDL_GL_MakeCurrent(window_, ctx_);
+    const char* missingFn = loadGlFunctions();
+    if (!glGetIntegerv) {
+        error = "OpenGL: glGetIntegerv not found";
+        return false;
+    }
     GLint major = 0, minor = 0;
     glGetIntegerv(GL_MAJOR_VERSION, &major);
     glGetIntegerv(GL_MINOR_VERSION, &minor);
     if (major * 10 + minor < 45) {
         error = "OpenGL 4.5 core required, got " + std::to_string(major) + "." + std::to_string(minor);
+        return false;
+    }
+    if (missingFn) {
+        error = std::string("OpenGL: driver lacks ") + missingFn;
         return false;
     }
     caps_.deviceName = reinterpret_cast<const char*>(glGetString(GL_RENDERER));

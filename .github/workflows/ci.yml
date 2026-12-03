@@ -93,10 +93,28 @@ jobs:
           path: dist/*.deb
           if-no-files-found: error
 
+  windows:
+    name: Windows x64 (MinGW cross build)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed git
+      - uses: actions/checkout@v7
+      - run: scripts/ci/install-deps-windows-cross.sh
+      - run: scripts/windows/build-deps.sh
+      - run: cmake -S . -B build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/mingw-w64-x86_64.cmake -DCMAKE_BUILD_TYPE=Release -DHR_BUILD_TESTS=OFF
+      - run: cmake --build build-windows
+      - run: cpack --config build-windows/CPackConfig.cmake
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HotRod-windows
+          path: dist/*.zip
+          if-no-files-found: error
+
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ubuntu, arch, appimage, deb]
+    needs: [ubuntu, arch, appimage, deb, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

@@ -15,6 +15,15 @@ namespace fs = std::filesystem;
 
 namespace {
 
+#ifdef _WIN32
+fs::path envPath(const wchar_t* var, const fs::path& fallback)
+{
+    const wchar_t* v = ::_wgetenv(var);
+    return v && *v ? fs::path(v) : fallback;
+}
+
+fs::path home() { return envPath(L"USERPROFILE", fs::temp_directory_path()); }
+#else
 fs::path home()
 {
     const char* h = std::getenv("HOME");
@@ -27,6 +36,7 @@ fs::path xdg(const char* var, const char* fallback)
     if (v && *v && fs::path(v).is_absolute()) return fs::path(v) / "hotrod";
     return home() / fallback / "hotrod";
 }
+#endif
 
 bool ieq(std::string_view a, std::string_view b)
 {
@@ -60,6 +70,7 @@ std::optional<fs::path> searchBelow(const fs::path& root, int maxDepth)
     return std::nullopt;
 }
 
+#ifndef _WIN32
 std::vector<fs::path> globDirs(const fs::path& parent)
 {
     std::vector<fs::path> out;
@@ -68,12 +79,20 @@ std::vector<fs::path> globDirs(const fs::path& parent)
         if (it->is_directory(ec)) out.push_back(it->path());
     return out;
 }
+#endif
 
 } // namespace
 
+#ifdef _WIN32
+// Settings roam with the profile; saves, the imported game and logs stay on this machine.
+fs::path configDir() { return envPath(L"APPDATA", home() / "AppData/Roaming") / "hotrod"; }
+fs::path dataDir() { return envPath(L"LOCALAPPDATA", home() / "AppData/Local") / "hotrod"; }
+fs::path stateDir() { return dataDir(); }
+#else
 fs::path configDir() { return xdg("XDG_CONFIG_HOME", ".config"); }
 fs::path dataDir() { return xdg("XDG_DATA_HOME", ".local/share"); }
 fs::path stateDir() { return xdg("XDG_STATE_HOME", ".local/state"); }
+#endif
 fs::path saveDir() { return dataDir() / "saves"; }
 fs::path modsDir() { return dataDir() / "mods"; }
 fs::path logDir() { return stateDir() / "logs"; }
@@ -165,6 +184,9 @@ GameDirSearch findGameDir(const std::optional<fs::path>& cliDir, const std::opti
     }
     const fs::path h = home();
     std::vector<std::pair<fs::path, std::string>> prefixes; // drive_c roots
+#ifdef _WIN32
+    prefixes.emplace_back(envPath(L"SystemDrive", L"C:").native() + L"\\", "Windows");
+#else
     prefixes.emplace_back(h / ".wine/drive_c", "wine prefix ~/.wine");
     for (const auto& steam : {h / ".local/share/Steam/steamapps/compatdata", h / ".steam/steam/steamapps/compatdata"})
         for (const auto& app : globDirs(steam)) prefixes.emplace_back(app / "pfx/drive_c", "proton prefix " + app.string());
@@ -173,6 +195,7 @@ GameDirSearch findGameDir(const std::optional<fs::path>& cliDir, const std::opti
         for (const auto& g : globDirs(base)) prefixes.emplace_back(g / "drive_c", "heroic prefix " + g.string());
     for (const auto& base : {h / ".local/share/bottles/bottles", h / ".var/app/com.usebottles.bottles/data/bottles/bottles"})
         for (const auto& g : globDirs(base)) prefixes.emplace_back(g / "drive_c", "bottles prefix " + g.string());
+#endif
 
     std::error_code ec;
     // Retail InstallShield target (data1.hdr): <ProgramFiles>\ValuSoft\Canopy Games\Hot Rod American Street Drag.

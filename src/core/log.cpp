@@ -8,9 +8,16 @@
 #include <cstring>
 #include <mutex>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <sys/stat.h>
+#include <windows.h>
+#else
 #include <execinfo.h>
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 namespace hr::core::log {
 
@@ -42,9 +49,71 @@ void rotate(const fs::path& dir, int keep)
 
 void writeRaw(int fd, const char* s)
 {
+#ifdef _WIN32
+    if (fd >= 0) ::_write(fd, s, static_cast<unsigned>(std::strlen(s)));
+#else
     if (fd >= 0) [[maybe_unused]] auto r = ::write(fd, s, std::strlen(s));
+#endif
 }
 
+#ifdef _WIN32
+// Unwinds ctx with the x64 unwind tables (.pdata); frames print as module+offset (addr2line -e hotrod.exe).
+void writeCrash(const char* header, CONTEXT ctx)
+{
+    int crashFd = -1;
+    if (g_crashDir[0]) {
+        char path[4200];
+        std::snprintf(path, sizeof path, "%s/crash-%lld.log", g_crashDir.data(), static_cast<long long>(::time(nullptr)));
+        crashFd = ::_open(path, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY | _O_NOINHERIT, _S_IREAD | _S_IWRITE);
+    }
+    const int fds[3] = {2, g_fileFd.load(), crashFd};
+    for (int fd : fds) writeRaw(fd, header);
+    for (int i = 0; i < 64 && ctx.Rip; ++i) {
+        HMODULE mod = nullptr;
+        char name[MAX_PATH] = "?";
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               reinterpret_cast<LPCSTR>(ctx.Rip), &mod))
+            GetModuleFileNameA(mod, name, sizeof name);
+        const char* base = std::strrchr(name, '\\');
+        char line[MAX_PATH + 64];
+        std::snprintf(line, sizeof line, "  #%02d %s+0x%llx\n", i, base ? base + 1 : name,
+                      static_cast<unsigned long long>(ctx.Rip - reinterpret_cast<DWORD64>(mod)));
+        for (int fd : fds) writeRaw(fd, line);
+        DWORD64 imageBase = 0;
+        if (auto* fn = RtlLookupFunctionEntry(ctx.Rip, &imageBase, nullptr)) {
+            void* handlerData = nullptr;
+            DWORD64 frame = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, ctx.Rip, fn, &ctx, &handlerData, &frame, nullptr);
+        } else if (ctx.Rsp) { // leaf function: return address on top of the stack
+            ctx.Rip = *reinterpret_cast<DWORD64*>(ctx.Rsp);
+            ctx.Rsp += 8;
+        } else {
+            break;
+        }
+    }
+    for (int fd : fds)
+        if (fd >= 0) ::_commit(fd);
+    if (crashFd >= 0) ::_close(crashFd);
+}
+
+LONG WINAPI crashFilter(EXCEPTION_POINTERS* ep)
+{
+    char header[160];
+    std::snprintf(header, sizeof header, "\n*** FATAL exception 0x%08lx at %p — backtrace:\n",
+                  ep->ExceptionRecord->ExceptionCode, ep->ExceptionRecord->ExceptionAddress);
+    writeCrash(header, *ep->ContextRecord);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void abortHandler(int sig)
+{
+    CONTEXT ctx{};
+    RtlCaptureContext(&ctx);
+    writeCrash("\n*** FATAL signal SIGABRT — backtrace:\n", ctx);
+    std::signal(sig, SIG_DFL);
+    ::raise(sig);
+}
+#else
 void crashHandler(int sig)
 {
     void* frames[64];
@@ -69,6 +138,7 @@ void crashHandler(int sig)
     std::signal(sig, SIG_DFL);
     ::raise(sig);
 }
+#endif
 
 } // namespace
 
@@ -88,9 +158,13 @@ void init(const Options& opts)
     fs::create_directories(opts.directory, ec);
     rotate(opts.directory, std::max(1, opts.keepFiles));
     g_path = opts.directory / "hotrod.log";
+#ifdef _WIN32
+    g_file = ::_wfopen(g_path.c_str(), L"w");
+#else
     g_file = std::fopen(g_path.c_str(), "w");
+#endif
     if (!g_file) {
-        std::fprintf(stderr, "[warn] cannot open log file %s\n", g_path.c_str());
+        std::fprintf(stderr, "[warn] cannot open log file %s\n", g_path.string().c_str());
         g_path.clear();
         return;
     }
@@ -148,9 +222,14 @@ std::uint64_t count(Level l) { return l == Level::Off ? 0 : g_counts[static_cast
 
 void installCrashHandler()
 {
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(crashFilter);
+    std::signal(SIGABRT, abortHandler);
+#else
     void* warm[1];
     ::backtrace(warm, 1); // loads libgcc_s now, not inside the handler
     for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL}) std::signal(sig, crashHandler);
+#endif
 }
 
 } // namespace hr::core::log

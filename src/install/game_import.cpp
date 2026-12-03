@@ -26,7 +26,11 @@ struct FileCloser {
 };
 using File = std::unique_ptr<std::FILE, FileCloser>;
 
+#ifdef _WIN32
+File openFile(const fs::path& p, const char* mode) { return File(::_wfopen(p.c_str(), fs::path(mode).c_str())); }
+#else
 File openFile(const fs::path& p, const char* mode) { return File(std::fopen(p.c_str(), mode)); }
+#endif
 
 std::string lower(std::string_view s)
 {
@@ -482,7 +486,7 @@ ImportResult importGame(const fs::path& source, const fs::path& dest, const Prog
     if (!hdr) return res;
 
     unshield_set_log_level(UNSHIELD_LOG_LEVEL_LOWEST);
-    const std::unique_ptr<Unshield, void (*)(Unshield*)> cab(unshield_open(hdr->c_str()), unshield_close);
+    const std::unique_ptr<Unshield, void (*)(Unshield*)> cab(unshield_open(hdr->string().c_str()), unshield_close);
     if (!cab) {
         res.error = "Cannot read the InstallShield cabinets" + std::string(kNotHotRod);
         return res;
@@ -533,7 +537,7 @@ ImportResult importGame(const fs::path& source, const fs::path& dest, const Prog
             }
             if (progress) progress("Extracting game files", static_cast<float>(done) / static_cast<float>(total));
             fs::create_directories(out.parent_path(), ec);
-            if (!unshield_file_save(cab.get(), idx, out.c_str())) {
+            if (!unshield_file_save(cab.get(), idx, out.string().c_str())) {
                 const auto space = fs::space(dest, ec);
                 res.error = !ec && space.available < unshield_file_size(cab.get(), idx) + (1u << 20)
                                 ? "Not enough disk space in " + dest.string()
