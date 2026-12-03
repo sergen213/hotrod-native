@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.2
+
+- Confine mouse works with the SDL 3.2 bundled in the AppImage: a grab requested before the window has focus
+  takes effect when it gains focus.
+
 ## v0.2.1
 
 - Confine mouse is re-applied only while the window has focus after a live settings change.
