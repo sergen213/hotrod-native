@@ -73,6 +73,8 @@ public:
 
     // display.pauseOnFocusLoss: while another window has the focus nothing is simulated, drawn or mixed.
     bool focusPaused() const { return focusPaused_; }
+    // Keyboard focus as the last window focus event told the game (true until the first one).
+    bool windowFocused() const { return focused_; }
     const audio::Mixer& mixer() const { return mixer_; }
     bool audioPaused() const { return device_.paused(); }
 
@@ -106,6 +108,8 @@ private:
     int winW_ = 800, winH_ = 600;
     bool shot_ = false; // ScreenShot key: save the next presented frame
     bool focusPaused_ = false;
+    bool focused_ = true;
+    std::uint32_t focusWindow_ = 0; // window of the last focus event
 };
 
 } // namespace hr::app

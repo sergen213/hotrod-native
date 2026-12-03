@@ -566,6 +566,15 @@
    "max_rmse": 0.5
   },
   {
+   "op": "app_focus_event",
+   "gained": true,
+   "comment": "the game has the keyboard focus (a hidden/background test window may never get it from the compositor)"
+  },
+  {
+   "op": "app_expect",
+   "mouse_grab": false
+  },
+  {
    "op": "ui_click",
    "x": 712,
    "y": 467,

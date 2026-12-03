@@ -147,6 +147,8 @@ void GameApp::handleEvent(const SDL_Event& e)
     if (e.type == SDL_EVENT_JOYSTICK_ADDED) pinAnyDeviceJoystickBindings();
     if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
         const bool gained = e.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
+        focused_ = gained;
+        focusWindow_ = e.window.windowID;
         // input.confineMouse: the pointer is free while another window has the focus.
         if (SDL_Window* w = SDL_GetWindowFromID(e.window.windowID)) SDL_SetWindowMouseGrab(w, gained && settings_.input.confineMouse);
         const bool pause = !gained && settings_.display.pauseOnFocusLoss;
@@ -177,6 +179,10 @@ void GameApp::frame(double dt, int winW, int winH)
 
 void GameApp::settingsChanged()
 {
+    // input.confineMouse changed (or the window was re-created): grab only while the game has the focus, the same rule
+    // as the focus events.
+    if (SDL_Window* w = focusWindow_ ? SDL_GetWindowFromID(focusWindow_) : nullptr)
+        SDL_SetWindowMouseGrab(w, focused_ && settings_.input.confineMouse);
     if (race_)
         race_->applySettings(options_.get(ui::opt::TextureDetail) == 0, settings_.renderer.fogDistance,
                              settings_.display.hudLayout == "wide");

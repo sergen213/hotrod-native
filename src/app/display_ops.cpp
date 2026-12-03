@@ -474,8 +474,11 @@ StepResult opAppKey(Context& c, const json& a)
 }
 
 // {"race": bool, "paused": bool, "options_over_race": bool, "backend": "opengl|vulkan", "msaa": n, "width": w,
-//  "height": h (window pixels), "vsync": bool, "mode": "...", "mouse_grab": bool (SDL window state), "race_fog": x,
+//  "height": h (window pixels), "vsync": bool, "mode": "...", "mouse_grab": bool, "race_fog": x,
 //  "race_hud_wide": bool (what the running race uses)}: the running game and session (each key optional).
+// mouse_grab is input.confineMouse as the game must request it: the window's requested grab (SDL_WINDOW_MOUSE_GRABBED)
+// equals mouse_grab while the game has the keyboard focus and is off while it has not (the compositor may take the focus
+// from a test window at any time; SDL only makes the request effective on a focused window).
 StepResult opAppExpect(Context& c, const json& a)
 {
     auto* s = sessionOf(c);
@@ -485,12 +488,14 @@ StepResult opAppExpect(Context& c, const json& a)
     s->pixelSize(pw, ph);
     const auto& st = *c.settings;
     const std::string be(render::backendName(c.renderer->backend())), mode(platform::windowModeName(s->window->mode()));
-    const bool grab = SDL_GetWindowMouseGrab(s->window->handle());
+    const bool grab = (SDL_GetWindowFlags(s->window->handle()) & SDL_WINDOW_MOUSE_GRABBED) != 0; // requested
+    const bool focused = g_game->windowFocused();
     const std::string msg = std::format("race {} paused {} over-race {} fog {} hud-wide {} | {} {} {}x{} msaa {} vsync {} "
-                                        "grab {} screen 0x{:02x}",
+                                        "grab {} (effective {}, focused {}) screen 0x{:02x}",
                                         race != nullptr, race && race->paused(), g_game->racePaused(),
                                         race ? race->fogScale() : 0.0f, race && race->hudWide(), be, mode, pw, ph,
-                                        st.renderer.msaa, st.renderer.vsync, grab, g_game->menu().current());
+                                        st.renderer.msaa, st.renderer.vsync, grab,
+                                        SDL_GetWindowMouseGrab(s->window->handle()), focused, g_game->menu().current());
     const bool ok = (!a.contains("race") || a["race"].get<bool>() == (race != nullptr)) &&
                     (!a.contains("paused") || (race && a["paused"].get<bool>() == race->paused())) &&
                     (!a.contains("options_over_race") || a["options_over_race"].get<bool>() == g_game->racePaused()) &&
@@ -499,7 +504,7 @@ StepResult opAppExpect(Context& c, const json& a)
                     (!a.contains("msaa") || a["msaa"].get<int>() == st.renderer.msaa) &&
                     (!a.contains("vsync") || a["vsync"].get<bool>() == st.renderer.vsync) &&
                     (!a.contains("width") || a["width"].get<int>() == pw) && (!a.contains("height") || a["height"].get<int>() == ph) &&
-                    (!a.contains("mouse_grab") || a["mouse_grab"].get<bool>() == grab) &&
+                    (!a.contains("mouse_grab") || (a["mouse_grab"].get<bool>() && focused) == grab) &&
                     (!a.contains("race_fog") || (race && std::abs(a["race_fog"].get<float>() - race->fogScale()) < 1e-4f)) &&
                     (!a.contains("race_hud_wide") || (race && a["race_hud_wide"].get<bool>() == race->hudWide()));
     return ok ? StepResult::pass(msg) : StepResult::fail(msg);
@@ -526,6 +531,20 @@ StepResult opFrameRate(Context& c, const json& a)
     const std::string msg = std::format("fps limit {} -> measured {:.1f} fps over {} frames", c.settings->display.fpsLimit,
                                         fps, loop.frames());
     return fps >= r[0] && fps <= r[1] ? StepResult::pass(msg) : StepResult::fail(msg);
+}
+
+// {"gained": true}: a window focus event through SDL's queue (what the compositor sends), handled by the game.
+StepResult opFocusEvent(Context& c, const json& a)
+{
+    auto* s = sessionOf(c);
+    if (!s || !s->window) return StepResult::fail("no session");
+    SDL_Event e{};
+    e.type = a.value("gained", true) ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+    e.window.timestamp = SDL_GetTicksNS();
+    e.window.windowID = s->window->id();
+    SDL_PushEvent(&e);
+    pump(c);
+    return StepResult::pass(g_game && g_game->windowFocused() ? "focused" : "unfocused");
 }
 
 StepResult opValidationClean(Context& c, const json&)
@@ -589,6 +608,7 @@ void registerDisplaySelfTestOps(GameApp* game)
     devtools::registerOp("app_key", opAppKey);
     devtools::registerOp("app_expect", opAppExpect);
     devtools::registerOp("app_frame_rate", opFrameRate);
+    devtools::registerOp("app_focus_event", opFocusEvent);
 }
 
 } // namespace hr::app
