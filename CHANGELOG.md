@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.2.0
+
+- In-game graphics settings: Options > Video and a new More page (also from the race pause menu: Esc, then O) with
+  renderer, resolution, window mode, VSync, FPS limit, anti-aliasing, anisotropy, fog distance, race HUD layout,
+  menu scaling, pause when unfocused and confine mouse. Every change applies at once, including switching between
+  OpenGL and Vulkan mid-race; no restart.
+- Smooth at any refresh rate: cameras, HUD needles, smoke, flyover, showroom orbit and menu animations interpolate
+  between the 60 Hz simulation steps; race results are identical at 30, 60, 144, 240 fps and uncapped.
+- Widescreen: loading fade and magazine cover fixed for wide screens; optional HUD at the screen edges.
+- F12 screenshots (as in the original), saved to `saves/ScreenShots`.
+- Roster test: every car (including cheat cars) rendered and raced on the test track and the drag strip.
+- Tested on radeonsi/RADV, llvmpipe/lavapipe and zink, on Wayland and X11.
+- Source comments and RE docs name the original functions (`docs/re/symbols.md`).
+
 ## v0.1.0
 
 First playable release. Needs your own copy of the original game (installed under Wine, or imported from the CD/ISO
