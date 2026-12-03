@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1
+
+- Confine mouse is re-applied only while the window has focus after a live settings change.
+
 ## v0.2.0
 
 - In-game graphics settings: Options > Video and a new More page (also from the race pause menu: Esc, then O) with
