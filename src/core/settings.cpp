@@ -27,13 +27,16 @@ std::string settingsToJson(const Settings& s)
     json j;
     j["renderer"] = {{"backend", s.renderer.backend},     {"vsync", s.renderer.vsync},
                      {"validation", s.renderer.validation}, {"msaa", s.renderer.msaa},
-                     {"anisotropy", s.renderer.anisotropy}};
+                     {"anisotropy", s.renderer.anisotropy}, {"fogDistance", s.renderer.fogDistance},
+                     {"uiFilter", s.renderer.uiFilter}};
     j["display"] = {{"width", s.display.width},     {"height", s.display.height}, {"mode", s.display.mode},
-                    {"display", s.display.display}, {"fpsLimit", s.display.fpsLimit}, {"simHz", s.display.simHz}};
+                    {"display", s.display.display}, {"fpsLimit", s.display.fpsLimit}, {"simHz", s.display.simHz},
+                    {"hudLayout", s.display.hudLayout}, {"pauseOnFocusLoss", s.display.pauseOnFocusLoss}};
     j["audio"] = {{"master", s.audio.master}, {"music", s.audio.music}, {"sfx", s.audio.sfx},
                   {"voice", s.audio.voice},   {"device", s.audio.device}};
     j["input"] = {{"steeringDeadzone", s.input.steeringDeadzone}, {"pedalDeadzone", s.input.pedalDeadzone},
-                  {"steeringSensitivity", s.input.steeringSensitivity}, {"bindingsFile", s.input.bindingsFile}};
+                  {"steeringSensitivity", s.input.steeringSensitivity}, {"bindingsFile", s.input.bindingsFile},
+                  {"confineMouse", s.input.confineMouse}};
     j["gameDir"] = s.gameDir;
     j["modDirs"] = s.modDirs;
     return j.dump(2);
@@ -50,6 +53,8 @@ bool settingsFromJson(std::string_view text, Settings& s, std::string& error)
             get(*r, "validation", s.renderer.validation);
             get(*r, "msaa", s.renderer.msaa);
             get(*r, "anisotropy", s.renderer.anisotropy);
+            get(*r, "fogDistance", s.renderer.fogDistance);
+            get(*r, "uiFilter", s.renderer.uiFilter);
         }
         if (auto d = j.find("display"); d != j.end()) {
             get(*d, "width", s.display.width);
@@ -58,6 +63,8 @@ bool settingsFromJson(std::string_view text, Settings& s, std::string& error)
             get(*d, "display", s.display.display);
             get(*d, "fpsLimit", s.display.fpsLimit);
             get(*d, "simHz", s.display.simHz);
+            get(*d, "hudLayout", s.display.hudLayout);
+            get(*d, "pauseOnFocusLoss", s.display.pauseOnFocusLoss);
         }
         if (auto a = j.find("audio"); a != j.end()) {
             get(*a, "master", s.audio.master);
@@ -71,6 +78,7 @@ bool settingsFromJson(std::string_view text, Settings& s, std::string& error)
             get(*i, "pedalDeadzone", s.input.pedalDeadzone);
             get(*i, "steeringSensitivity", s.input.steeringSensitivity);
             get(*i, "bindingsFile", s.input.bindingsFile);
+            get(*i, "confineMouse", s.input.confineMouse);
         }
         get(j, "gameDir", s.gameDir);
         get(j, "modDirs", s.modDirs);

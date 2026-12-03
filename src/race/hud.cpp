@@ -74,7 +74,8 @@ void Hud::restart(bool replay)
         m_[CountdownR]->setHidden(false);
     }
     for (auto& m : m_) m->setTime(0);
-    fade_ = 0;
+    fade_ = fadePrev_ = 0;
+    needlePrev_ = needleCur_ = treePrev_ = treeCur_ = 0;
     bannerT_ = 0;
     bannerLatched_ = false;
     lightsLatched_ = 0;
@@ -94,10 +95,12 @@ void Hud::update(const RaceSession& s, double dt)
     const double e = 180.0 - 30.0 * s.clock().countdown();
     const int tree = replay_ ? CountdownR : Countdown, l1 = replay_ ? L1R : L1;
     auto& t = *m_[static_cast<std::size_t>(tree)];
-    if (e < 0) t.setTime(0);
-    else if (e < 27) t.setTime(e * 0.5556);
-    else if (e < 151) t.setTime(15);
-    else if (e < 180) t.setTime((e - 151) * 0.5556 + 30);
+    treePrev_ = treeCur_;
+    if (e < 0) treeCur_ = 0;
+    else if (e < 27) treeCur_ = e * 0.5556;
+    else if (e < 151) treeCur_ = 15;
+    else if (e < 180) treeCur_ = (e - 151) * 0.5556 + 30;
+    t.setTime(treeCur_);
     t.setHidden(e >= 180);
     static constexpr double kLight[4] = {27, 58, 89, 120};
     for (; lightsLatched_ < 4 && e >= kLight[lightsLatched_]; ++lightsLatched_)
@@ -107,10 +110,13 @@ void Hud::update(const RaceSession& s, double dt)
     if (e >= 151)
         for (int i = 0; i < 5; ++i) m_[static_cast<std::size_t>(l1 + i)]->setHidden(true);
 
-    m_[Needle]->setTime(s.needle());
+    needlePrev_ = needleCur_;
+    needleCur_ = s.needle();
+    m_[Needle]->setTime(needleCur_);
 
     // Loading fade 00427e50: +dt*30 per frame, hidden at the animation end (60).
     if (!m_[Fade]->hidden()) {
+        fadePrev_ = fade_;
         fade_ += dt * 30.0;
         m_[Fade]->setTime(fade_);
         if (fade_ >= 60.0) m_[Fade]->setHidden(true);
@@ -169,8 +175,16 @@ void Hud::digits(float col, float row, std::string_view text) // 00414010
     }
 }
 
-void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession& s)
+void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession& s, double alpha, int wideWidth)
 {
+    // Frames between sim ticks: the tick values interpolated (the tree jumps from its hold frame 15 to 30 at e = 151;
+    // such jumps are not blended).
+    const auto mix = [alpha](double p, double q) { return p + (q - p) * alpha; };
+    needleDrawn_ = mix(needlePrev_, needleCur_);
+    m_[Needle]->setTime(needleDrawn_);
+    if (std::abs(treeCur_ - treePrev_) < 1.0) m_[replay_ ? CountdownR : Countdown]->setTime(mix(treePrev_, treeCur_));
+    fadeDrawn_ = m_[Fade]->hidden() ? -1.0 : mix(fadePrev_, fade_);
+    if (fadeDrawn_ >= 0) m_[Fade]->setTime(fadeDrawn_);
     letters_.clear();
     if (!replay_) { // Hud_Update (0x426dc0) text
         const bool opp = s.hasOpponent();
@@ -204,7 +218,14 @@ void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession
     cam.farZ = 1000.0f;
     render::SceneParams sp;
     sp.view = cam.view();
-    sp.projection = cam.projection(4.0f / 3.0f);
+    // display.hudLayout "wide": the viewport spans the window width at the 4:3 rect's height (same pixel size), and the
+    // left group (opponent box) and the right group (your-car box, cluster, speed/gear/boost) are shifted in clip
+    // space by the extra width to the window edges; the centre group (tree, banners, dialogs) stays.
+    const bool wide = wideWidth > rect.w;
+    const render::Rect vp = wide ? render::Rect{0, rect.y, wideWidth, rect.h} : rect;
+    const glm::mat4 proj = cam.projection(wide ? static_cast<float>(vp.w) / static_cast<float>(vp.h) : 4.0f / 3.0f);
+    const float shift = wide ? static_cast<float>(wideWidth - rect.w) / static_cast<float>(wideWidth) : 0.0f;
+    auto side = [](int model) { return model == OppBox ? -1 : model == Cluster || model == Needle || model == PlayerBox ? 1 : 0; };
     sp.cameraPosition = cam.position();
     sp.ambient = glm::vec3(1);
     sp.sun.color = glm::vec3(0);
@@ -215,23 +236,28 @@ void Hud::draw(render::IRenderer& r, const render::Rect& rect, const RaceSession
     dc.eye = sp.cameraPosition;
     dc.anisotropic = false; // overlay: never anisotropic (renderer.anisotropy is a 3D-world enhancement)
     auto pass = [&](std::initializer_list<int> models, bool letters) {
-        r.setViewport(rect); // clears depth: every HUD node draws without the z-buffer of the world
-        r.setScene(sp);
-        for (int i : models) m_[static_cast<std::size_t>(i)]->draw(dc);
-        if (!letters) return;
-        for (const Letter& l : letters_) {
-            render::DrawItem it;
-            it.mesh = quad_;
-            it.model = glm::translate(glm::mat4(1), glm::vec3(l.pos.x, l.pos.y, -l.pos.z));
-            it.sortDepth = l.pos.z - kCameraZ;
-            auto& m = it.material;
-            m.baseTexture = l.tex;
-            m.blend = render::BlendMode::AlphaBlend;
-            m.cull = render::CullMode::None;
-            m.depthTest = m.depthWrite = false;
-            m.lit = m.fog = false;
-            m.anisotropic = false;
-            r.draw(it);
+        r.setViewport(vp); // clears depth: every HUD node draws without the z-buffer of the world
+        for (int g = wide ? -1 : 0; g <= (wide ? 1 : 0); ++g) {
+            sp.projection = glm::translate(glm::mat4(1), glm::vec3(static_cast<float>(g) * shift, 0, 0)) * proj;
+            r.setScene(sp);
+            for (int i : models)
+                if (!wide || side(i) == g) m_[static_cast<std::size_t>(i)]->draw(dc);
+            if (!letters) continue;
+            for (const Letter& l : letters_) {
+                if (wide && (l.pos.x < -2.0f ? -1 : 1) != g) continue; // OPPONENT + its time left, the rest right
+                render::DrawItem it;
+                it.mesh = quad_;
+                it.model = glm::translate(glm::mat4(1), glm::vec3(l.pos.x, l.pos.y, -l.pos.z));
+                it.sortDepth = l.pos.z - kCameraZ;
+                auto& m = it.material;
+                m.baseTexture = l.tex;
+                m.blend = render::BlendMode::AlphaBlend;
+                m.cull = render::CullMode::None;
+                m.depthTest = m.depthWrite = false;
+                m.lit = m.fog = false;
+                m.anisotropic = false;
+                r.draw(it);
+            }
         }
     };
     // The cluster first: the reference frames show the tach needle over it (sorting the blended quads by depth

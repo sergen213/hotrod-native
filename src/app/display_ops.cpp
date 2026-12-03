@@ -5,7 +5,9 @@
 #include <cstdio>
 #include <format>
 #include <cstring>
+#include <chrono>
 #include <map>
+#include <thread>
 
 #include <dlfcn.h>
 #include <unistd.h>
@@ -18,6 +20,9 @@
 
 #include "app/game_app.h"
 #include "app/session.h"
+#include "audio/mixer.h"
+#include "physics/vehicle.h"
+#include "race/race_mode.h"
 #include "render/canvas.h"
 #include "ui/menu.h"
 #if HR_HAVE_RENDERERS
@@ -133,14 +138,22 @@ StepResult opApply(Context& c, const json& a)
     st.renderer.validation = a.value("validation", st.renderer.validation);
     st.renderer.anisotropy = a.value("anisotropy", st.renderer.anisotropy);
     st.renderer.msaa = a.value("msaa", st.renderer.msaa);
-    c.scratch.clear(); // ops' GPU objects belong to the renderer being destroyed
+    st.renderer.fogDistance = a.value("fog_distance", st.renderer.fogDistance);
+    st.renderer.uiFilter = a.value("ui_filter", st.renderer.uiFilter);
+    st.display.hudLayout = a.value("hud_layout", st.display.hudLayout);
+    st.renderer.vsync = a.value("vsync", st.renderer.vsync);
+    // live: Session::apply (Options > Video, least work); else a full window + backend restart. Either way the GPU
+    // objects of the game and of earlier ops stay valid (SwappableRenderer re-uploads them).
     std::string err;
-    if (!restartSession(*s, *g_game, st, err)) return StepResult::fail(err);
+    if (a.value("live", false) ? !s->apply(st, err) : !restartSession(*s, st, err)) return StepResult::fail(err);
     c.renderer = s->renderer();
     const std::string used(render::backendName(c.renderer->backend()));
     if (a.contains("expect_backend") && used != a["expect_backend"].get<std::string>())
         return StepResult::fail("renderer " + used + " started instead of " + a["expect_backend"].get<std::string>());
     auto r = framesAt(c, a.value("frames", 3), used);
+    if (r.ok)
+        r.message += std::format(" | kept {} textures, {} meshes, {:.1f} MB", s->swappable().liveTextures(),
+                                 s->swappable().liveMeshes(), static_cast<double>(s->swappable().keptBytes()) / 1048576.0);
     return r;
 }
 
@@ -315,6 +328,7 @@ StepResult opRendererCycle(Context& c, const json& a)
     for (int i = 0; i < n; ++i) {
         const bool gl = c.renderer->backend() == render::Backend::OpenGL;
         json step = {{"backend", gl ? "vulkan" : "opengl"}, {"expect_backend", gl ? "vulkan" : "opengl"}, {"frames", frames}};
+        step["live"] = a.value("live", false);
         if (auto r = opApply(c, step); !r.ok) return StepResult::fail(std::format("cycle {}: {}", i, r.message));
         seq += gl ? "VK " : "GL ";
         last = rssMb();
@@ -337,6 +351,148 @@ StepResult opRendererCycle(Context& c, const json& a)
     if (!kAsan && n > 2 && last - warm > maxGrowth) return StepResult::fail(msg + " (leak)");
     if (v) return StepResult::fail(msg);
     return StepResult::pass(msg);
+}
+
+// display.pauseOnFocusLoss / input.confineMouse through the real event path: window focus events pushed into SDL's
+// queue during a running race. Paused: the sim ticks, the race clock and the audio mixer stand still while unfocused
+// and resume exactly (no catch-up) afterwards; the mouse grab follows confineMouse and the focus.
+StepResult opFocus(Context& c, const json& a)
+{
+    auto* s = sessionOf(c);
+    race::RaceMode* r = g_game ? g_game->race() : nullptr;
+    if (!s || !s->window || !r || !c.settings || !c.renderer) return StepResult::fail("needs a session and a running race");
+    const bool pause = a.value("pause", true), confine = a.value("confine", true);
+    const int frames = a.value("frames", 20);
+    const auto wait = std::chrono::milliseconds(a.value("wait_ms", 300));
+    c.settings->display.pauseOnFocusLoss = pause;
+    c.settings->input.confineMouse = confine;
+    SDL_Window* win = s->window->handle();
+    // The grab the game asked for (SDL_GetWindowMouseGrab also needs the compositor's real focus, which a hidden or
+    // background test window does not get; SDL applies the flag whenever the window has the focus).
+    auto grabbed = [&] { return (SDL_GetWindowFlags(win) & SDL_WINDOW_MOUSE_GRABBED) != 0; };
+    auto focus = [&](bool gained) {
+        SDL_Event e{};
+        e.type = gained ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+        e.window.timestamp = SDL_GetTicksNS();
+        e.window.windowID = SDL_GetWindowID(win);
+        SDL_PushEvent(&e);
+        pump(c);
+    };
+    auto draw = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            pump(c);
+            c.drawFrame(*c.renderer);
+        }
+    };
+    struct Snap {
+        std::uint64_t ticks;
+        double et;
+        std::uint64_t mixed;
+    };
+    auto snap = [&] { return Snap{r->ticks(), r->session().clock().et(), g_game->mixer().renderedFrames()}; };
+    std::string fails;
+    auto expect = [&](bool ok, std::string what) {
+        if (!ok) fails += (fails.empty() ? "" : "; ") + what;
+    };
+
+    focus(true);
+    expect(grabbed() == confine, std::format("focused: grab {} (confine {})", grabbed(), confine));
+    const Snap s0 = snap();
+    draw(frames);
+    std::this_thread::sleep_for(wait);
+    const Snap s1 = snap();
+    expect(s1.ticks > s0.ticks && s1.et > s0.et, "the race does not run while focused (race_drive stop_et first)");
+    expect(s1.mixed > s0.mixed, "the mixer does not run while focused (no audio device?)");
+
+    focus(false);
+    expect(g_game->focusPaused() == pause && g_game->audioPaused() == pause,
+           std::format("unfocused: paused {} audio paused {} (pause {})", g_game->focusPaused(), g_game->audioPaused(), pause));
+    expect(!grabbed(), "unfocused: the mouse is still grabbed");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50)); // a device callback already running finishes
+    const Snap s2 = snap();
+    draw(frames);
+    std::this_thread::sleep_for(wait);
+    draw(frames);
+    const Snap s3 = snap();
+    if (pause)
+        expect(s3.ticks == s2.ticks && s3.et == s2.et && s3.mixed == s2.mixed,
+               std::format("unfocused: ticks +{} ET +{:.4f} mixed +{}", s3.ticks - s2.ticks, s3.et - s2.et, s3.mixed - s2.mixed));
+    else
+        expect(s3.ticks > s2.ticks && s3.mixed > s2.mixed, "pause off: the race stopped while unfocused");
+
+    focus(true);
+    expect(!g_game->focusPaused() && !g_game->audioPaused(), "focused again: still paused");
+    expect(grabbed() == confine, "focused again: grab state");
+    draw(frames);
+    std::this_thread::sleep_for(wait);
+    const Snap s4 = snap();
+    const double dEt = s4.et - s3.et, want = static_cast<double>(s4.ticks - s3.ticks) * physics::kSimDt;
+    expect(s4.ticks - s3.ticks == static_cast<std::uint64_t>(frames), std::format("resumed: {} ticks in {} frames", s4.ticks - s3.ticks, frames));
+    expect(std::abs(dEt - want) < 1e-9, std::format("resumed: ET +{:.6f}, expected +{:.6f}", dEt, want));
+    expect(s4.mixed > s3.mixed, "resumed: the mixer does not run");
+    c.settings->display.pauseOnFocusLoss = false;
+    c.settings->input.confineMouse = false;
+    SDL_SetWindowMouseGrab(win, false);
+    const std::string msg = std::format("pause {} confine {}: focused ticks +{} mixed +{}; unfocused ticks +{} ET +{:.4f} mixed +{}; "
+                                        "resumed ticks +{} ET +{:.4f} mixed +{}",
+                                        pause, confine, s1.ticks - s0.ticks, s1.mixed - s0.mixed, s3.ticks - s2.ticks,
+                                        s3.et - s2.et, s3.mixed - s2.mixed, s4.ticks - s3.ticks, dEt, s4.mixed - s3.mixed);
+    return fails.empty() ? StepResult::pass(msg) : StepResult::fail(fails + " -- " + msg);
+}
+
+// A real key press through SDL's event queue (the race reads keys this way, unlike ui_key which feeds the menus):
+// {"key": "Escape", "frames": 1} -> key down, `frames` frames, key up, `frames_after` frames (default 1). frames 0
+// only delivers the events (the pause dialog's Y/N/O act on the key-down event, no frame needed).
+StepResult opAppKey(Context& c, const json& a)
+{
+    auto* s = sessionOf(c);
+    if (!s || !s->window) return StepResult::fail("no session");
+    const std::string name = a.at("key").get<std::string>();
+    const SDL_Scancode sc = SDL_GetScancodeFromName(name.c_str());
+    if (sc == SDL_SCANCODE_UNKNOWN) return StepResult::fail("unknown key " + name);
+    const auto send = [&](bool down) {
+        SDL_Event e{};
+        e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.windowID = s->window->id();
+        e.key.timestamp = SDL_GetTicksNS();
+        e.key.scancode = sc;
+        e.key.key = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+        e.key.down = down;
+        SDL_PushEvent(&e);
+        pump(c);
+    };
+    send(true);
+    if (const int n = a.value("frames", 1); n > 0)
+        if (auto r = c.renderFrames(n); !r.ok) return r;
+    send(false);
+    if (const int n = a.value("frames_after", 1); n > 0)
+        if (auto r = c.renderFrames(n); !r.ok) return r;
+    return StepResult::pass(name);
+}
+
+// {"race": bool, "paused": bool, "options_over_race": bool, "backend": "opengl|vulkan", "msaa": n, "width": w,
+//  "height": h (window pixels), "vsync": bool, "mode": "..."}: the running game and session (each key optional).
+StepResult opAppExpect(Context& c, const json& a)
+{
+    auto* s = sessionOf(c);
+    if (!s || !g_game || !c.renderer || !c.settings) return StepResult::fail("needs the game and a session");
+    auto* race = g_game->race();
+    int pw = 0, ph = 0;
+    s->pixelSize(pw, ph);
+    const auto& st = *c.settings;
+    const std::string be(render::backendName(c.renderer->backend())), mode(platform::windowModeName(s->window->mode()));
+    const std::string msg = std::format("race {} paused {} over-race {} | {} {} {}x{} msaa {} vsync {} screen 0x{:02x}",
+                                        race != nullptr, race && race->paused(), g_game->racePaused(), be, mode, pw, ph,
+                                        st.renderer.msaa, st.renderer.vsync, g_game->menu().current());
+    const bool ok = (!a.contains("race") || a["race"].get<bool>() == (race != nullptr)) &&
+                    (!a.contains("paused") || (race && a["paused"].get<bool>() == race->paused())) &&
+                    (!a.contains("options_over_race") || a["options_over_race"].get<bool>() == g_game->racePaused()) &&
+                    (!a.contains("backend") || a["backend"].get<std::string>() == be) &&
+                    (!a.contains("mode") || a["mode"].get<std::string>() == mode) &&
+                    (!a.contains("msaa") || a["msaa"].get<int>() == st.renderer.msaa) &&
+                    (!a.contains("vsync") || a["vsync"].get<bool>() == st.renderer.vsync) &&
+                    (!a.contains("width") || a["width"].get<int>() == pw) && (!a.contains("height") || a["height"].get<int>() == ph);
+    return ok ? StepResult::pass(msg) : StepResult::fail(msg);
 }
 
 StepResult opValidationClean(Context& c, const json&)
@@ -394,8 +550,11 @@ void registerDisplaySelfTestOps(GameApp* game)
     devtools::registerOp("display_expect_layout", opExpectLayout);
     devtools::registerOp("display_mouse", opMouse);
     devtools::registerOp("display_renderer_cycle", opRendererCycle);
+    devtools::registerOp("app_focus", opFocus);
     devtools::registerOp("expect_validation_clean", opValidationClean);
     devtools::registerOp("renderdoc_capture", opRenderdoc);
+    devtools::registerOp("app_key", opAppKey);
+    devtools::registerOp("app_expect", opAppExpect);
 }
 
 } // namespace hr::app

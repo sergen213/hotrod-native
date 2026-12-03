@@ -31,24 +31,38 @@ public:
     int cameraSubMode() const { return sub_; }
     // Showroom (race type 4) orbit camera (Showroom_Update (0x41dce0)): azimuth/polar in degrees on a 1.65-unit sphere around
     // SPAWNPOINT01, looking at it.
-    void setOrbit(double azimuthDeg, double polarDeg = 60.0) { orbit_ = glm::dvec2(azimuthDeg, polarDeg); }
+    void setOrbit(double azimuthDeg, double polarDeg = 60.0)
+    {
+        orbitPrev_ = orbit_.value_or(glm::dvec2(azimuthDeg, polarDeg));
+        orbit_ = glm::dvec2(azimuthDeg, polarDeg);
+    }
     // remoteEvents: physics::Event bits of the MP remote car this tick (RaceLink::takeRemoteEvents).
     void tick(const RaceSession& s, double dt, std::uint32_t remoteEvents = 0);
     // World pass into `viewport` at interpolation factor alpha in [0,1].
     void draw(render::IRenderer& r, const render::Rect& viewport, const RaceSession& s, double alpha);
     glm::vec4 clearColor() const { return level_->clearColor(); }
     void setTextureDetailLow(bool low) { level_->setTextureDetailLow(low); } // Display > Texture Detail (option 8)
+    void setFogScale(float s) { level_->setFogScale(s); }                    // settings.json renderer.fogDistance
 
     scene::Camera camera(const RaceSession& s, double alpha) const;
     // Microphone (set_microphone_location): camera position and right axis in Cine coordinates.
     glm::vec3 listenerPos() const { return micPos_; }
+    // Self-tests: the effect particles as last drawn (position sum, count) and the flyover -> chase hand-off glide.
+    glm::vec4 smokeProbe() const
+    {
+        glm::vec4 p{0};
+        for (const auto& f : fx_)
+            if (f) p += f->drawnProbe();
+        return p;
+    }
+    bool handoff() const { return handoff_; }
     glm::vec3 listenerRight() const { return micRight_; }
     glm::vec3 carPosCine(int car) const; // car root, Cine coordinates (sound positions)
 
 private:
     RaceView() = default;
     struct Pose {
-        double dist = 0, lat = 0, heading = 0, pitch = 0, wheel = 0;
+        double dist = 0, lat = 0, heading = 0, pitch = 0, wheel = 0, steer = 0;
     };
     struct Car {
         std::unique_ptr<scene::CarVisual> visual;
@@ -83,14 +97,16 @@ private:
     int sub_ = 0;
     bool replay_ = false;
     // Chase camera (render space): camera position, look target (+0x3e0), roll (g_ChaseCamRoll (0x4a08a0)), flyover hand-off (+0x2d8).
-    glm::vec3 camPrev_{0}, camCur_{0}, target_{0}, targetPrev_{0}, saved_{0};
-    double roll_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
+    // Drawn values keep the previous and the current tick, so frames between ticks interpolate at any frame rate.
+    glm::vec3 camPrev_{0}, camCur_{0}, target_{0}, targetPrev_{0}, saved_{0}, savedPrev_{0};
+    double roll_ = 0, rollPrev_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
     bool handoff_ = false;
     glm::vec3 micPos_{0}, micRight_{1, 0, 0};
     std::vector<SkidMark> skids_;
     std::unique_ptr<scene::ModelInstance> skidModel_; // FX_Skidmark.CMX
     double skidMax_ = 0;                              // getMaxTime: animation length
     std::optional<glm::dvec2> orbit_; // showroom azimuth, polar (deg)
+    glm::dvec2 orbitPrev_{0};
 };
 
 } // namespace hr::race

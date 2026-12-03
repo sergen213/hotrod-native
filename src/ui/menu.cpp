@@ -66,6 +66,7 @@ constexpr ScreenInfo kScreens[] = {
     {0x1e, "magazine", ""},
     {0x1f, "hiscores", "menu\\hiscores\\best_times_background.jpg"},
     {0x20, "splash", "menu\\splash\\splash.jpg"},
+    {0x40, "video", "menu\\display\\display_background.jpg"}, // port: Options > Video > More (every graphics setting)
 };
 
 const ScreenInfo* info(int id)
@@ -259,6 +260,12 @@ void Screen::print(int font, int x, int y, std::string_view text)
     menu_.font(font).draw(menu_.painter(), text, x, y);
 }
 
+void Screen::print(int font, int x, int y, std::string_view text, glm::vec4 color)
+{
+    menu_.noteText(text);
+    menu_.font(font).draw(menu_.painter(), text, x, y, color);
+}
+
 int Screen::textWidth(int font, std::string_view text) const { return menu_.font(font).width(text); }
 
 void Screen::hover(std::uint32_t key, int dx, int dy)
@@ -415,9 +422,20 @@ bool MenuSystem::build(std::string& error)
     return true;
 }
 
+void MenuSystem::openOverRace()
+{
+    overRace_ = true;
+    switchTo(screen_id::Options);
+}
+
 void MenuSystem::switchTo(int id)
 {
     if (currentScreen_) currentScreen_->leave();
+    if (overRace_ && id == screen_id::Main) { // back to the paused race (the main menu is not entered)
+        overRace_ = false;
+        if (services_.sounds) services_.sounds->stopMenuAmbience();
+        return;
+    }
     Screen* s = screen(id);
     if (!s) {
         if (std::find(missing_.begin(), missing_.end(), id) == missing_.end()) missing_.push_back(id);

@@ -94,18 +94,13 @@
       "value": 1
     },
     {
-      "op": "ui_click",
-      "button": 22
-    },
-    {
       "op": "ui_text_contains",
       "text": "x"
     },
     {
       "op": "ui_click",
-      "x": 492,
-      "y": 281,
-      "comment": "restart popup NO (212+280, 194+87)"
+      "button": 22,
+      "comment": "Back: nothing to restart (changes applied live)"
     },
     {
       "op": "ui_expect_screen",

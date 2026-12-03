@@ -771,7 +771,7 @@ void GlRenderer::flushSprites()
     for (const SpriteBatch& b : spriteBatches_) {
         const float alphaTest = b.blend == BlendMode::AlphaTest ? 1.0f : 0.0f;
         if (alphaTest != lastAlphaTest) {
-            const SpritePC pc{glm::vec4(float(width_), float(height_), alphaTest, 0.0f)};
+            const SpritePC pc{glm::vec4(float(width_), float(height_), alphaTest, opts_.uiSharp ? 1.0f : 0.0f)};
             glNamedBufferSubData(spriteUbo_, 0, sizeof pc, &pc);
             lastAlphaTest = alphaTest;
         }

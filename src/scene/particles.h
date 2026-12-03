@@ -32,14 +32,17 @@ public:
     // cpParticleSystemEntity::emit(1000.0, t) as called by HotRod.exe Race_EmitEffect (0x45bd60): sets the emitter parent and
     // rotation, then emits one particle from every emitter now (EmitRate ignored).
     void emitBurst(const glm::mat4& renderWorld, const glm::mat3& renderRotation);
-    void draw(const DrawContext& ctx);
+    // alpha in [0,1]: position/age between the last two update() calls (frames drawn between sim ticks).
+    void draw(const DrawContext& ctx, double alpha = 1.0);
     std::size_t liveParticles() const;
+    // Sum of the particle positions the last draw() placed (xyz) and their count (w): frame-rate self-tests.
+    const glm::vec4& drawnProbe() const { return drawn_; }
 
 private:
     struct Particle {
         bool dead = true;
-        double spawn = 0, age = 0;
-        glm::vec3 accel{0}, vel{0}, pos{0}; // render space
+        double spawn = 0, age = 0, prevAge = 0;
+        glm::vec3 accel{0}, vel{0}, pos{0}, prevPos{0}; // render space
         glm::mat3 rot{1};
         std::unique_ptr<ModelInstance> inst;
     };
@@ -59,6 +62,7 @@ private:
     bool hasRotation_ = false;
     bool emitting_ = true;
     double now_ = 0;
+    glm::vec4 drawn_{0};
     std::minstd_rand rng_{12345};
 };
 

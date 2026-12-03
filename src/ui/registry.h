@@ -13,7 +13,8 @@ void registerScreen(int id, ScreenFactory factory); // replaces an existing fact
 const ScreenFactory* findScreenFactory(int id);
 std::vector<int> registeredScreens(); // ascending
 
-// hr_ui's own screens: main, options, controls, display, sound, credits, profile, hiscores, splash.
+// hr_ui's own screens: main, options, controls, sound, credits, profile, hiscores, splash. Display (0x03) and the
+// port's Video page (0x40) belong to hr_launcher (launcher::registerGameScreens), which owns the settings model.
 void registerFrontEndScreens();
 
 } // namespace hr::ui

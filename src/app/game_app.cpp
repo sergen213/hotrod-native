@@ -1,9 +1,12 @@
 #include "app/game_app.h"
 
 #include <ctime>
+#include <format>
+#include <utility>
 
 #include <SDL3/SDL_events.h>
 
+#include "core/image.h"
 #include "core/log.h"
 #include "core/paths.h"
 #include "ui/registry.h"
@@ -87,6 +90,8 @@ bool GameApp::init(std::string& error)
         rs.input = &input_;
         rs.career = career_.get();
         rs.sensitivity = options_.get(ui::opt::Sensitivity);
+        rs.fogScale = settings_.renderer.fogDistance;
+        rs.hudWide = settings_.display.hudLayout == "wide";
         rs.textureDetailLow = options_.get(ui::opt::TextureDetail) == 0;
         rs.painter = &menu_->painter();
         rs.saveDir = cfg_.saveDir;
@@ -140,20 +145,61 @@ void GameApp::handleEvent(const SDL_Event& e)
 {
     input_.handleEvent(e);
     if (e.type == SDL_EVENT_JOYSTICK_ADDED) pinAnyDeviceJoystickBindings();
-    if (race_) race_->handleEvent(e);
+    if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+        const bool gained = e.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
+        // input.confineMouse: the pointer is free while another window has the focus.
+        if (SDL_Window* w = SDL_GetWindowFromID(e.window.windowID)) SDL_SetWindowMouseGrab(w, gained && settings_.input.confineMouse);
+        const bool pause = !gained && settings_.display.pauseOnFocusLoss;
+        if (pause != focusPaused_) device_.setPaused(focusPaused_ = pause);
+    }
+    if (race_ && !racePaused()) race_->handleEvent(e);
     else menu_->handleEvent(e);
 }
 
 void GameApp::frame(double dt, int winW, int winH)
 {
+    if (focusPaused_) return; // the time away is not simulated: the caller resets its frame clock
     soundSys_->update(); // update_sound_system
     winW_ = winW;
     winH_ = winH;
-    if (race_) {
-        if (!race_->frame(dt, winW, winH)) endRace();
-        return;
+    if (race_ && race_->takeOptionsRequest()) menu_->openOverRace(); // pause dialog "O": Options, race waits
+    if (racePaused()) {
+        menu_->frame(dt, winW, winH);
+    } else if (race_) {
+        const bool running = race_->frame(dt, winW, winH);
+        shot_ = race_->takeScreenShotRequest() || shot_;
+        if (!running) endRace();
+    } else {
+        menu_->frame(dt, winW, winH);
     }
-    menu_->frame(dt, winW, winH);
+    if (std::exchange(shot_, false)) saveScreenShot();
+}
+
+void GameApp::settingsChanged()
+{
+    if (race_)
+        race_->applySettings(options_.get(ui::opt::TextureDetail) == 0, settings_.renderer.fogDistance,
+                             settings_.display.hudLayout == "wide");
+}
+
+// ScreenShot key (F12, cpScreenShot::takeScreenShot (0x467900): ScreenShots\shot%04d.bmp in the game folder): the port writes
+// <save dir>/ScreenShots/shotNNNN.png at the window's pixel size, in the menus too.
+void GameApp::saveScreenShot()
+{
+    auto* r = menu_->painter().renderer();
+    core::Image img;
+    int w = 0, h = 0;
+    if (!r || !r->readback(img.rgba, w, h) || w <= 0 || h <= 0) return hlog::error("screenshot: readback failed");
+    img.width = static_cast<std::uint32_t>(w);
+    img.height = static_cast<std::uint32_t>(h);
+    const auto dir = cfg_.saveDir / "ScreenShots";
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    std::filesystem::path p;
+    for (int n = 0; n < 10000 && (p.empty() || std::filesystem::exists(p, ec)); ++n) p = dir / std::format("shot{:04}.png", n);
+    std::string err;
+    if (!core::writePng(p, img, err)) return hlog::error("screenshot: {}", err);
+    hlog::info("screenshot {}x{} -> {}", w, h, p.string());
 }
 
 void GameApp::endRace()

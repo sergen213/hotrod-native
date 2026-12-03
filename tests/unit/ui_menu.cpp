@@ -10,6 +10,7 @@
 #include "core_test_util.h"
 #include "save/settings_cfg.h"
 #include "ui/menu.h"
+#include "launcher/game_screens.h"
 #include "ui/registry.h"
 
 using namespace hr::ui;
@@ -149,8 +150,9 @@ TEST(UiFrontEnd, ElementsMatchOriginalMaps)
     s.settings = &settings;
     MenuSystem menu(s);
     registerFrontEndScreens();
+    hr::launcher::registerGameScreens();
     ASSERT_TRUE(menu.build(err)) << err;
-    for (int id : {0x00, 0x01, 0x02, 0x03, 0x04, 0x07, 0x0a, 0x1f, 0x20}) {
+    for (int id : {0x00, 0x01, 0x02, 0x03, 0x04, 0x07, 0x0a, 0x1f, 0x20, 0x40}) {
         menu.switchTo(id);
         const Screen* sc = menu.currentScreen();
         ASSERT_NE(sc, nullptr);

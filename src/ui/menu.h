@@ -54,6 +54,7 @@ enum : int {
     Calendar = 0x0f, PaintShop = 0x10, PartStore = 0x11, ShopperCars = 0x12, ShopperParts = 0x13,
     ShopperEvents = 0x14, ShopperHotRod = 0x15, MultiHost = 0x16, MultiInternet = 0x17, MultiLan = 0x18,
     MultiLobby = 0x19, Career = 0x1d, Magazine = 0x1e, HiScores = 0x1f, Splash = 0x20,
+    Video = 0x40, // port: Options > Video > More (every graphics setting, live)
 };
 }
 // "main", "options", ... (ui.md §1 table); empty for unknown ids.
@@ -86,7 +87,7 @@ struct Services {
     int gameMode = 0; // g_RaceType (0x4a04e8): 0 career, 3 multiplayer, 4/5 quick race variants (game.md)
     // App hooks.
     std::function<void()> applyAudio;                    // options/settings volumes -> mixer
-    std::function<bool(std::string& error)> applyVideo;  // settings.display/renderer -> window + renderer restart
+    std::function<bool(std::string& error)> applyVideo;  // settings.display/renderer changed: applied live before the next frame
     std::function<void()> quit;                          // PostMessageA(WM_CLOSE)
     // g_RaceStartRequested (0x4a0354) = 1: leave the menus and load the race prepared in the career/race setup.
     // Returns false when no race module is registered (the menu stays).
@@ -172,6 +173,8 @@ protected:
     void drawImage(std::string_view path, int x, int y, bool blend);
     // Text with font 0 (+0xb4), 1 (+0xb8, small) or 2 (+0xbc).
     void print(int font, int x, int y, std::string_view text);
+    // Port: the same glyphs in another colour (white menu labels: white text, black shadow).
+    void print(int font, int x, int y, std::string_view text, glm::vec4 color);
     int textWidth(int font, std::string_view text) const;
 
     bool genericClick(std::uint32_t key); // cpMenu::click (0x4305a0): cycles an optVar; true when consumed
@@ -263,6 +266,10 @@ public:
     void requestQuit();
     // g_RaceStartRequested (0x4a0354) = 1: at the end of this frame the menus are left (ambience stopped) and services.startRace runs.
     void requestRace() { raceRequested_ = true; }
+    // Port: Options opened from the race pause dialog. The Options screens (and Sound / Video / Controller / Credits
+    // behind them) run while the race waits; their way back to the main menu (Options BACK / Esc) returns to the race.
+    void openOverRace();
+    bool overRace() const { return overRace_; }
     // Saves SETTINGS.CFG (cpGameOptions::save (0x416520)) and settings.json; logs failures.
     void saveOptions();
     void saveSettings();
@@ -305,6 +312,7 @@ private:
     std::unique_ptr<media::VideoPlayer> title_;
     bool titleTried_ = false;
     bool raceRequested_ = false;
+    bool overRace_ = false;
 };
 
 } // namespace hr::ui

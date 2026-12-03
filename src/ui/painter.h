@@ -59,6 +59,9 @@ public:
     void drawScaled(const Texture* t, float x, float y, float w, float h, bool blend,
                     glm::vec4 color = glm::vec4(1.0f));
     void fill(float x, float y, float w, float h, glm::vec4 color);
+    // Sub-rectangle (sx,sy,sw,sh in texture pixels) drawn into (x,y,w,h); w/h <= 0: native size.
+    void drawRegion(const Texture* t, float sx, float sy, float sw, float sh, float x, float y, bool blend, float w = 0,
+                    float h = 0);
 
 private:
     struct Entry {

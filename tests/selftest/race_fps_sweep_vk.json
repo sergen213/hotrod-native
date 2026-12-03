@@ -1,0 +1,37 @@
+{
+  "name": "race_fps_sweep_vk",
+  "renderer": "vulkan",
+  "window": {
+    "width": 1024,
+    "height": 768,
+    "hidden": true
+  },
+  "steps": [
+    {
+      "op": "race_fps_sweep",
+      "seed": 7,
+      "policy": "legal",
+      "watch_flyover": true,
+      "fps": [
+        30,
+        60,
+        144,
+        240,
+        0
+      ]
+    },
+    {
+      "op": "race_fps_sweep",
+      "type": "showroom",
+      "seed": 3,
+      "orbit_frames": 300,
+      "fps": [
+        30,
+        60,
+        144,
+        240,
+        0
+      ]
+    }
+  ]
+}

@@ -10,13 +10,17 @@
 #include <chrono>
 #include <cmath>
 #include <format>
+#include <random>
 
 #include <nlohmann/json.hpp>
 
 #include "core/image.h"
+#include "core/log.h"
 #include "devtools/selftest.h"
 #include "input/input_system.h"
+#include "race/hud.h"
 #include "race/race_mode.h"
+#include "race/view.h"
 #include "ui/menu.h"
 
 namespace hr::race {
@@ -92,6 +96,44 @@ bool finiteState(const physics::VehicleSim& v)
     return true;
 }
 
+// One quick race or showroom (career seeded like race_start) through the menus' real start path; true when it runs.
+bool startSweepRace(devtools::Context& c, ui::MenuSystem& m, std::uint32_t seed, bool showroom)
+{
+    auto& sv = m.services();
+    sv.career->rng().seed(seed);
+    if (showroom) {
+        sv.career->newProfile("Tester");
+        if (sv.career->profile().lot.empty()) return false;
+        setPendingRace(showroomSetup(*sv.career, *sv.vfs, sv.career->profile().lot[0]));
+    } else {
+        setPendingRace(quickRaceSetup(*sv.career, *sv.vfs));
+    }
+    m.requestRace();
+    return c.renderFrames(1).ok && activeRace();
+}
+
+struct SweepRun {
+    double fps = 0;
+    int state = 0;
+    double et = 0, opp = 0;
+    int frames = 0, motionFrames = 0, camRepeats = 0, needleRepeats = 0;
+    double maxSimTimeErr = 0;
+    std::array<std::array<int, 2>, 6> phases{}; // per camera phase: frames where the reference camera moves, repeats
+    int smokeFrames = 0, smokeRepeats = 0;
+};
+
+// Camera phases of the sweep: showroom orbit, start flyover, flyover -> chase hand-off, race, end camera, replay.
+constexpr std::array<const char*, 6> kPhases{"showroom", "flyover", "handoff", "chase", "endcam", "replay"};
+int phaseOf(const RaceMode& r)
+{
+    const RaceSession& s = r.session();
+    if (s.setup().type == RaceType::Showroom) return 0;
+    if (s.flyover()) return 1;
+    if (s.replay()) return 5;
+    if (s.over()) return 4;
+    return r.view().handoff() ? 2 : 3;
+}
+
 } // namespace
 
 void registerSelfTestOps()
@@ -126,6 +168,7 @@ void registerSelfTestOps()
             }
         }
         c.scratch["race_setup"] = std::make_shared<RaceSetup>(setup);
+        c.scratch.erase("race_edge");
         setPendingRace(std::move(setup));
         m->requestRace();
         if (auto r = c.renderFrames(1); !r.ok) return r;
@@ -166,7 +209,9 @@ void registerSelfTestOps()
             c.drawFrame(*c.renderer);
             return StepResult::pass();
         };
-        for (bool edge = false; activeRace() && frames < maxFrames; ++frames, edge = !edge) {
+        // A run stopped at "stop_et" continues on the same tick parity (the golden run alternates per tick).
+        auto savedEdge = std::static_pointer_cast<bool>(c.scratch["race_edge"]);
+        for (bool edge = savedEdge && *savedEdge; activeRace() && frames < maxFrames; ++frames, edge = !edge) {
             const RaceSession& s = activeRace()->session();
             overFrames = s.over() && !s.replay() ? overFrames + 1 : 0;
             replayFrames = s.replay() ? replayFrames + 1 : 0;
@@ -205,6 +250,10 @@ void registerSelfTestOps()
                 if (auto r = draw(due >= 0); !r.ok) return r;
                 if (auto r = shoot(); !r.ok) return r;
                 continue;
+            }
+            if (a.contains("stop_et") && s.started() && s.clock().et() >= a["stop_et"].get<double>()) { // leave it running
+                c.scratch["race_edge"] = std::make_shared<bool>(edge);
+                return StepResult::pass(std::format("stopped at ET {:.3f} after {} frames", s.clock().et(), frames));
             }
             const Drive d = policyKeys(s, policy, edge, tune);
             auto put = [&](Action act, bool on) {
@@ -257,6 +306,153 @@ void registerSelfTestOps()
                 return StepResult::fail(msg);
         }
         return StepResult::pass(msg);
+    });
+
+    // Frame-rate independence of a race on the real RaceMode::frame path: a reference run at 60 fps (one sim tick per
+    // frame) driven by the policy and recorded per tick, then the same race replayed from that recording at each of
+    // "fps" (0 = uncapped: random frame times 0.67..2.5 ms). Every run must give the identical result (state, ETs,
+    // top speed). While the car moves, frames above 60 fps must never repeat the camera (frames between ticks are
+    // interpolated) and the camera must sit where the reference ticks put it at the same sim time (tick + alpha).
+    devtools::registerOp("race_fps_sweep", [](devtools::Context& c, const json& a) {
+        auto* in = c.get<input::InputSystem>();
+        auto* m = c.get<ui::MenuSystem>();
+        if (!in || !m || !m->services().career || !m->services().vfs) return StepResult::fail("needs menus and input");
+        const auto seed = a.value("seed", 7u);
+        const Policy policy = policyOf(a);
+        const double maxSeconds = a.value("max_seconds", 120.0);
+        const auto fpsList = a.value("fps", std::vector<double>{30, 60, 144, 240, 0});
+        const bool showroom = a.value("type", std::string("quick")) == "showroom";
+        const bool watchFlyover = a.value("watch_flyover", false);
+        const int orbitFrames = a.value("orbit_frames", 300);
+        struct Restore {
+            devtools::Context& c;
+            ~Restore() { c.frameDt = 1.0 / 60.0; }
+        } restore{c};
+
+        // Reference: 60 fps; the camera drawn right after tick t (alpha 0) is ref[t].
+        c.frameDt = 1.0 / 60.0;
+        if (!startSweepRace(c, *m, seed, showroom)) return StepResult::fail("the reference race did not start");
+        in->startRecording();
+        std::vector<glm::vec3> ref;
+        for (int n = 0, edge = 0; activeRace() && n < maxSeconds * 60; ++n, edge ^= 1) {
+            using input::Action;
+            const RaceSession& rs = activeRace()->session();
+            if (showroom) { // orbit with the stick, then leave
+                in->inject(n >= orbitFrames ? Action::Escape : Action::SteerLeft, 1.0f, 1);
+            } else {
+                const Drive d = policyKeys(rs, policy, edge != 0);
+                for (auto [act, on] : {std::pair{Action::Accelerate, d.keys.accel}, {Action::Brake, d.keys.brake},
+                                       {Action::ShiftUp, d.keys.shiftUp}, {Action::Boost, d.keys.nitro},
+                                       {Action::SteerRight, d.keys.right},
+                                       {Action::Skip, d.skip && !(watchFlyover && rs.flyover())}})
+                    if (on) in->inject(act, 1.0f, 1);
+            }
+            if (c.pumpEvents) c.pumpEvents();
+            c.drawFrame(*c.renderer);
+            if (const RaceMode* r = activeRace()) {
+                if (ref.size() <= r->ticks()) ref.resize(r->ticks() + 1);
+                ref[r->ticks()] = r->view().listenerPos();
+            }
+        }
+        const input::InputRecording rec = in->stopRecording();
+        if (activeRace()) return StepResult::fail("the reference race did not finish");
+        const LastRace want = lastRace();
+        std::string msg = std::format("reference 60 fps: state {} ET {:.4f} opp {:.4f}, {} ticks", want.state,
+                                      want.result.playerET, want.result.oppET, rec.frames.size());
+
+        std::minstd_rand jitter(seed);
+        bool ok = true;
+        for (const double fps : fpsList) {
+            if (!startSweepRace(c, *m, seed, showroom)) return StepResult::fail(std::format("{} fps: the race did not start", fps));
+            in->play(rec);
+            SweepRun run;
+            run.fps = fps;
+            int stepped = 0; // frames that drew no new tick: identical images without interpolation
+            glm::vec3 prevCam{0};
+            double prevNeedle = -1;
+            bool prevMotion = false;
+            std::uint64_t prevTicks = 0;
+            int prevPhase = -1;
+            float prevAlpha = 0;
+            glm::vec4 prevSmoke{0};
+            for (int n = 0; activeRace() && n < maxSeconds * std::max(fps, 1500.0); ++n) {
+                const double dt = fps > 0 ? 1.0 / fps : 1.0 / std::uniform_real_distribution(400.0, 1500.0)(jitter);
+                c.frameDt = dt;
+                if (c.pumpEvents) c.pumpEvents();
+                c.drawFrame(*c.renderer);
+                const RaceMode* r = activeRace();
+                if (!r) break;
+                ++run.frames;
+                const RaceSession& s = r->session();
+                const std::uint64_t ticks = r->ticks();
+                const bool motion = s.started() && !s.over() && !s.replay() && std::abs(s.player().speed()) > 1.0;
+                const glm::vec3 cam = r->view().listenerPos();
+                const double needle = r->hud().needleTime();
+                if (motion && prevMotion) {
+                    ++run.motionFrames;
+                    stepped += ticks == prevTicks;
+                    if (glm::length(cam - prevCam) < 1e-6f) ++run.camRepeats;
+                    // (camera cuts, e.g. to ENDCAM at the finish, are not interpolated: skipped)
+                    if (ticks + 1 < ref.size() && glm::length(ref[ticks + 1] - ref[ticks]) < 3.0f)
+                        run.maxSimTimeErr = std::max<double>(
+                            run.maxSimTimeErr,
+                            glm::length(cam - glm::mix(ref[ticks], ref[ticks + 1], static_cast<float>(r->lastAlpha()))));
+                    run.needleRepeats += ticks == prevTicks && r->hud().needleMoving() && needle == prevNeedle;
+                }
+                // Every camera phase: frames for which the reference camera moved since the previous frame's sim
+                // time must all differ (camera cuts, >= 3 units per tick, skipped). Smoke: within one tick the
+                // particles drawn must move from frame to frame.
+                const int phase = phaseOf(*r);
+                const float alpha = static_cast<float>(r->lastAlpha());
+                auto refAt = [&](std::uint64_t t, float al) { return glm::mix(ref[t], ref[t + 1], al); };
+                if (phase == prevPhase && ticks + 1 < ref.size() && prevTicks + 1 < ref.size() &&
+                    glm::length(ref[ticks + 1] - ref[ticks]) < 3.0f && glm::length(ref[prevTicks + 1] - ref[prevTicks]) < 3.0f) {
+                    const float refMove = glm::length(refAt(ticks, alpha) - refAt(prevTicks, prevAlpha));
+                    if (refMove > 1e-4f && refMove < 3.0f) {
+                        auto& ps = run.phases[static_cast<std::size_t>(phase)];
+                        ++ps[0];
+                        ps[1] += glm::length(cam - prevCam) < 1e-6f;
+                    }
+                }
+                const glm::vec4 smoke = r->view().smokeProbe();
+                if (ticks == prevTicks && smoke.w > 0 && smoke.w == prevSmoke.w) {
+                    ++run.smokeFrames;
+                    run.smokeRepeats += glm::length(glm::vec3(smoke) - glm::vec3(prevSmoke)) < 1e-6f;
+                }
+                prevPhase = phase;
+                prevAlpha = alpha;
+                prevSmoke = smoke;
+                prevMotion = motion;
+                prevCam = cam;
+                prevNeedle = needle;
+                prevTicks = ticks;
+            }
+            if (activeRace()) return StepResult::fail(std::format("{} fps: race still running", fps));
+            const LastRace& got = lastRace();
+            run.state = got.state;
+            run.et = got.result.playerET;
+            run.opp = got.result.oppET;
+            const bool same = got.state == want.state && got.result.playerET == want.result.playerET &&
+                              got.result.oppET == want.result.oppET && got.result.topSpeed == want.result.topSpeed;
+            std::string phases;
+            int phaseRepeats = run.smokeRepeats;
+            for (std::size_t i = 0; i < kPhases.size(); ++i)
+                if (run.phases[i][0] > 0) {
+                    phases += std::format("{} {}/{}, ", kPhases[i], run.phases[i][1], run.phases[i][0]);
+                    phaseRepeats += run.phases[i][1];
+                }
+            phases += std::format("smoke {}/{}", run.smokeRepeats, run.smokeFrames);
+            const bool smooth = (fps > 0 && fps <= 60) ||
+                                (run.camRepeats == 0 && run.needleRepeats == 0 && phaseRepeats == 0 && run.maxSimTimeErr < 1e-3);
+            ok = ok && same && smooth;
+            msg += std::format("; {}: state {} ET {:.4f} opp {:.4f} {}, {} frames, {} in motion: camera repeats {}, "
+                               "needle repeats {} (frames without a new tick, i.e. repeated without interpolation: {}), "
+                               "max camera error vs the reference ticks at equal sim time {:.2e}; repeats/frames by phase: {}{}",
+                               fps > 0 ? std::format("{} fps", fps) : std::string("uncapped"), run.state, run.et,
+                               run.opp, same ? "identical" : "DIFFERENT", run.frames, run.motionFrames, run.camRepeats,
+                               run.needleRepeats, stepped, run.maxSimTimeErr, phases, smooth ? "" : " NOT SMOOTH");
+        }
+        return ok ? StepResult::pass(msg) : StepResult::fail(msg);
     });
 }
 

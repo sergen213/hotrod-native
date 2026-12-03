@@ -9,7 +9,7 @@
 
 Run the scenarios with
   scripts/test-private.sh build-X build-X/src/app/hotrod --self-test analysis/fidelity/flow_opengl.json
-(and flow_vulkan.json); screenshots land in <out>/port/<backend>/<name>.png.
+(and extra_*/new_* and the vulkan variants); screenshots land in <out>/port/<backend>/<name>.png.
 
 Alignment: references are 1024x768 window captures. Menu screens fill the window (the 800x600 canvas stretched);
 3D screens (races, car views) occupy the top-left 800x600 of it (the original's 800x600 3D viewport in a 1024x768
@@ -116,10 +116,9 @@ def gen_flow(out):
                 steps.append({"op": "career_ui_set", "seed": 20})
             if t == "01:42:15":  # Go to Garage after cr01: the original blew the AIR FILTER there (random)
                 steps.append({"op": "career_ui_part", "slot": "ENGINE_09", "cur": 0})
-            if t == "01:44:49":  # RACE!! with a blown part: the X flashes, shot 0.3 s after the click
-                steps += [{"op": "ui_click", "x": x, "y": y, "frames": 18},
-                          {"op": "screenshot", "path": str(out / "garage_race_blocked_blown.png")},
-                          {"op": "render_frames", "n": 120}]
+            if t == "01:44:49":  # RACE!! with a blown part: on-blocks popup (reference retaken 6 s after the click)
+                steps += [{"op": "ui_click", "x": x, "y": y, "frames": 360},
+                          {"op": "screenshot", "path": str(out / "garage_race_blocked_blown.png")}]
                 continue
             steps.append({"op": "ui_click", "x": x, "y": y, "frames": frames})
         elif kind == "key" and t in ("01:33:05", "01:42:39"):  # Esc leaves the 3D car view (race input, not menus)
@@ -160,15 +159,31 @@ def extra_flows(out):
     return steps
 
 
+def new_flows(out, flow):
+    """Screens captured later with the Wine harness (manifest '# fidelity-audit' rows): multiplayer setup modes
+    and, on the career state of the walk's first garage visit, Event News registration -> calendar SKIP -> drag
+    strip."""
+    cut = next(i for i, st in enumerate(flow) if st.get("path", "").endswith("/garage.png"))
+    click = lambda x, y, f=120: {"op": "ui_click", "x": x, "y": y, "frames": f}
+    shot = lambda n: {"op": "screenshot", "path": str(out / f"{n}.png")}
+    return flow[:cut + 1] + [
+        click(374, 346), click(672, 16), click(380, 397, 60), click(254, 569, 60), click(320, 281),
+        click(62, 578), click(374, 380), click(657, 414), shot("calendar_skip_popup"),
+        click(325, 279, 180), shot("dragstrip"),
+        {"op": "ui_goto", "screen": "main", "frames": 30}, click(200, 410), shot("mp_host"),
+        click(300, 246), shot("mp_internet"), click(300, 276, 180), shot("mp_lan")]
+
+
 def cmd_gen(out):
     out.mkdir(parents=True, exist_ok=True)
     for b in BACKENDS:
         shots = out / "port" / b
-        for name, steps in (("flow", gen_flow(shots)), ("extra", extra_flows(shots))):
+        flow = gen_flow(shots)
+        for name, steps in (("flow", flow), ("extra", extra_flows(shots)), ("new", new_flows(shots, flow))):
             sc = {"name": f"fidelity_{name}_{b}", "renderer": b, "continue_on_failure": True,
                   "window": {"width": 1024, "height": 768, "hidden": True}, "steps": steps}
             (out / f"{name}_{b}.json").write_text(json.dumps(sc, indent=1))
-    print(f"wrote {out}/{{flow,extra}}_{{{','.join(BACKENDS)}}}.json")
+    print(f"wrote {out}/{{flow,extra,new}}_{{{','.join(BACKENDS)}}}.json")
 
 
 def load(p):

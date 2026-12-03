@@ -1,0 +1,12 @@
+{
+  "name": "app_focus_pause",
+  "renderer": "opengl",
+  "window": {"width": 1024, "height": 768, "hidden": true},
+  "steps": [
+    {"op": "race_start", "seed": 7},
+    {"op": "race_drive", "policy": "legal", "stop_et": 2.0},
+    {"op": "app_focus", "pause": true, "confine": true},
+    {"op": "app_focus", "pause": false, "confine": false},
+    {"op": "app_focus", "pause": true, "confine": false}
+  ]
+}

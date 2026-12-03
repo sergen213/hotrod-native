@@ -1,0 +1,20 @@
+{
+ "name": "display_enhancements",
+ "renderer": "both",
+ "window": {"width": 1024, "height": 768, "hidden": true},
+ "steps": [
+  {"op": "display_resize", "width": 2560, "height": 1080, "frames": 1},
+  {"op": "display_apply", "hud_layout": "wide", "fog_distance": 2.0},
+  {"op": "race_start", "seed": 7},
+  {"op": "race_drive", "policy": "legal", "watch_flyover": true, "expect_screen": 6,
+   "shots": [{"frame": 45, "path": "analysis/widescreen/enh_fade_{backend}.png"},
+             {"et": 4.0, "path": "analysis/widescreen/enh_hud_wide_fog2_{backend}.png"}]},
+  {"op": "display_apply", "hud_layout": "4:3", "fog_distance": 1.0, "ui_filter": "sharp"},
+  {"op": "ui_goto", "screen": "main", "frames": 3},
+  {"op": "screenshot", "path": "analysis/widescreen/enh_menu_sharp_{backend}.png"},
+  {"op": "display_apply", "ui_filter": "linear"},
+  {"op": "ui_goto", "screen": "main", "frames": 3},
+  {"op": "screenshot", "path": "analysis/widescreen/enh_menu_linear_{backend}.png"}
+ ],
+ "compare_backends": {"max_rmse": 3.0}
+}

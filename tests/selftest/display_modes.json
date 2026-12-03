@@ -176,25 +176,15 @@
   },
   {
    "op": "ui_goto",
-   "screen": "display",
+   "screen": "video",
    "frames": 2
   },
   {
    "op": "ui_click",
-   "x": 200,
-   "y": 245
-  },
-  {
-   "op": "ui_key",
-   "key": "Escape"
-  },
-  {
-   "op": "ui_key",
-   "key": "Y"
-  },
-  {
-   "op": "render_frames",
-   "n": 3
+   "x": 88,
+   "y": 217,
+   "frames": 3,
+   "comment": "Options > Video > More: Renderer < (Vulkan -> OpenGL, live)"
   },
   {
    "op": "display_expect",
@@ -207,31 +197,18 @@
    "value": "opengl"
   },
   {
-   "op": "ui_goto",
-   "screen": "display",
-   "frames": 2
+   "op": "ui_click",
+   "x": 329,
+   "y": 217,
+   "frames": 3,
+   "comment": "Renderer > (OpenGL -> Vulkan)"
   },
   {
    "op": "ui_click",
-   "x": 200,
-   "y": 245
-  },
-  {
-   "op": "ui_click",
-   "x": 200,
-   "y": 245
-  },
-  {
-   "op": "ui_key",
-   "key": "Escape"
-  },
-  {
-   "op": "ui_key",
-   "key": "Y"
-  },
-  {
-   "op": "render_frames",
-   "n": 3
+   "x": 329,
+   "y": 317,
+   "frames": 3,
+   "comment": "Window mode > (fullscreen)"
   },
   {
    "op": "display_expect",

@@ -140,7 +140,8 @@ void RaceView::restart(bool replay)
     const glm::mat4 m = carMatrix(cars_[0], 1.0);
     camCur_ = camPrev_ = glm::vec3(m[3]) + glm::normalize(glm::vec3(m[2])) * 3.1f + glm::vec3(0, 0.75f, 0);
     target_ = targetPrev_ = glm::vec3(m[3]);
-    saved_ = camCur_;
+    saved_ = savedPrev_ = camCur_;
+    rollPrev_ = roll_;
     handoff_ = false;
     camTimePrev_ = camTimeCur_ = 0;
     if (!replay) sub_ = 0;
@@ -260,12 +261,12 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         const physics::VehicleSim* v = sims[i];
         if (!c.present || !v) continue;
         c.prev = c.cur;
-        c.cur = {v->distance(), v->lateral(), v->heading(), v->pitch(), c.cur.wheel + v->rearWheelSpin() * dt};
+        c.cur = {v->distance(), v->lateral(), v->heading(), v->pitch(), c.cur.wheel + v->rearWheelSpin() * dt,
+                 v->steerValue() * 0.25};
         const bool hb = i == 0 ? s.playerHandbrake()
                                : (!s.started() || v->finished() || v->hitOpponent() || v->brokenDown());
         c.visual->setBrakeLights(hb);
         c.visual->setFlames(v->nitroActive());
-        c.visual->setSteer(static_cast<float>(v->steerValue() * 0.25));
         c.visual->update(dt);
         effects(c, v->events(), v->nitroActive(), v->peeling(),
                 i == 0 ? s.playerSkid() : (hb && std::abs(v->speed()) > 2.0), v->brokenDown(), dt);
@@ -277,11 +278,10 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         const net::CarState& r = n->remote();
         using F = net::CarState::Flag;
         c.prev = c.cur;
-        c.cur = {r.distance, r.lateral, r.heading, r.pitch, c.cur.wheel + r.rearSpin * dt};
+        c.cur = {r.distance, r.lateral, r.heading, r.pitch, c.cur.wheel + r.rearSpin * dt, r.steer * 0.25};
         if (c.prev.dist == 0 && c.prev.lat == 0) c.prev = c.cur;
         c.visual->setBrakeLights((r.flags & F::Handbrake) != 0);
         c.visual->setFlames((r.flags & F::Nitro) != 0);
-        c.visual->setSteer(r.steer * 0.25f);
         c.visual->update(dt);
         effects(c, remoteEvents, r.flags & F::Nitro, r.flags & F::Peel, false, r.flags & F::Broken, dt);
     }
@@ -296,6 +296,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
     // at most 2 units of travel per frame, looking at the car (biased toward the opponent).
     camPrev_ = camCur_;
     targetPrev_ = target_;
+    rollPrev_ = roll_;
     const glm::mat4 pm = carMatrix(cars_[0], 1.0);
     const glm::vec3 car(pm[3]), fwd = -glm::normalize(glm::vec3(pm[2]));
     glm::vec3 t = car;
@@ -320,6 +321,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
 
     // Camera_UpdateFlyover (0x41c330) hand-off: before green, the camera glides from the flyover end to the chase position.
     camTimePrev_ = camTimeCur_;
+    savedPrev_ = saved_;
     camTimeCur_ = s.camTime();
     if (s.flyover() && !s.over()) {
         if (auto c = level_->nodeCamera("STARTCAM", camTimeCur_)) saved_ = c->position();
@@ -341,7 +343,10 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
     const glm::vec3 carPos(carMatrix(cars_[0], a)[3]);
     if (orbit_) { // Showroom_Update (0x41dce0): spawn + R(sin az sin pol, cos pol, cos az sin pol) in Cine space, R = 1.65 (k_OrbitCamRadius 0x479740)
         const glm::vec3 spawn(cars_[0].spawn[3]);
-        const double az = glm::radians(orbit_->x), pol = glm::radians(orbit_->y);
+        double daz = orbit_->x - orbitPrev_.x; // the azimuth wraps at 360
+        daz -= 360.0 * std::round(daz / 360.0);
+        const glm::dvec2 o(orbitPrev_.x + daz * a, orbitPrev_.y + (orbit_->y - orbitPrev_.y) * a);
+        const double az = glm::radians(o.x), pol = glm::radians(o.y);
         const glm::vec3 off = scene::toRender(glm::vec3(glm::dvec3(std::sin(az) * std::sin(pol), std::cos(pol),
                                                                    std::cos(az) * std::sin(pol)) * 1.65));
         scene::Camera c = withLens(scene::Camera::lookAt(spawn + off, spawn));
@@ -366,7 +371,7 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
         } else if (s.flyover()) {
             if (auto c = level_->nodeCamera("STARTCAM", time)) return withLens(scene::Camera::lookAt(c->position(), target));
         } else if (!s.started() && handoff_) {
-            return withLens(scene::Camera::lookAt(saved_, target));
+            return withLens(scene::Camera::lookAt(glm::mix(savedPrev_, saved_, fa), target));
         }
     }
     if (sub_ == 1 || sub_ == 2) { // Camera_SetCarCamSubMode (0x41b3e0): CAR_CAM_01/02 with the car's rotation
@@ -378,7 +383,7 @@ scene::Camera RaceView::camera(const RaceSession& s, double a) const
         return withLens(scene::Camera::fromNode(m));
     }
     scene::Camera c = scene::Camera::lookAt(glm::mix(camPrev_, camCur_, fa), target);
-    c.world = c.world * glm::rotate(glm::mat4(1), static_cast<float>(roll_), glm::vec3(0, 0, 1));
+    c.world = c.world * glm::rotate(glm::mat4(1), static_cast<float>(rollPrev_ + (roll_ - rollPrev_) * a), glm::vec3(0, 0, 1));
     return withLens(c);
 }
 
@@ -390,8 +395,11 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
     for (auto& c : cars_) {
         if (!c.present) continue;
         c.visual->setTransform(carMatrix(c, alpha));
-        c.visual->setWheelSpin(static_cast<float>(c.prev.wheel + (c.cur.wheel - c.prev.wheel) * alpha));
+        const auto mix = [alpha](double p, double q) { return static_cast<float>(p + (q - p) * alpha); };
+        c.visual->setSteer(mix(c.prev.steer, c.cur.steer));
+        c.visual->setWheelSpin(mix(c.prev.wheel, c.cur.wheel));
     }
+    level_->interpolate(alpha);
     level_->render(r, cam, vp, [&](const scene::DrawContext& dc) {
         for (auto& c : cars_)
             if (c.present) c.visual->draw(dc);
@@ -405,7 +413,7 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
                 skidModel_->draw(dc);
             }
         for (auto& f : fx_)
-            if (f) f->draw(dc);
+            if (f) f->draw(dc, alpha);
     });
 }
 

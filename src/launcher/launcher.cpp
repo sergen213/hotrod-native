@@ -208,9 +208,10 @@ void Launcher::buildLayout()
     button(Field::Browse, {704, 56, 76, 26});
     int y = 136;
     for (Field f : {Field::Renderer, Field::Resolution, Field::WindowMode, Field::Vsync, Field::FpsLimit,
-                    Field::Anisotropy, Field::Msaa, Field::TextureDetail}) {
+                    Field::Anisotropy, Field::Msaa, Field::TextureDetail, Field::FogDistance, Field::UiFilter,
+                    Field::HudLayout, Field::PauseOnFocusLoss, Field::ConfineMouse}) {
         row(f, 20, y, 370);
-        y += 30;
+        y += 28;
     }
     y = 136;
     for (Field f : {Field::MasterVolume, Field::MusicVolume, Field::EffectsVolume, Field::VoiceVolume,
@@ -220,8 +221,8 @@ void Launcher::buildLayout()
     }
     row(Field::Controller, 410, 316, 370);
     button(Field::ConfigureControls, {410, 346, 370, 26});
-    button(Field::ImportSaves, {530, 446, 130, 26});
-    button(Field::OpenSaves, {668, 446, 112, 26});
+    button(Field::ImportSaves, {530, 452, 130, 26});
+    button(Field::OpenSaves, {668, 452, 112, 26});
     button(Field::Launch, {440, 528, 160, 48});
     button(Field::Quit, {620, 528, 160, 48});
 }
@@ -463,20 +464,16 @@ void Launcher::frame(int winW, int winH)
     text("GRAPHICS", 20, 112, Size::Large, kHeader);
     text("AUDIO", 410, 112, Size::Large, kHeader);
     text("CONTROLS", 410, 292, Size::Large, kHeader);
-    text("SAVES", 20, 422, Size::Large, kHeader);
-    textFit(model_.deviceLine(), 24, 380, 366, Size::Small, kText);
-    text("Menus: original 800x600 art, scaled to fit", 24, 396, Size::Small, kDim);
-    text("(aspect kept, pillar/letterbox)", 24, 410, Size::Small, kDim);
+    text("SAVES", 410, 400, Size::Large, kHeader);
+    textFit(model_.deviceLine(), 24, 504, 366, Size::Small, kText);
     const auto& pads = model_.controllers();
     textFit(pads.empty() ? std::string("No joystick, gamepad or wheel connected")
                          : std::format("Connected: {}", pads.front()) +
                                (pads.size() > 1 ? std::format(" (+{})", pads.size() - 1) : std::string()),
             414, 378, 366, Size::Small, kDim);
-    text("Saves:", 24, 452, Size::Small, kText);
-    textFit(home(model_.paths().saveDir.string()), 24 + textWidth("Saves: ", Size::Small), 452, 498 - textWidth("Saves: ", Size::Small),
-            Size::Small, kText, true);
-    if (!message_.empty()) textFit(message_, 24, 488, 752, Size::Small, messageError_ ? kErr : kOk);
-    else if (!model_.lastError().empty()) textFit(model_.lastError(), 24, 488, 752, Size::Small, kErr);
+    textFit(home(model_.paths().saveDir.string()), 414, 428, 366, Size::Small, kText, true);
+    if (!message_.empty()) textFit(message_, 414, 488, 366, Size::Small, messageError_ ? kErr : kOk);
+    else if (!model_.lastError().empty()) textFit(model_.lastError(), 414, 488, 366, Size::Small, kErr);
     text("Mouse, or arrows + Enter", 20, 540, Size::Small, kDim);
     text("Graphics apply on launch. Esc quits.", 20, 556, Size::Small, kDim);
     renderer_->endFrame();

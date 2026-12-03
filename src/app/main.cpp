@@ -1,9 +1,13 @@
 // hotrod: native reimplementation of Hot Rod: American Street Drag (2003).
+#include <algorithm>
 #include <charconv>
 #include <format>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <vector>
 #include <optional>
 #include <string>
 
@@ -30,6 +34,7 @@
 #include "devtools/selftest.h"
 #include "app/first_launch.h"
 #include "app/launcher_entry.h"
+#include "launcher/game_screens.h"
 #include "app/session.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
@@ -47,6 +52,7 @@ void registerModuleScreens()
     hr::career_ui::registerHubScreens();
     hr::career_ui::registerGarageScreens();
     hr::net_ui::registerScreens();
+    hr::launcher::registerGameScreens(); // Options > Video (Display 0x03, Video 0x40)
 }
 
 struct Cli {
@@ -67,6 +73,7 @@ struct Cli {
     bool help = false;
     bool checkData = false;
     bool launcher = false;
+    std::optional<fs::path> inputScript;
 };
 
 void usage()
@@ -78,6 +85,8 @@ void usage()
         "  --width <n> --height <n>        window / fullscreen size\n"
         "  --fullscreen | --borderless | --windowed\n"
         "  --vsync on|off   --fps-limit <n>   --validation\n"
+        "  --input-script <file>           feed timed keyboard/mouse events (lines: <s> key <Scancode> down|up|tap,\n"
+        "                                  <s> mouse <x> <y>, <s> click, <s> quit; window coordinates)\n"
         "  --screenshot-after <frames> <file.png>   render, save a screenshot and exit\n"
         "  --self-test <scenario.json> [--self-test-report <report.json>]\n"
         "  --check-data                    validate the game folder (full CRC) and exit\n"
@@ -129,6 +138,7 @@ bool parseCli(int argc, char** argv, Cli& c)
         else if (a == "--version") c.version = true;
         else if (a == "--check-data") c.checkData = true;
         else if (a == "--launcher") c.launcher = true;
+        else if (a == "--input-script" && need(i, 1)) c.inputScript = argv[++i];
         else if (a == "--help" || a == "-h") c.help = true;
         else {
             std::fprintf(stderr, "invalid argument: %s\n", a.c_str());
@@ -171,6 +181,79 @@ bool saveScreenshot(hr::render::IRenderer& r, const fs::path& path)
     return true;
 }
 
+// --input-script: timed SDL events pushed into the normal event queue (demos, scripted play of the real game when
+// no input device can be injected, e.g. inside a private compositor).
+struct ScriptEvent {
+    double t = 0;
+    SDL_Event e{};
+    bool quit = false;
+};
+
+std::optional<std::vector<ScriptEvent>> loadInputScript(const fs::path& p, std::string& err)
+{
+    std::ifstream f(p);
+    if (!f) {
+        err = "cannot read " + p.string();
+        return std::nullopt;
+    }
+    std::vector<ScriptEvent> out;
+    float mx = 0, my = 0;
+    int n = 0;
+    for (std::string line; std::getline(f, line);) {
+        ++n;
+        std::istringstream in(line);
+        double t = 0;
+        std::string cmd;
+        if (line.empty() || line[0] == '#' || !(in >> t >> cmd)) continue;
+        ScriptEvent ev{t, {}, false};
+        if (cmd == "key") {
+            std::string name, how;
+            in >> name >> how;
+            const SDL_Scancode sc = SDL_GetScancodeFromName(name.c_str());
+            if (sc == SDL_SCANCODE_UNKNOWN || (how != "down" && how != "up" && how != "tap")) {
+                err = std::format("{}:{}: bad key line", p.string(), n);
+                return std::nullopt;
+            }
+            auto key = [&](double at, bool down) {
+                ScriptEvent k{at, {}, false};
+                k.e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                k.e.key.scancode = sc;
+                k.e.key.key = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+                k.e.key.down = down;
+                out.push_back(k);
+            };
+            if (how != "up") key(t, true);
+            if (how != "down") key(how == "tap" ? t + 0.05 : t, false);
+            continue;
+        }
+        if (cmd == "mouse" && (in >> mx >> my)) {
+            ev.e.type = SDL_EVENT_MOUSE_MOTION;
+            ev.e.motion.x = mx;
+            ev.e.motion.y = my;
+        } else if (cmd == "click") {
+            for (bool down : {true, false}) {
+                ScriptEvent c{t + (down ? 0.0 : 0.05), {}, false};
+                c.e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+                c.e.button.button = SDL_BUTTON_LEFT;
+                c.e.button.down = down;
+                c.e.button.clicks = 1;
+                c.e.button.x = mx;
+                c.e.button.y = my;
+                out.push_back(c);
+            }
+            continue;
+        } else if (cmd == "quit") {
+            ev.quit = true;
+        } else {
+            err = std::format("{}:{}: unknown command '{}'", p.string(), n, cmd);
+            return std::nullopt;
+        }
+        out.push_back(ev);
+    }
+    std::ranges::stable_sort(out, {}, &ScriptEvent::t);
+    return out;
+}
+
 int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settingsPath, const fs::path& gameDir,
             const hr::core::Vfs& vfs, int startScreen)
 {
@@ -200,24 +283,66 @@ int runGame(const Cli& cli, hr::core::Settings& settings, const fs::path& settin
     auto& sv = game.services();
     sv.quit = [&] { pump.requestQuit(); };
     const auto restart = [&](std::string& error) {
-        if (hr::app::restartSession(*session, game, settings, error)) return true;
+        if (hr::app::restartSession(*session, settings, error)) return true;
         hlog::error("cannot reopen a window: {}", error);
         pump.requestQuit();
         return false;
     };
-    sv.applyVideo = restart;
+    // Options > Video changes settings mid-frame (screen click/update): applied live after that frame.
+    bool videoPending = false;
+    sv.applyVideo = [&](std::string&) { return videoPending = true; };
+    const auto applyVideo = [&] {
+        videoPending = false;
+        std::string error;
+        if (!session->apply(settings, error)) {
+            hlog::error("video settings: {}", error);
+            if (!session->renderer()) pump.requestQuit();
+        }
+        game.settingsChanged();
+    };
 
     hr::platform::FixedStepLoop loop(settings.display.simHz);
     loop.setFpsLimit(settings.display.fpsLimit);
     int rc = 0;
     bool done = false;
     double last = hr::platform::nowSeconds();
+    std::optional<std::vector<ScriptEvent>> script;
+    if (cli.inputScript && !(script = loadInputScript(*cli.inputScript, err))) {
+        hlog::error("input script: {}", err);
+        return 1;
+    }
+    const double scriptStart = last;
+    std::size_t next = 0;
     loop.run({
-        .pump = [&] { return pump.poll() && !done && session->renderer(); },
-        .update = [&](double) { game.tick(); },
+        .pump =
+            [&] {
+                for (; script && next < script->size() && (*script)[next].t <= hr::platform::nowSeconds() - scriptStart; ++next) {
+                    ScriptEvent ev = (*script)[next];
+                    if (ev.quit) {
+                        pump.requestQuit();
+                        continue;
+                    }
+                    ev.e.common.timestamp = SDL_GetTicksNS();
+                    if (session->window) ev.e.key.windowID = session->window->id(); // same offset in every event struct
+                    SDL_PushEvent(&ev.e);
+                }
+                return pump.poll() && !done && session->renderer();
+            },
+        .update =
+            [&](double) {
+                game.tick();
+            },
         .render =
             [&](double) {
                 const double now = hr::platform::nowSeconds();
+                loop.setFpsLimit(settings.display.fpsLimit); // Options > Video may change it
+                if (game.focusPaused()) { // display.pauseOnFocusLoss: the time away is not simulated when the focus returns
+                    last = now;
+                    hr::platform::sleepNs(20'000'000);
+                    return;
+                }
+                if (videoPending) applyVideo(); // set by Options > Video during the last frame
+                if (!session->renderer()) return; // nothing could open: the pump quits
                 int w = 0, h = 0;
                 session->pixelSize(w, h);
                 game.frame(now - last, w, h);
@@ -299,6 +424,7 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
     };
     hr::platform::EventPump pump;
     if (game) pump.subscribe([&](const SDL_Event& e) { game->handleEvent(e); });
+    bool videoPending = false;
     hooks.prepare = [&](hr::devtools::Context& ctx) {
         ctx.pumpEvents = [&pump] { pump.poll(); };
         auto* s = dynamic_cast<hr::app::Session*>(ctx.session);
@@ -306,19 +432,19 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
         game->attach(s->renderer());
         ctx.set<hr::ui::MenuSystem>(&game->menu());
         ctx.set<hr::input::InputSystem>(&game->input());
-        ctx.drawFrame = [s, g = game.get()](hr::render::IRenderer&) {
+        ctx.drawFrame = [s, g = game.get(), &ctx, &settings, &videoPending](hr::render::IRenderer&) {
+            if (std::exchange(videoPending, false)) { // Options > Video, applied live before the next frame (runGame)
+                std::string error;
+                if (!s->apply(settings, error)) hlog::error("video settings: {}", error);
+                ctx.renderer = s->renderer();
+                g->settingsChanged();
+            }
             int w = 0, h = 0;
             s->pixelSize(w, h);
             g->tick();
-            g->frame(1.0 / 60.0, w, h); // fixed step: deterministic screenshots
+            g->frame(ctx.frameDt, w, h); // fixed step (default 1/60): deterministic screenshots
         };
-        // The Display screen's restart (YES on its restart popup), as in runGame; ops' GPU objects go first.
-        game->services().applyVideo = [&ctx, s, g = game.get(), &settings](std::string& error) {
-            ctx.scratch.clear();
-            const bool ok = hr::app::restartSession(*s, *g, settings, error);
-            ctx.renderer = s->renderer();
-            return ok;
-        };
+        game->services().applyVideo = [&videoPending](std::string&) { return videoPending = true; };
     };
     // Ops keep GPU objects (scenes, textures) in ctx.scratch: free them while the renderer still exists.
     hooks.release = [&](hr::devtools::Context& ctx) {

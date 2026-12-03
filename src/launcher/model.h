@@ -31,6 +31,11 @@ enum class Field {
     Anisotropy,
     Msaa,
     TextureDetail,
+    FogDistance,
+    UiFilter,
+    HudLayout,
+    PauseOnFocusLoss,
+    ConfineMouse,
     MasterVolume,
     MusicVolume,
     EffectsVolume,
@@ -60,6 +65,9 @@ class Model {
 public:
     // detectedGameDir: what auto-detection found when settings.gameDir is empty (shown, used on launch).
     Model(core::Settings& settings, Paths paths, std::optional<std::filesystem::path> detectedGameDir = {});
+    // In-game (Options > Video): the running game's settings and SETTINGS.CFG options (no reload, no game-folder
+    // check); every change persists exactly as in the launcher.
+    Model(core::Settings& settings, Paths paths, save::GameOptions& liveOptions);
 
     std::string label(Field f) const;
     std::vector<Choice> choices(Field f) const; // empty for GameDir and buttons
@@ -101,7 +109,8 @@ private:
 
     core::Settings& settings_;
     Paths paths_;
-    save::GameOptions options_ = save::GameOptions::defaults();
+    save::GameOptions own_ = save::GameOptions::defaults();
+    save::GameOptions& options_; // own_ (launcher) or the running game's
     std::optional<std::filesystem::path> gameDir_;
     core::AssetReport report_;
     std::string backend_, device_, startBackend_;

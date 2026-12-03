@@ -98,9 +98,16 @@ glm::vec4 LevelScene::clearColor() const { return glm::vec4(level_.scene.backgro
 
 void LevelScene::update(double seconds)
 {
+    prevTime_ = time_;
     time_ += seconds * kKeyFramesPerSecond;
-    graphic_->setTime(time_);
-    for (auto& e : cmxEntities_) e.inst->setTime(time_);
+    interpolate(1.0);
+}
+
+void LevelScene::interpolate(double alpha)
+{
+    const double t = prevTime_ + (time_ - prevTime_) * alpha;
+    graphic_->setTime(t);
+    for (auto& e : cmxEntities_) e.inst->setTime(t);
 }
 
 void LevelScene::setEntityVisible(std::string_view name, bool on)
@@ -175,8 +182,8 @@ render::SceneParams LevelScene::sceneParams(const Camera& cam, float aspect) con
     }
     if (level_.fog.present && level_.fog.end > level_.fog.start) {
         p.fogColor = level_.fog.color;
-        p.fogStart = static_cast<float>(level_.fog.start);
-        p.fogEnd = static_cast<float>(level_.fog.end) * 3.5f; // srFog::process (dx.dll @10029350): end * 3.5
+        p.fogStart = static_cast<float>(level_.fog.start) * fogScale_;
+        p.fogEnd = static_cast<float>(level_.fog.end) * 3.5f * fogScale_; // srFog::process (dx.dll @10029350): end * 3.5
     }
     return p;
 }

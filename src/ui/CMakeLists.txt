@@ -9,7 +9,6 @@ add_library(hr_ui STATIC
     screens/basic.cpp
     screens/main.cpp
     screens/sound.cpp
-    screens/display.cpp
     screens/controls.cpp
     screens/profile.cpp)
 target_include_directories(hr_ui PUBLIC ${PROJECT_SOURCE_DIR}/src)

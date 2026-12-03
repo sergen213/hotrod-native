@@ -20,6 +20,7 @@
 #include "ui/loading.h"
 #include "ui/menu.h"
 #include "ui/painter.h"
+#include "ui/text.h"
 
 namespace hr::race {
 
@@ -92,6 +93,7 @@ std::unique_ptr<RaceMode> RaceMode::create(const RaceServices& svc, const RaceSe
     m->view_ = RaceView::create(*m->ctx_, setup, error);
     if (!m->view_) return nullptr;
     m->view_->setTextureDetailLow(svc.textureDetailLow);
+    m->view_->setFogScale(svc.fogScale);
     loading.draw(75, winW, winH);
     m->hud_ = Hud::create(*m->ctx_, error);
     if (!m->hud_) return nullptr;
@@ -123,15 +125,29 @@ void RaceMode::handleEvent(const SDL_Event& e)
     } else if (e.key.scancode == SDL_SCANCODE_N) {
         paused_ = false;
         hud_->setEscape(false);
+    } else if (e.key.scancode == SDL_SCANCODE_O) { // port: Options over the paused race (the dialog stays)
+        optionsRequested_ = true;
     }
+}
+
+void RaceMode::applySettings(bool textureDetailLow, float fogScale, bool hudWide)
+{
+    svc_.textureDetailLow = textureDetailLow;
+    svc_.fogScale = fogScale;
+    svc_.hudWide = hudWide; // read by every render()
+    view_->setTextureDetailLow(textureDetailLow);
+    view_->setFogScale(fogScale);
 }
 
 void RaceMode::simTick()
 {
     using input::Action;
     const input::InputState& st = svc_.input->tick();
+    ++ticks_;
+    if (cover_ > 1) --cover_; // the original counted rendered frames (60 Hz); sim ticks keep that pace at any frame rate
     const double dt = physics::kSimDt;
     const RaceType type = session_->setup().type;
+    if (st.pressed(Action::ScreenShot)) shotRequested_ = true; // Race_HandleMiscKeys: cpScreenShot::takeScreenShot (0x467900)
     if (st.pressed(Action::Escape) && type != RaceType::Multiplayer) { // Race_HandleMiscKeys (0x420dc0) (option 0x21)
         paused_ = !paused_;
         hud_->setEscape(paused_);
@@ -254,6 +270,7 @@ void RaceMode::leave() // Race_ProcessResults (0x423160)
 void RaceMode::render(int w, int h, double alpha)
 {
     auto& r = *svc_.renderer;
+    alpha_ = alpha;
     if (svc_.sound) {
         svc_.sound->setListener(view_->listenerPos(), view_->listenerRight());
         if (engine_) engine_->setPosition(view_->carPosCine(0));
@@ -261,14 +278,49 @@ void RaceMode::render(int w, int h, double alpha)
     }
     if (!r.beginFrame(view_->clearColor())) return;
     view_->draw(r, {0, 0, w, h}, *session_, alpha);
-    if (session_->setup().type != RaceType::Showroom && cover_ == 0) hud_->draw(r, fit4x3(w, h), *session_);
+    if (session_->setup().type != RaceType::Showroom && cover_ == 0) {
+        const render::Rect hr = fit4x3(w, h);
+        hud_->draw(r, hr, *session_, alpha, svc_.hudWide ? w : 0);
+        // The loading picture fading out at race start is 4:3 like the loading screen before it: outside that rect the
+        // world would show through at once on wider/taller windows, so the bars fade with it (black, like the
+        // loading screen's own pillarbox).
+        if (const double a = hud_->fadeOpacity(); a > 0 && (hr.w < w || hr.h < h)) {
+            r.setCanvas(glm::vec2(w, h), {0, 0, w, h});
+            render::Sprite bar;
+            bar.color = {0, 0, 0, static_cast<float>(a)};
+            const auto put = [&](int x, int y, int bw, int bh) {
+                bar.pos = glm::vec2(x, y);
+                bar.size = glm::vec2(bw, bh);
+                if (bw > 0 && bh > 0) r.sprite(bar);
+            };
+            put(0, 0, hr.x, h);
+            put(hr.x + hr.w, 0, w - hr.x - hr.w, h);
+            put(0, 0, w, hr.y);
+            put(0, hr.y + hr.h, w, h - hr.y - hr.h);
+        }
+    }
+    if (paused_ && session_->setup().type != RaceType::Showroom) drawOptionsHint(w, h);
     r.endFrame();
-    if (cover_ > 1) {
-        --cover_;
-    } else if (cover_ == 1) {
+    if (cover_ == 1) {
         cover_ = 0;
         takeCover();
     }
+}
+
+// A strip under HUD_ESCAPE ("EXIT TO MENU? Press Y or N", canvas (320.9,161)-(481.2,241.1)) in its red and lettering.
+void RaceMode::drawOptionsHint(int w, int h)
+{
+    if (!svc_.painter) return;
+    if (!hintFont_) {
+        hintFont_ = std::make_unique<ui::MenuFont>();
+        std::string err;
+        if (!hintFont_->load(*svc_.vfs, 0.42, err)) core::log::error("race: hint font: {}", err);
+    }
+    auto& p = *svc_.painter;
+    p.begin(w, h); // the 800x600 canvas fitted like the 4:3 HUD
+    constexpr std::string_view kText = "Press O for Options";
+    p.fill(321, 245, 160, 24, {1.0f, 0.0f, 0.0f, 1.0f});
+    hintFont_->draw(p, kText, 401 - hintFont_->width(kText) / 2, 249, {1, 1, 1, 1});
 }
 
 void RaceMode::takeCover()
@@ -283,11 +335,13 @@ void RaceMode::takeCover()
     }
     auto& p = c->profile();
     // Magazine_ComposeCoverImage (0x467a40): iluScale(800, 600), then ilOverlayImage(template, 0, 0) and ilSaveImage.
+    // The original window was always 4:3; wider/taller windows give the centred 4:3 part (never a squashed cover).
+    const int cw = std::min(sw, sh * 4 / 3), ch = std::min(sh, sw * 3 / 4), ox = (sw - cw) / 2, oy = (sh - ch) / 2;
     core::Image img{800, 600, std::vector<std::uint8_t>(800u * 600u * 4u)};
     for (std::uint32_t y = 0; y < img.height; ++y)
         for (std::uint32_t x = 0; x < img.width; ++x) {
-            const auto sx = static_cast<std::size_t>(x * static_cast<std::uint32_t>(sw) / img.width);
-            const auto sy = static_cast<std::size_t>(y * static_cast<std::uint32_t>(sh) / img.height);
+            const auto sx = static_cast<std::size_t>(ox) + x * static_cast<std::uint32_t>(cw) / img.width;
+            const auto sy = static_cast<std::size_t>(oy) + y * static_cast<std::uint32_t>(ch) / img.height;
             std::copy_n(&shot[(sy * static_cast<std::size_t>(sw) + sx) * 4], 4, &img.rgba[(y * img.width + x) * 4]);
         }
     const std::string tpl = std::format("menu\\magazine\\magazine_{:02}.tga", p.covers + 1);

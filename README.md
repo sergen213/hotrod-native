@@ -74,6 +74,7 @@ hotrod [options]
   --self-test <scenario.json> [--self-test-report <report.json>]
   --check-data                    validate the game folder (full CRC) and exit
   --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)
+  --input-script <file>           timed keyboard/mouse events, e.g. "6.5 click", "10.3 key W down", "58 quit"
   --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)
   --log-level trace|debug|info|warn|error   --version   --help
 ```
@@ -83,14 +84,50 @@ logs `~/.local/state/hotrod/logs`.
 
 Display: the original only ran at 4:3 (800x600 / 1024x768). Any window size or aspect works: menus keep their
 800x600 art pillarboxed/letterboxed (never stretched), the race view keeps the original vertical field of view and
-shows more to the sides on wider screens (Hor+), the race HUD stays in the centred 4:3 area. Window mode, size and
-renderer can be changed in Options > Video (click the resolution text to cycle window mode/renderer); the change
-applies when you answer YES to the restart prompt, without quitting.
+shows more to the sides on wider screens (Hor+), the race HUD stays in the centred 4:3 area.
 
-Graphics enhancements in `settings.json` (`"renderer"` section; defaults match the original look):
-`"anisotropy": 1` (1 = off like the original; e.g. 8 or 16 sharpens 3D textures at grazing angles — the HUD and
-menus are never affected), `"msaa"` (the Video screen's anti-aliasing box sets 4), `"vsync"`, and
-`"display": {"fpsLimit": 0}` (0 = unlimited).
+### In-game graphics settings
+
+Every graphics setting of the launcher is also in the game, on the original menu art, and applies at once (no
+restart, no prompt; also OpenGL ↔ Vulkan, the race and replay keep going where they were):
+
+- **Options > Video** (the original Display screen): resolution (◄ ►), gamma, world/texture detail,
+  anti-aliasing box (4x), nitrous blur box. **More** opens the full page.
+- **Options > Video > More**: renderer, resolution, window mode, VSync, FPS limit, anti-aliasing (off/2x/4x/8x),
+  anisotropy, fog distance, race HUD layout, menu scaling, pause unfocused, confine mouse. The line at the bottom
+  shows the renderer and GPU that run now.
+- **During a race**: Esc shows the original "EXIT TO MENU?" dialog; press **O** for Options (Sound, Video,
+  Controller, Credits). Back/Esc from Options returns to the paused race; N resumes it.
+
+The launcher and the game share one settings model: both write `settings.json` and `SETTINGS.CFG`.
+
+### Graphics enhancements
+
+Bug fixes are always on; enhancements are off by default (the original look) and can be set in the launcher or in
+`~/.config/hotrod/settings.json`. Details and verification: [docs/RENDERING.md](docs/RENDERING.md#modern-fixes-and-enhancements).
+
+Always on (bug fixes):
+
+- **Any frame rate**: the game simulates at a fixed 60 Hz and draws every frame between two ticks interpolated
+  (cars, wheels, steering, cameras incl. flyover/replay/end camera/showroom orbit, tach needle, Christmas tree,
+  loading fade, smoke, level animations). Race results are identical at 30, 60, 144, 240 fps and uncapped.
+- **Widescreen**: the race-start loading picture fades with black bars outside its 4:3 area (no sudden world at the
+  sides); magazine covers use the centred 4:3 part of the frame instead of a squashed one.
+- **ScreenShot key** (F12, rebindable): `~/.local/share/hotrod/saves/ScreenShots/shotNNNN.png`, in races and menus.
+
+Options (`settings.json` key, default):
+
+| Setting | Key | Default |
+|---|---|---|
+| Anisotropic filtering of 3D textures (HUD and menus never) | `renderer.anisotropy` | `1` (off) |
+| Anti-aliasing (the Video screen's box sets 4) | `renderer.msaa` | `1` (off) |
+| VSync | `renderer.vsync` | `true` |
+| Frame-rate limit (0 = unlimited) | `display.fpsLimit` | `0` |
+| Fog distance multiplier (see further down the strip) | `renderer.fogDistance` | `1.0` |
+| Menu scaling: `linear` or `sharp` (sharp-bilinear upscaling of the 800x600 art) | `renderer.uiFilter` | `"linear"` |
+| Race HUD: `4:3` (centred) or `wide` (side boxes and cluster at the screen edges) | `display.hudLayout` | `"4:3"` |
+| Pause game and sound while the window is not focused | `display.pauseOnFocusLoss` | `false` |
+| Keep the mouse pointer inside the window | `input.confineMouse` | `false` |
 
 ## Building from source
 

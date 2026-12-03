@@ -1821,7 +1821,8 @@ void VkRendererImpl::flushSprites()
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
             bound = p;
         }
-        const glm::vec4 target(float(targetW_), float(targetH_), b.blend == BlendMode::AlphaTest ? 1.0f : 0.0f, 0.0f);
+        const glm::vec4 target(float(targetW_), float(targetH_), b.blend == BlendMode::AlphaTest ? 1.0f : 0.0f,
+                                 opts_.uiSharp ? 1.0f : 0.0f);
         vkCmdPushConstants(cmd, pipeLayout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                            sizeof(target), &target);
         // Sprites read only the texture of set 1; the (unused) DrawUBO slot points at the vertex chunk.

@@ -3,6 +3,7 @@
 # self-tests never show windows on the user's desktop.
 # Usage: scripts/test-private.sh <build-dir> [command...]
 # HR_DISPLAY=wayland (default) | x11 (the private kwin's own Xwayland, SDL_VIDEODRIVER=x11)
+# HR_KWIN_WIDTH / HR_KWIN_HEIGHT: size of the virtual output (default 1920x1080)
 set -euo pipefail
 build=${1:?build dir}; shift
 mode=${HR_DISPLAY:-wayland}
@@ -13,7 +14,7 @@ xwl=()
 # kwin exports its Xwayland DISPLAY to the session process; record it for the test command.
 printf '#!/bin/sh\necho "$DISPLAY" > %s/display\nexec sleep infinity\n' "$dir" > "$dir/session.sh"; chmod +x "$dir/session.sh"
 setsid dbus-run-session -- env -u DISPLAY -u WAYLAND_DISPLAY XDG_CONFIG_HOME="$dir/cfg" XDG_DATA_HOME="$dir/data" \
-    kwin_wayland --virtual --width 1920 --height 1080 --scale 1 --socket "$sock" "${xwl[@]}" \
+    kwin_wayland --virtual --width "${HR_KWIN_WIDTH:-1920}" --height "${HR_KWIN_HEIGHT:-1080}" --scale 1 --socket "$sock" "${xwl[@]}" \
     --no-lockscreen --no-global-shortcuts --no-kactivities --exit-with-session "$dir/session.sh" \
     > "$dir/kwin.log" 2>&1 &
 pid=$!

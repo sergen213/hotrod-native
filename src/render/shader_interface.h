@@ -44,7 +44,7 @@ struct DrawUBO {
 static_assert(sizeof(DrawUBO) == 2 * 64 + 6 * 16);
 
 struct SpritePC {
-    glm::vec4 target; // width, height, alphaTest, 0
+    glm::vec4 target; // width, height, alphaTest, sharp (1 = sharp-bilinear magnification)
 };
 
 // True when this pass renders the sun shadow map (shadows on, sun not black, at least one caster).

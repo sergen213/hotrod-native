@@ -43,6 +43,10 @@ public:
     glm::vec4 clearColor() const;
 
     void update(double seconds); // level animation (water etc.), looping
+    // Animation time between the last two update() calls (alpha in [0,1]) for frames drawn between sim ticks.
+    void interpolate(double alpha);
+    // settings.json renderer.fogDistance: fog start/end multiplier (1 = original).
+    void setFogScale(float s) { fogScale_ = s > 0 ? s : 1.0f; }
     void setEntityVisible(std::string_view entityName, bool on); // e.g. "RACE_GO"
     // Display > Texture Detail: Low => D3DTSS_MAXMIPLEVEL 1 (half-resolution textures), High => 0.
     void setTextureDetailLow(bool low) { maxMipLevel_ = low ? 1.0f : 0.0f; }
@@ -72,7 +76,8 @@ private:
     Environment env_;
     int skyNode_ = -1;
     float maxMipLevel_ = 0.0f;
-    double time_ = 0;
+    double time_ = 0, prevTime_ = 0;
+    float fogScale_ = 1.0f;
 };
 
 } // namespace hr::scene

@@ -73,7 +73,8 @@ void ParticlePackage::emit(Emitter& e)
     glm::mat4 r = glm::rotate(glm::mat4(1), ay, glm::vec3(0, 1, 0)) * glm::rotate(glm::mat4(1), -ax, glm::vec3(1, 0, 0));
     const glm::vec3 dir = glm::normalize(glm::mat3(world) * glm::vec3(r[1]));
     p->vel = dir * e.params.ejectForce * 0.2f;
-    p->pos = glm::vec3(world[3]);
+    p->pos = p->prevPos = glm::vec3(world[3]);
+    p->prevAge = 0;
     p->rot = hasRotation_ ? rotation_ : glm::mat3(1);
     if (!p->inst) p->inst = std::make_unique<ModelInstance>(e.model);
 }
@@ -100,6 +101,8 @@ void ParticlePackage::update(double frames)
         const glm::vec3 g = toRender(e.params.gravity);
         for (auto& p : e.particles) {
             if (p.dead) continue;
+            p.prevAge = p.age;
+            p.prevPos = p.pos;
             p.age += frames;
             if (p.age >= e.maxTime) {
                 p.dead = true;
@@ -112,15 +115,18 @@ void ParticlePackage::update(double frames)
     }
 }
 
-void ParticlePackage::draw(const DrawContext& ctx)
+void ParticlePackage::draw(const DrawContext& ctx, double alpha)
 {
+    const auto a = static_cast<float>(alpha);
+    drawn_ = glm::vec4(0);
     for (auto& e : emitters_)
         for (auto& p : e.particles) {
             if (p.dead || !p.inst) continue;
             glm::mat4 m(p.rot);
-            m[3] = glm::vec4(p.pos, 1);
+            m[3] = glm::vec4(glm::mix(p.prevPos, p.pos, a), 1);
             p.inst->setTransform(m);
-            p.inst->setTime(p.age);
+            drawn_ += glm::vec4(glm::vec3(m[3]), 1);
+            p.inst->setTime(p.prevAge + (p.age - p.prevAge) * alpha);
             p.inst->draw(ctx);
         }
 }

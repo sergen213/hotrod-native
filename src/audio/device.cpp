@@ -44,6 +44,13 @@ bool AudioDevice::open(Mixer& mixer, const std::string& deviceName, std::string&
     return true;
 }
 
+void AudioDevice::setPaused(bool paused)
+{
+    if (stream_) paused ? SDL_PauseAudioStreamDevice(stream_) : SDL_ResumeAudioStreamDevice(stream_);
+}
+
+bool AudioDevice::paused() const { return stream_ && SDL_AudioDevicePaused(SDL_GetAudioStreamDevice(stream_)); }
+
 void AudioDevice::close()
 {
     if (!mixer_) return; // never opened: the subsystem was not initialised by us

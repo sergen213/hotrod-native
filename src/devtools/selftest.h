@@ -52,6 +52,7 @@ public:
     // Draws one complete frame (begin..end) with the current renderer; set by the app. Also pumps events.
     std::function<void(render::IRenderer&)> drawFrame;
     std::function<void()> pumpEvents;
+    double frameDt = 1.0 / 60.0; // real seconds drawFrame advances the game by (fps sweeps change it)
 
     // Renders n frames and keeps a readback of the last one in lastFrame.
     StepResult renderFrames(int n);

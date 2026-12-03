@@ -14,6 +14,8 @@ struct Settings {
         bool validation = false;
         int msaa = 1;
         float anisotropy = 1.0f;      // 1 = off (original); >1 = anisotropic filtering of 3D textures
+        float fogDistance = 1.0f;     // race fog start/end multiplier (1 = original; 2 = see twice as far)
+        std::string uiFilter = "linear"; // linear (original) | sharp: sharp-bilinear upscaling of the 800x600 menu art
     } renderer;
     struct Display {
         int width = 1024;
@@ -22,6 +24,8 @@ struct Settings {
         int display = 0;
         int fpsLimit = 0;             // 0 = unlimited (vsync still applies)
         int simHz = 60;
+        std::string hudLayout = "4:3"; // 4:3 (original, centred) | wide: race HUD boxes at the window edges
+        bool pauseOnFocusLoss = false; // pause game and sound while the window is not focused
     } display;
     struct Audio {
         float master = 1.0f;
@@ -35,6 +39,7 @@ struct Settings {
         float pedalDeadzone = 0.02f;
         float steeringSensitivity = 1.0f;
         std::string bindingsFile;     // empty = defaults
+        bool confineMouse = false;    // keep the mouse pointer inside the window (the original took the mouse exclusively)
     } input;
     std::string gameDir;              // empty = auto-detect
     std::vector<std::string> modDirs; // highest priority first

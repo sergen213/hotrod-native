@@ -19,7 +19,8 @@ namespace {
 
 constexpr std::array<std::string_view, kFieldCount> kIds = {
     "game_dir",       "renderer",     "resolution",   "window_mode",   "vsync",          "fps_limit",
-    "anisotropy",     "msaa",         "texture_detail", "master_volume", "music_volume", "effects_volume",
+    "anisotropy",     "msaa",         "texture_detail", "fog_distance", "ui_filter",     "hud_layout",
+    "pause_on_focus_loss", "confine_mouse", "master_volume", "music_volume", "effects_volume",
     "voice_volume",   "audio_device", "controller",   "browse",        "configure_controls", "import_saves",
     "open_saves",     "launch",       "quit",
 };
@@ -61,8 +62,14 @@ std::optional<Field> fieldFromId(std::string_view id)
 
 bool isButton(Field f) { return f >= Field::Browse; }
 
+Model::Model(core::Settings& settings, Paths paths, save::GameOptions& liveOptions)
+    : settings_(settings), paths_(std::move(paths)), options_(liveOptions)
+{
+    setResolutions({});
+}
+
 Model::Model(core::Settings& settings, Paths paths, std::optional<fs::path> detected)
-    : settings_(settings), paths_(std::move(paths))
+    : settings_(settings), paths_(std::move(paths)), options_(own_)
 {
     std::error_code ec;
     fs::create_directories(paths_.saveDir, ec);
@@ -90,6 +97,11 @@ std::string Model::label(Field f) const
     case Field::Anisotropy: return "Anisotropy";
     case Field::Msaa: return "Anti-aliasing";
     case Field::TextureDetail: return "Texture detail";
+    case Field::FogDistance: return "Fog distance";
+    case Field::UiFilter: return "Menu scaling";
+    case Field::HudLayout: return "Race HUD";
+    case Field::PauseOnFocusLoss: return "Pause unfocused";
+    case Field::ConfineMouse: return "Confine mouse";
     case Field::MasterVolume: return "Master volume";
     case Field::MusicVolume: return "Music";
     case Field::EffectsVolume: return "Sound effects";
@@ -136,6 +148,11 @@ std::vector<Choice> Model::choices(Field f) const
         for (int n : {1, 2, 4, 8}) c.push_back({std::to_string(n), multiplier(n, "Off")});
         break;
     case Field::TextureDetail: c = {{"low", "Low"}, {"high", "High"}}; break;
+    case Field::FogDistance: c = {{"1", "Original"}, {"1.5", "1.5x"}, {"2", "2x"}, {"3", "3x"}}; break;
+    case Field::UiFilter: c = {{"linear", "Smooth (original)"}, {"sharp", "Sharp"}}; break;
+    case Field::HudLayout: c = {{"4:3", "4:3 (original)"}, {"wide", "Screen edges"}}; break;
+    case Field::PauseOnFocusLoss:
+    case Field::ConfineMouse: c = {{"off", "Off"}, {"on", "On"}}; break;
     case Field::MasterVolume:
     case Field::MusicVolume:
     case Field::EffectsVolume:
@@ -169,6 +186,11 @@ std::string Model::value(Field f) const
     case Field::Anisotropy: return std::to_string(static_cast<int>(s.renderer.anisotropy));
     case Field::Msaa: return std::to_string(s.renderer.msaa);
     case Field::TextureDetail: return options_.get(kOptTextureDetail) ? "high" : "low";
+    case Field::FogDistance: return std::format("{}", s.renderer.fogDistance);
+    case Field::UiFilter: return s.renderer.uiFilter;
+    case Field::HudLayout: return s.display.hudLayout;
+    case Field::PauseOnFocusLoss: return s.display.pauseOnFocusLoss ? "on" : "off";
+    case Field::ConfineMouse: return s.input.confineMouse ? "on" : "off";
     case Field::MasterVolume:
     case Field::MusicVolume:
     case Field::EffectsVolume:
@@ -212,6 +234,11 @@ bool Model::set(Field f, std::string_view want)
     case Field::Anisotropy: s.renderer.anisotropy = static_cast<float>(std::stoi(id)); break;
     case Field::Msaa: s.renderer.msaa = std::stoi(id); break;
     case Field::TextureDetail: options_.set(kOptTextureDetail, id == "high" ? 1u : 0u); break;
+    case Field::FogDistance: s.renderer.fogDistance = std::stof(id); break;
+    case Field::UiFilter: s.renderer.uiFilter = id; break;
+    case Field::HudLayout: s.display.hudLayout = id; break;
+    case Field::PauseOnFocusLoss: s.display.pauseOnFocusLoss = id == "on"; break;
+    case Field::ConfineMouse: s.input.confineMouse = id == "on"; break;
     case Field::MasterVolume:
     case Field::MusicVolume:
     case Field::EffectsVolume:

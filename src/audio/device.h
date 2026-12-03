@@ -25,6 +25,9 @@ public:
     bool open(Mixer& mixer, const std::string& deviceName, std::string& error, const std::string& driver = {});
     void close();
     bool isOpen() const { return stream_ != nullptr; }
+    // Stops/resumes playback (settings.json display.pauseOnFocusLoss); the mixer keeps its voices.
+    void setPaused(bool paused);
+    bool paused() const;
 
     // Needs the SDL audio subsystem; initialises it temporarily when necessary.
     static std::vector<std::string> playbackDevices();

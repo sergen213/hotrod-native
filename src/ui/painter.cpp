@@ -90,6 +90,20 @@ void Painter::draw(const Texture* t, float x, float y, bool blend, glm::vec4 col
     if (t) drawScaled(t, x, y, static_cast<float>(t->width), static_cast<float>(t->height), blend, color);
 }
 
+void Painter::drawRegion(const Texture* t, float sx, float sy, float sw, float sh, float x, float y, bool blend, float w,
+                         float h)
+{
+    if (!t || !renderer_ || t->width <= 0 || t->height <= 0) return;
+    render::Sprite s;
+    s.texture = t->handle;
+    s.pos = {x, y};
+    s.size = {w > 0 ? w : sw, h > 0 ? h : sh};
+    s.uvMin = {sx / static_cast<float>(t->width), sy / static_cast<float>(t->height)};
+    s.uvMax = {(sx + sw) / static_cast<float>(t->width), (sy + sh) / static_cast<float>(t->height)};
+    s.blend = blend ? render::BlendMode::AlphaBlend : render::BlendMode::Opaque;
+    renderer_->sprite(s);
+}
+
 void Painter::fill(float x, float y, float w, float h, glm::vec4 color)
 {
     static const core::Image white{1, 1, {255, 255, 255, 255}};

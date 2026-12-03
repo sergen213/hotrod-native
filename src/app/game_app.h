@@ -54,8 +54,11 @@ public:
     // One sim tick (input actions).
     void tick()
     {
-        if (!race_) input_.tick(); // a running race ticks input once per simulation step itself
+        if (focusPaused_ || (race_ && !racePaused())) return; // a running race ticks input once per simulation step itself
+        shot_ = input_.tick().pressed(input::Action::ScreenShot) || shot_;
     }
+    // Options opened over a paused race (pause dialog "O"): the menus run, the race waits.
+    bool racePaused() const { return race_ && menu_->overRace(); }
     // One rendered menu frame.
     void frame(double dt, int winW, int winH);
     // Exit saves (Game_Shutdown (0x46db80)): ProfileMaster.cfg, SETTINGS.CFG, HiScores.cfg (+ settings.json, input.json).
@@ -68,11 +71,20 @@ public:
     // Leaves a running race at once (self-tests); the menus continue with the race's next screen.
     void endRace();
 
+    // display.pauseOnFocusLoss: while another window has the focus nothing is simulated, drawn or mixed.
+    bool focusPaused() const { return focusPaused_; }
+    const audio::Mixer& mixer() const { return mixer_; }
+    bool audioPaused() const { return device_.paused(); }
+
     // Mixer volumes from settings.audio x game options 0xd/0xe (Sound FX) and 0xf/0x10 (CD -> Music).
     void applyAudio();
+    // Options > Video changed settings (after the session applied them): the running race takes texture detail,
+    // fog distance and HUD layout at once.
+    void settingsChanged();
 
 private:
     void pinAnyDeviceJoystickBindings();
+    void saveScreenShot();
 
     const core::Vfs& vfs_;
     core::Settings& settings_;
@@ -92,6 +104,8 @@ private:
     std::unique_ptr<ui::MenuSystem> menu_;
     std::unique_ptr<race::RaceMode> race_;
     int winW_ = 800, winH_ = 600;
+    bool shot_ = false; // ScreenShot key: save the next presented frame
+    bool focusPaused_ = false;
 };
 
 } // namespace hr::app

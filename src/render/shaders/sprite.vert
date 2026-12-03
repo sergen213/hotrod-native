@@ -5,7 +5,7 @@ layout(push_constant) uniform SpritePC {
 #else
 layout(std140, binding = 2) uniform SpritePC {
 #endif
-    vec4 target; // x,y = render target size in pixels, z = 1 for alpha test (ref 0.5)
+    vec4 target; // x,y = render target size in pixels, z = 1 for alpha test (ref 0.5), w = 1 sharp filtering
 } pc;
 
 layout(location = 0) in vec2 inPos;

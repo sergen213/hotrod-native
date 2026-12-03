@@ -151,7 +151,7 @@ the shader maps pixel `(x, y)` to NDC `(2x/W - 1, 1 - 2y/H)`. Colour = `tex(uv) 
 `Sprite::blend` as in the table; AlphaTest discards `a < 0.5`. `fitCanvas(canvas, w, h)` gives the standard
 centred aspect-correct rect (pillarbox/letterbox).
 
-## Display: aspect ratio, window modes, restart (verified, tests/selftest/display_*.json)
+## Display: aspect ratio, window modes, live settings (verified, tests/selftest/display_*.json, ui_video_live.json)
 
 The original only offered 4:3 modes (800x600, 1024x768; screens/display.md). Port policy for every other size:
 - **Menus / 2D**: the 800x600 canvas is fitted with `fitCanvas` (uniform scale, centred, black pillar/letterbox
@@ -171,10 +171,24 @@ The original only offered 4:3 modes (800x600, 1024x768; screens/display.md). Por
   (verified at compositor scale 2: 1024x768 logical = 2048x1536 px, mouse lands on the same canvas point).
 - **Window modes**: `platform::Window::setMode` switches windowed/borderless/fullscreen live (renderers follow the
   window pixel size at the next `beginFrame`; Vulkan rebuilds the swapchain on size change / OUT_OF_DATE /
-  SUBOPTIMAL). The Display screen's restart (`app::restartSession`, same code for start-up) destroys window and
-  renderer and reopens them from settings, so mode, size and backend switch without quitting. `display_modes`
-  covers both paths on both backends with validation on, plus 8 GL<->VK restarts (RSS +1..3 MB, no validation
-  messages, i.e. no leaked VK objects at vkDestroyDevice) and a full race.
+  SUBOPTIMAL).
+- **Live settings** (Options > Video, `app::Session::apply`): screens change settings mid-frame through
+  `Services::applyVideo`, which only marks them pending; the game loop applies them before the next frame with the
+  least work: window mode/size via `setMode`, VSync via `setVsync`, mouse confinement via `SDL_SetWindowMouseGrab`
+  (live on the open window); MSAA, anisotropy, menu scaling and validation by a new backend of the same kind on the
+  same window; a backend or display change by a new window + backend (`app::restartSession`, also used at start-up
+  failure fallback and device loss). Texture detail, fog distance and HUD layout reach a running race through
+  `RaceMode::applySettings`.
+- **Backend swap without losing state**: the game only ever sees `render::SwappableRenderer` (session.h). It records
+  every texture (desc + RGBA) and mesh (vertices/indices, kept current through `updateTexture`/`updateMesh`) and
+  translates its own stable handles to the backend's in `draw`/`sprite`. `bind(newBackend)` destroys the old
+  backend's objects, then re-creates every live one in the new backend, so menus, the paused race (level, cars,
+  HUD, particles, skid marks) and its replay keep their handles and state. Cost: a CPU copy of the uploaded data
+  (reported by `display_apply`, e.g. a paused race ≈ the level's textures). `ui_video_live` (both backends via the
+  real screens, validation on): mid-race pause → Options → Video → OpenGL→Vulkan→OpenGL→Vulkan, resolution,
+  fullscreen/windowed, VSync, MSAA 4x, then 10 more live GL↔VK swaps (RSS +2.8 MB, 0 validation messages), resume:
+  the race result equals the uninterrupted headless run of the same seed exactly (`golden`, tolerance 0).
+  `display_modes` covers start-up restarts and the Video page on both backends plus 8 GL<->VK restarts and a race.
 - **Minimise**: `beginFrame` returns false while `SDL_WINDOW_MINIMIZED`; the game keeps simulating. Restoring is
   verified under X11; on Wayland xdg-shell has no scriptable un-minimise (compositor/user action).
 - **Device lost**: Vulkan records `VK_ERROR_DEVICE_LOST`/`SURFACE_LOST` from fence wait, acquire, submit and
@@ -281,3 +295,98 @@ and the port draws every node part the level lists without the original's per-no
 - **Time:** key times are frames at 30 Hz (`kKeyFramesPerSecond`); particles age in frames.
 - **Sky:** the track's skybox node is drawn in its own pass (clip 0.05..10000, no fog) before the level pass.
 - Tools: `viewer` (`tools/viewer`), self-test op `scene_view` (`tests/selftest/scene_car_*.json`).
+
+## Modern fixes and enhancements
+
+Bug fixes are on for everyone; enhancements are settings (launcher, `settings.json`) whose defaults keep the original
+look.
+
+### Frame-rate independence (always on)
+
+The simulation runs at a fixed 60 Hz (`RaceMode::frame`: real dt clamped to 0.1 s, at most 8 ticks per frame, like the
+original's frame-delta clamp). Every value drawn keeps its previous and current tick and is interpolated with the
+frame's alpha: car poses, wheel spin and front-wheel steer, the chase camera position/target/roll, the flyover
+hand-off glide, flyover/ENDCAM key times, the showroom orbit (azimuth unwrapped at 360°), the tach needle, the
+Christmas-tree slide (not across its 15 → 30 frame jump), the loading fade, particle positions and ages, and the
+level's own animations. Menus already ran on real frame time (garage/paint-shop turntables, blinks, text cursor,
+pad cursor). The one thing the original counted in rendered frames inside a race — the 10-frame delay before the
+magazine-cover shot — now counts sim ticks (10/60 s at any frame rate). Skid marks age per tick but do not move.
+
+Evidence: `tests/selftest/race_fps_sweep{,_vk}.json` (`race_fps_sweep` op) drives a quick race at 60 fps with the
+test driver (start flyover watched, not skipped), records its input per tick, then replays the same race through the
+real `RaceMode::frame` path at 30, 60, 144, 240 fps and uncapped (random 0.67–2.5 ms frames). A second step does the
+same for the showroom (300 frames of stick orbit). Result (both backends identical, quick race seed 7):
+
+| fps | ET / opp ET | frames in motion | camera repeats | needle repeats | frames without a new tick | camera error vs reference at equal sim time |
+|---|---|---|---|---|---|---|
+| 60 (reference) | 13.6667 / 14.3333 | 769 | 0 | 0 | 0 | 0 |
+| 30 | identical | 384 | 0 | 0 | 0 | 0 |
+| 144 | identical | 1847 | 0 | 0 | 1078 | 3.1e-5 |
+| 240 | identical | 3079 | 0 | 0 | 2310 | 3.1e-5 |
+| uncapped | identical | 10620 | 0 | 0 | 9851 | 3.1e-5 |
+
+Repeated frames / frames where the reference camera (or smoke) moved, per phase:
+
+| fps | flyover | hand-off | chase | showroom orbit | smoke (frames within one tick) |
+|---|---|---|---|---|---|
+| 144 | 0 / 1862 | 0 / 333 | 0 / 1951 | 0 / 715 | 0 / 1820 |
+| 240 | 0 / 3106 | 0 / 555 | 0 / 3249 | 0 / 1191 | 0 / 3903 |
+| uncapped | 0 / 10789 | 0 / 1937 | 0 / 11174 | 0 / 4146 | 0 / 16698 |
+
+"Frames without a new tick" are the frames that would have been exact repeats without interpolation (before this
+change the tach needle, roll, hand-off, showroom orbit, smoke and level animations repeated on them). Camera cuts
+(e.g. to ENDCAM) are not interpolated.
+
+### Widescreen review (16:9, 21:9, 32:9)
+
+`tests/selftest/display_widescreen_views.json` captures flyover, launch, mid-race, end camera, replay and showroom at
+1920x1080, 2560x1080 and 3840x1080, plus garage and paint shop at 2560x1080 (`analysis/widescreen/`). All 3D views are
+Hor+ with no clipped geometry: the level draws every node (no side culling), fog uses view depth, the sky has its own
+pass. Fixed:
+- the race-start loading picture (HUD_BlackFade, 4:3) faded out over a world already fully visible at the sides;
+  black bars outside its 4:3 rect now fade with its opacity keys (hud.md §7);
+- the magazine cover scaled the whole frame to 800x600 (squashed on wide windows); it now uses the centred 4:3 part.
+
+Garage and paint-shop car viewports belong to the 4:3 menu art and stay pillarboxed.
+
+### Settings
+
+| Setting | `settings.json` | Default | Effect |
+|---|---|---|---|
+| Fog distance | `renderer.fogDistance` | 1.0 | multiplies race fog start/end (1.5, 2, 3 offered); far clip is 10000 already |
+| Menu scaling | `renderer.uiFilter` | `linear` | `sharp`: sharp-bilinear sprite sampling (`sprite.frag`, `SpritePC.target.w`): texel centres stay crisp, only the seam between texels is blended |
+| Race HUD layout | `display.hudLayout` | `4:3` | `wide`: HUD viewport spans the window width at the 4:3 height; opponent box shifted to the left edge, your-car box, cluster, speed/gear/boost to the right edge (clip-space shift of the original 60° projection; sizes unchanged); tree, banners and dialogs stay centred |
+| Pause unfocused | `display.pauseOnFocusLoss` | false | no simulation, drawing or sound while another window has focus; the time away is not simulated |
+| Confine mouse | `input.confineMouse` | false | `SDL_SetWindowMouseGrab` while the window has focus (the original's DirectInput mouse was exclusive); released on focus loss |
+| ScreenShot key | (binding, F12) | on | the original's action (cpScreenShot::takeScreenShot, `ScreenShots\shot%04d.bmp`); the port writes PNG into the save folder |
+
+Evidence: `tests/selftest/display_enhancements.json` (both backends, GL/VK PSNR 88 dB) renders wide HUD + fog 2x, the
+fade bars, and the main menu with each UI filter at 2560x1080. `tests/selftest/app_focus_pause{,_vk}.json` pushes window
+focus events into SDL's queue during a race: paused, sim ticks, race clock and mixed audio frames stay at +0 while
+unfocused and resume at exactly one tick per 1/60 s frame; the mouse grab follows `confineMouse` and the focus.
+
+### Research (what players needed for the original on modern PCs)
+
+Sources: PCGamingWiki (stub: widescreen "1024x768 maximum", no AF/AA/windowed/borderless, VSync only through a D3D8
+wrapper on Windows 10+, GameSpy gone); VOGONS "Problematic Windows games list" (Hot Rod: Garage to Glory, the
+same Canopy engine, runs poorly under DxWnd and crashes under dgVoodoo2); a support thread about "half the screen and
+weird green/red colours" (16-bit/resolution mode problems of D3D8 titles); the port's own measurement that the
+original's physics ran slower uncapped (~3 s per run).
+
+| Issue / common fix | Port |
+|---|---|
+| widescreen, high resolutions, 4K | native Hor+, any size; HUD 4:3 or `wide`; menus pillarboxed, `uiFilter: sharp` for crisp art |
+| frame-rate dependent physics, 60+ fps | fixed 60 Hz sim + interpolation (above) |
+| VSync / frame limiter needing wrappers | `renderer.vsync`, `display.fpsLimit` |
+| AF / AA via driver overrides | `renderer.anisotropy`, `renderer.msaa` |
+| windowed / borderless / alt-tab crashes | native SDL3 window modes, device-loss restart (above) |
+| 16-bit colour banding / pink or wrong colours | not applicable: RGBA8 everywhere |
+| draw distance / fog | `renderer.fogDistance` |
+| mouse | `input.confineMouse`; menu mouse already maps through the canvas fit |
+| pause on alt-tab | `display.pauseOnFocusLoss` |
+| GameSpy online play | LAN multiplayer with the port's protocol (README) |
+
+Not adopted: an internal render scale / supersampling (MSAA up to 8x and anisotropy cover the original's edge and
+texture aliasing; a scaled offscreen target would change both backends' readback/present path); a shadow-resolution
+setting (the original renders no shadow map); LOD/pop-in settings (the original's levels have no LOD; the port draws
+every node part).

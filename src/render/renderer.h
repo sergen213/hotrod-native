@@ -182,6 +182,7 @@ struct InitOptions {
     bool validation = false;  // GL debug output / Vulkan validation layers
     int msaaSamples = 1;
     float anisotropy = 1.0f; // 1 = off, like the original D3D8 game (port enhancement: settings.json)
+    bool uiSharp = false;    // canvas sprites: sharp-bilinear magnification (settings.json renderer.uiFilter "sharp")
 };
 
 class IRenderer {
