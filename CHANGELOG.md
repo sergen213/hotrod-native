@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.4
+
+- Cars sit on the road with sun shadows on: the original's contact shadow under each car now stays on with the
+  "Sun shadows" setting (under Speedville's overhead sun the shadow map alone hid each car's shadow under its body,
+  so the cars looked like they were gliding over the road).
+
 ## v0.3.3
 
 - Set up the game straight from the original CD image: a `.iso`, a `.zip` containing it (as downloaded from

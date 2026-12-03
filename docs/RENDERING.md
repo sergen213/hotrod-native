@@ -150,7 +150,8 @@ One 2048x2048 depth map (D32F) per scene pass, re-rendered at each flush that ne
 - The port's sun shadows (`renderer.shadows = "sun"`, `LevelScene::sceneParams`): r = 32 around the point 0.6r in
   front of the camera, the sun aimed from where the level places its light node (TRACK_TEST_00: 19° up, behind the
   start; the original lighting keeps the light's own axis), `shadowStrength` = 0.6 x sun luminance (0 after
-  sunset). The Car_Shadow blobs are hidden.
+  sunset). The Car_Shadow blobs stay as the cars' contact shadows (an overhead sun, e.g. TRACK_01, puts the car's
+  map shadow under its body).
 
 ## Time of day, car lights and street lamps (port)
 
@@ -391,7 +392,7 @@ Garage and paint-shop car viewports belong to the 4:3 menu art and stay pillarbo
 | Fog distance | `renderer.fogDistance` | 1.0 | multiplies race fog start/end (1.5, 2, 3 offered); far clip is 10000 already |
 | Menu scaling | `renderer.uiFilter` | `linear` | `sharp`: sharp-bilinear sprite sampling (`sprite.frag`, `SpritePC.target.w`): texel centres stay crisp, only the seam between texels is blended |
 | Race HUD layout | `display.hudLayout` | `4:3` | `wide`: HUD viewport spans the window width at the 4:3 height; opponent box shifted to the left edge, your-car box, cluster, speed/gear/boost to the right edge (clip-space shift of the original 60° projection; sizes unchanged); tree, banners and dialogs stay centred |
-| Shadows | `renderer.shadows` | `blob` | `sun`: sun shadow map instead of the Car_Shadow blobs (Sun shadows above) |
+| Shadows | `renderer.shadows` | `blob` | `sun`: sun shadow map on top of the Car_Shadow blobs (Sun shadows above) |
 | Time of day | `renderer.timeOfDay` | `day` | `dusk`, `night` (car and street lights), `cycle` (Time of day above) |
 | Pause unfocused | `display.pauseOnFocusLoss` | false | no simulation, drawing or sound while another window has focus; the time away is not simulated |
 | Confine mouse | `input.confineMouse` | false | `SDL_SetWindowMouseGrab` while the window has focus (the original's DirectInput mouse was exclusive); released on focus loss |

@@ -103,9 +103,9 @@ RaceView::~RaceView()
 
 void RaceView::setLighting(bool sunShadows, std::string_view timeOfDay)
 {
+    // Car_Shadow.CMX stays with sun shadows: it is the cars' contact shadow, which an overhead sun (TRACK_01) hides
+    // under the body, leaving the cars floating over the road.
     level_->setSunShadows(sunShadows);
-    for (auto& c : cars_)
-        if (c.visual) c.visual->setShadow(!sunShadows); // the shadow map replaces Car_Shadow.CMX
     timeOfDay_ = timeOfDay;
     if (timeOfDay_ == "dusk") level_->setTimeOfDay(kDuskHours);
     else if (timeOfDay_ == "night") level_->setTimeOfDay(kNightHours);
