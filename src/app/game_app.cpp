@@ -9,6 +9,7 @@
 #include "core/image.h"
 #include "core/log.h"
 #include "core/paths.h"
+#include "platform/platform.h"
 #include "ui/registry.h"
 
 namespace hr::app {
@@ -150,7 +151,7 @@ void GameApp::handleEvent(const SDL_Event& e)
         focused_ = gained;
         focusWindow_ = e.window.windowID;
         // input.confineMouse: the pointer is free while another window has the focus.
-        if (SDL_Window* w = SDL_GetWindowFromID(e.window.windowID)) SDL_SetWindowMouseGrab(w, gained && settings_.input.confineMouse);
+        platform::setMouseGrab(SDL_GetWindowFromID(e.window.windowID), gained && settings_.input.confineMouse);
         const bool pause = !gained && settings_.display.pauseOnFocusLoss;
         if (pause != focusPaused_) device_.setPaused(focusPaused_ = pause);
     }
@@ -181,8 +182,7 @@ void GameApp::settingsChanged()
 {
     // input.confineMouse changed (or the window was re-created): grab only while the game has the focus, the same rule
     // as the focus events.
-    if (SDL_Window* w = focusWindow_ ? SDL_GetWindowFromID(focusWindow_) : nullptr)
-        SDL_SetWindowMouseGrab(w, focused_ && settings_.input.confineMouse);
+    if (focusWindow_) platform::setMouseGrab(SDL_GetWindowFromID(focusWindow_), focused_ && settings_.input.confineMouse);
     if (race_)
         race_->applySettings(options_.get(ui::opt::TextureDetail) == 0, settings_.renderer.fogDistance,
                              settings_.display.hudLayout == "wide");

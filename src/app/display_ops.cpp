@@ -371,8 +371,8 @@ StepResult opFocus(Context& c, const json& a)
     c.settings->input.confineMouse = confine;
     SDL_Window* win = s->window->handle();
     // The grab the game asked for (SDL_GetWindowMouseGrab also needs the compositor's real focus, which a hidden or
-    // background test window does not get; SDL applies the flag whenever the window has the focus).
-    auto grabbed = [&] { return (SDL_GetWindowFlags(win) & SDL_WINDOW_MOUSE_GRABBED) != 0; };
+    // background test window does not get; SDL applies the request whenever the window has the focus).
+    auto grabbed = [&] { return platform::mouseGrabRequested(win); };
     auto focus = [&](bool gained) {
         SDL_Event e{};
         e.type = gained ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
@@ -476,7 +476,7 @@ StepResult opAppKey(Context& c, const json& a)
 // {"race": bool, "paused": bool, "options_over_race": bool, "backend": "opengl|vulkan", "msaa": n, "width": w,
 //  "height": h (window pixels), "vsync": bool, "mode": "...", "mouse_grab": bool, "race_fog": x,
 //  "race_hud_wide": bool (what the running race uses)}: the running game and session (each key optional).
-// mouse_grab is input.confineMouse as the game must request it: the window's requested grab (SDL_WINDOW_MOUSE_GRABBED)
+// mouse_grab is input.confineMouse as the game must request it: the grab the game requested (platform::setMouseGrab)
 // equals mouse_grab while the game has the keyboard focus and is off while it has not (the compositor may take the focus
 // from a test window at any time; SDL only makes the request effective on a focused window).
 StepResult opAppExpect(Context& c, const json& a)
@@ -488,7 +488,7 @@ StepResult opAppExpect(Context& c, const json& a)
     s->pixelSize(pw, ph);
     const auto& st = *c.settings;
     const std::string be(render::backendName(c.renderer->backend())), mode(platform::windowModeName(s->window->mode()));
-    const bool grab = (SDL_GetWindowFlags(s->window->handle()) & SDL_WINDOW_MOUSE_GRABBED) != 0; // requested
+    const bool grab = platform::mouseGrabRequested(s->window->handle());
     const bool focused = g_game->windowFocused();
     const std::string msg = std::format("race {} paused {} over-race {} fog {} hud-wide {} | {} {} {}x{} msaa {} vsync {} "
                                         "grab {} (effective {}, focused {}) screen 0x{:02x}",

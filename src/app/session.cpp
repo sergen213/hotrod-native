@@ -74,7 +74,7 @@ bool Session::openFromSettings(const core::Settings& settings, std::string& err)
     if (ok) {
         applied_ = settings;
         SDL_HideCursor(); // the menu draws menu\cursor.tga
-        SDL_SetWindowMouseGrab(window->handle(), settings.input.confineMouse); // settings.json input.confineMouse
+        platform::setMouseGrab(window->handle(), settings.input.confineMouse); // settings.json input.confineMouse
     }
     return ok;
 }
@@ -113,7 +113,7 @@ bool Session::apply(core::Settings& s, std::string& err)
         front_.resize(w, h);
     }
     if (s.renderer.vsync != a.renderer.vsync) front_.setVsync(s.renderer.vsync && !forceNoVsync);
-    if (s.input.confineMouse != a.input.confineMouse) SDL_SetWindowMouseGrab(window->handle(), s.input.confineMouse);
+    if (s.input.confineMouse != a.input.confineMouse) platform::setMouseGrab(window->handle(), s.input.confineMouse);
     applied_ = s;
     return true;
 }

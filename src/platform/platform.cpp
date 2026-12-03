@@ -149,6 +149,19 @@ bool Window::setMode(WindowMode m, int width, int height, std::string& error)
 void Window::setTitle(const std::string& t) { SDL_SetWindowTitle(window_, t.c_str()); }
 void Window::show() { SDL_ShowWindow(window_); }
 
+namespace {
+constexpr const char* kGrabProp = "hr.mouse_grab_requested";
+}
+
+void setMouseGrab(SDL_Window* w, bool on)
+{
+    if (!w) return;
+    SDL_SetBooleanProperty(SDL_GetWindowProperties(w), kGrabProp, on);
+    SDL_SetWindowMouseGrab(w, on); // false while SDL cannot grab yet (no focus): the request stands, re-sent on focus
+}
+
+bool mouseGrabRequested(SDL_Window* w) { return w && SDL_GetBooleanProperty(SDL_GetWindowProperties(w), kGrabProp, false); }
+
 std::uint64_t nowNs()
 {
     return static_cast<std::uint64_t>(

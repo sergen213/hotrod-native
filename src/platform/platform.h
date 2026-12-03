@@ -66,6 +66,13 @@ private:
     int display_ = 0;
 };
 
+// input.confineMouse: asks SDL to confine the pointer to `w` and records the request on the window. SDL only applies a
+// grab to the window with the keyboard focus, and whether it keeps the request flag of an unfocused window differs
+// between SDL versions (3.2 clears SDL_WINDOW_MOUSE_GRABBED when the backend cannot grab yet, 3.4 keeps it), so the
+// game's own record is the request; SDL_GetWindowMouseGrab is what is in effect.
+void setMouseGrab(SDL_Window* w, bool on);
+bool mouseGrabRequested(SDL_Window* w);
+
 // Monotonic high-resolution clock.
 std::uint64_t nowNs();
 double nowSeconds();
