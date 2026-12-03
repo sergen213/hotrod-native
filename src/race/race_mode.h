@@ -104,6 +104,8 @@ public:
     bool takeOptionsRequest() { return std::exchange(optionsRequested_, false); }
     // Options changed mid-race (live): texture detail (option 8 == 0), renderer.fogDistance, display.hudLayout.
     void applySettings(bool textureDetailLow, float fogScale, bool hudWide);
+    float fogScale() const { return svc_.fogScale; } // as applied (self-tests)
+    bool hudWide() const { return svc_.hudWide; }
     // Self-tests (frame-rate sweeps): simulation ticks run so far, the alpha of the last rendered frame, the world view.
     std::uint64_t ticks() const { return ticks_; }
     double lastAlpha() const { return alpha_; }

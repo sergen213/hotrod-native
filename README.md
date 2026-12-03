@@ -98,6 +98,8 @@ restart, no prompt; also OpenGL ↔ Vulkan, the race and replay keep going where
   shows the renderer and GPU that run now.
 - **During a race**: Esc shows the original "EXIT TO MENU?" dialog; press **O** for Options (Sound, Video,
   Controller, Credits). Back/Esc from Options returns to the paused race; N resumes it.
+- **Without a mouse** (as in every menu): a pad's stick/d-pad or the arrow keys move the pointer, A or Enter clicks,
+  B or Esc goes back.
 
 The launcher and the game share one settings model: both write `settings.json` and `SETTINGS.CFG`.
 

@@ -2,64 +2,678 @@
  "name": "ui_video_live",
  "comment": "Options > Video over a paused race: OpenGL -> Vulkan -> OpenGL -> Vulkan, resolution, window mode, vsync and MSAA applied live through the in-game screens (Display 0x03, Video 0x40); 10 more live backend switches (RSS, validation); the race then finishes exactly like the same race run without interruption (golden).",
  "renderer": "opengl",
- "window": {"width": 1024, "height": 768, "hidden": false},
+ "window": {
+  "width": 1024,
+  "height": 768,
+  "hidden": false
+ },
  "steps": [
-  {"op": "display_apply", "validation": true, "mode": "windowed", "width": 1024, "height": 768, "msaa": 1, "vsync": true},
-  {"op": "race_start", "seed": 7},
-  {"op": "race_drive", "policy": "legal", "stop_et": 1.5},
-  {"op": "app_key", "key": "Escape", "frames": 1, "frames_after": 1},
-  {"op": "app_expect", "race": true, "paused": true, "options_over_race": false},
-  {"op": "screenshot", "path": "analysis/ingame_settings/race_paused_{backend}.png"},
-  {"op": "app_key", "key": "O", "frames": 0, "frames_after": 2},
-  {"op": "app_expect", "paused": true, "options_over_race": true},
-  {"op": "ui_expect_screen", "screen": "options"},
-  {"op": "ui_click", "button": 1, "frames": 2},
-  {"op": "ui_expect_screen", "screen": "display"},
-  {"op": "screenshot", "path": "analysis/ingame_settings/display_gl.png"},
-  {"op": "ui_click", "x": 730, "y": 530, "frames": 2},
-  {"op": "ui_expect_screen", "screen": "video"},
-  {"op": "screenshot", "path": "analysis/ingame_settings/video_gl.png"},
-  {"op": "ui_click", "x": 329, "y": 217, "frames": 3, "comment": "Renderer > : OpenGL -> Vulkan"},
-  {"op": "app_expect", "backend": "vulkan", "options_over_race": true},
-  {"op": "ui_expect_setting", "pointer": "/renderer/backend", "value": "vulkan"},
-  {"op": "screenshot", "path": "analysis/ingame_settings/video_vk.png"},
-  {"op": "ui_click", "x": 329, "y": 217, "frames": 3, "comment": "Renderer > : Auto (Vulkan stays)"},
-  {"op": "ui_click", "x": 329, "y": 217, "frames": 3, "comment": "Renderer > : Vulkan -> OpenGL"},
-  {"op": "app_expect", "backend": "opengl"},
-  {"op": "ui_click", "x": 88, "y": 217, "frames": 3, "comment": "Renderer < : Auto = Vulkan"},
-  {"op": "app_expect", "backend": "vulkan"},
-  {"op": "ui_click", "x": 329, "y": 267, "frames": 4, "comment": "Resolution >"},
-  {"op": "app_expect", "backend": "vulkan", "mode": "windowed"},
-  {"op": "ui_click", "x": 88, "y": 267, "frames": 4, "comment": "Resolution < : back to 1024x768"},
-  {"op": "app_expect", "width": 1024, "height": 768},
-  {"op": "ui_click", "x": 329, "y": 317, "frames": 4, "comment": "Window mode > : fullscreen"},
-  {"op": "app_expect", "mode": "fullscreen"},
-  {"op": "ui_click", "x": 88, "y": 317, "frames": 4, "comment": "Window mode < : windowed"},
-  {"op": "app_expect", "mode": "windowed", "width": 1024, "height": 768},
-  {"op": "ui_click", "x": 329, "y": 367, "frames": 2, "comment": "VSync off"},
-  {"op": "app_expect", "vsync": false},
-  {"op": "ui_click", "x": 329, "y": 367, "frames": 2, "comment": "VSync on"},
-  {"op": "app_expect", "vsync": true},
-  {"op": "ui_click", "x": 329, "y": 467, "frames": 3, "comment": "Anti-aliasing 2x"},
-  {"op": "ui_click", "x": 329, "y": 467, "frames": 3, "comment": "Anti-aliasing 4x"},
-  {"op": "app_expect", "msaa": 4, "backend": "vulkan"},
-  {"op": "ui_expect_option", "index": 11, "value": 1},
-  {"op": "ui_click", "x": 60, "y": 530, "frames": 2, "comment": "Back -> Display"},
-  {"op": "ui_expect_screen", "screen": "display"},
-  {"op": "screenshot", "path": "analysis/ingame_settings/display_vk.png"},
-  {"op": "ui_click", "x": 730, "y": 530, "frames": 2},
-  {"op": "screenshot", "path": "analysis/ingame_settings/video_vk_msaa4.png"},
-  {"op": "display_renderer_cycle", "n": 10, "frames": 4, "live": true, "max_rss_growth_mb": 48},
-  {"op": "app_expect", "options_over_race": true},
-  {"op": "ui_key", "key": "Escape"},
-  {"op": "ui_expect_screen", "screen": "display"},
-  {"op": "ui_key", "key": "Escape"},
-  {"op": "ui_expect_screen", "screen": "options"},
-  {"op": "ui_key", "key": "Escape"},
-  {"op": "app_expect", "race": true, "paused": true, "options_over_race": false},
-  {"op": "app_key", "key": "N", "frames": 0, "frames_after": 0},
-  {"op": "app_expect", "race": true, "paused": false},
-  {"op": "race_drive", "policy": "legal", "golden": true, "tolerance": 0.0, "expect_screen": 6},
-  {"op": "expect_validation_clean"}
+  {
+   "op": "display_apply",
+   "validation": true,
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768,
+   "msaa": 1,
+   "vsync": true,
+   "anisotropy": 1,
+   "fog_distance": 1.0,
+   "hud_layout": "4:3",
+   "ui_filter": "linear",
+   "fps_limit": 0,
+   "confine_mouse": false
+  },
+  {
+   "op": "race_start",
+   "seed": 7
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "stop_et": 1.5
+  },
+  {
+   "op": "app_key",
+   "key": "Escape",
+   "frames": 1,
+   "frames_after": 1
+  },
+  {
+   "op": "app_expect",
+   "race": true,
+   "paused": true,
+   "options_over_race": false
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/race_paused_{backend}.png"
+  },
+  {
+   "op": "app_key",
+   "key": "O",
+   "frames": 0,
+   "frames_after": 2
+  },
+  {
+   "op": "app_expect",
+   "paused": true,
+   "options_over_race": true
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "options"
+  },
+  {
+   "op": "ui_click",
+   "button": 1,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "display"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/display_gl.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "video"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/video_gl.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 217,
+   "frames": 3,
+   "comment": "Renderer > : OpenGL -> Vulkan"
+  },
+  {
+   "op": "app_expect",
+   "backend": "vulkan",
+   "options_over_race": true
+  },
+  {
+   "op": "ui_expect_setting",
+   "pointer": "/renderer/backend",
+   "value": "vulkan"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/video_vk.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 217,
+   "frames": 3,
+   "comment": "Renderer > : Auto (Vulkan stays)"
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 217,
+   "frames": 3,
+   "comment": "Renderer > : Vulkan -> OpenGL"
+  },
+  {
+   "op": "app_expect",
+   "backend": "opengl"
+  },
+  {
+   "op": "ui_click",
+   "x": 88,
+   "y": 217,
+   "frames": 3,
+   "comment": "Renderer < : Auto = Vulkan"
+  },
+  {
+   "op": "app_expect",
+   "backend": "vulkan"
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 267,
+   "frames": 4,
+   "comment": "Resolution >"
+  },
+  {
+   "op": "app_expect",
+   "backend": "vulkan",
+   "mode": "windowed"
+  },
+  {
+   "op": "ui_click",
+   "x": 88,
+   "y": 267,
+   "frames": 4,
+   "comment": "Resolution < : back to 1024x768"
+  },
+  {
+   "op": "app_expect",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 317,
+   "frames": 4,
+   "comment": "Window mode > : fullscreen"
+  },
+  {
+   "op": "app_expect",
+   "mode": "fullscreen"
+  },
+  {
+   "op": "ui_click",
+   "x": 88,
+   "y": 317,
+   "frames": 4,
+   "comment": "Window mode < : windowed"
+  },
+  {
+   "op": "app_expect",
+   "mode": "windowed",
+   "width": 1024,
+   "height": 768
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 367,
+   "frames": 2,
+   "comment": "VSync off"
+  },
+  {
+   "op": "app_expect",
+   "vsync": false
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 367,
+   "frames": 2,
+   "comment": "VSync on"
+  },
+  {
+   "op": "app_expect",
+   "vsync": true
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 467,
+   "frames": 3,
+   "comment": "Anti-aliasing 2x"
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 467,
+   "frames": 3,
+   "comment": "Anti-aliasing 4x"
+  },
+  {
+   "op": "app_expect",
+   "msaa": 4,
+   "backend": "vulkan"
+  },
+  {
+   "op": "ui_expect_option",
+   "index": 11,
+   "value": 1
+  },
+  {
+   "op": "ui_click",
+   "x": 60,
+   "y": 530,
+   "frames": 2,
+   "comment": "Back -> Display"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "display"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/display_vk.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/video_vk_msaa4.png"
+  },
+  {
+   "op": "display_renderer_cycle",
+   "n": 10,
+   "frames": 4,
+   "live": true,
+   "max_rss_growth_mb": 48
+  },
+  {
+   "op": "app_expect",
+   "options_over_race": true
+  },
+  {
+   "op": "app_expect",
+   "options_over_race": true
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "app_expect",
+   "race": true,
+   "paused": true,
+   "options_over_race": false,
+   "race_fog": 1.0,
+   "race_hud_wide": false
+  },
+  {
+   "op": "display_resize",
+   "width": 1600,
+   "height": 900,
+   "frames": 3,
+   "comment": "wide window: the HUD layout has room to change"
+  },
+  {
+   "op": "render_frames",
+   "n": 2
+  },
+  {
+   "op": "display_keep",
+   "name": "race_base"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/ab_race_base.png"
+  },
+  {
+   "op": "app_key",
+   "key": "O",
+   "frames": 0,
+   "frames_after": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 1,
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "video"
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 217,
+   "frames": 4,
+   "comment": "aniso"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_setting",
+   "pointer": "/renderer/anisotropy",
+   "value": 2.0
+  },
+  {
+   "op": "render_frames",
+   "n": 2
+  },
+  {
+   "op": "display_compare_center",
+   "name": "race_base",
+   "expect_different": true,
+   "min_rmse": 0.05
+  },
+  {
+   "op": "display_keep",
+   "name": "aniso"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/ab_race_aniso2.png"
+  },
+  {
+   "op": "app_key",
+   "key": "O",
+   "frames": 0,
+   "frames_after": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 1,
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "video"
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 267,
+   "frames": 4,
+   "comment": "fog"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "app_expect",
+   "race_fog": 1.5
+  },
+  {
+   "op": "render_frames",
+   "n": 2
+  },
+  {
+   "op": "display_compare_center",
+   "name": "aniso",
+   "expect_different": true,
+   "min_rmse": 0.05
+  },
+  {
+   "op": "display_keep",
+   "name": "fog"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/ab_race_fog15.png"
+  },
+  {
+   "op": "app_key",
+   "key": "O",
+   "frames": 0,
+   "frames_after": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 1,
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "video"
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 317,
+   "frames": 4,
+   "comment": "hud"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "app_expect",
+   "race_hud_wide": true
+  },
+  {
+   "op": "render_frames",
+   "n": 2
+  },
+  {
+   "op": "display_compare_center",
+   "name": "fog",
+   "expect_different": true,
+   "min_rmse": 0.5
+  },
+  {
+   "op": "display_keep",
+   "name": "hud"
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/ab_race_hudwide.png"
+  },
+  {
+   "op": "app_key",
+   "key": "O",
+   "frames": 0,
+   "frames_after": 2
+  },
+  {
+   "op": "ui_click",
+   "button": 1,
+   "frames": 2
+  },
+  {
+   "op": "ui_click",
+   "x": 730,
+   "y": 530,
+   "frames": 2
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "video"
+  },
+  {
+   "op": "ui_move",
+   "x": 712,
+   "y": 367,
+   "frames": 2
+  },
+  {
+   "op": "display_keep",
+   "name": "menu_linear"
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 367,
+   "frames": 4,
+   "comment": "Menu scaling > : Sharp (new renderer, same window)"
+  },
+  {
+   "op": "ui_expect_setting",
+   "pointer": "/renderer/uiFilter",
+   "value": "sharp"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "menu_linear",
+   "expect_different": true,
+   "min_rmse": 0.3
+  },
+  {
+   "op": "screenshot",
+   "path": "analysis/ingame_settings/ab_menu_sharp.png"
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 367,
+   "frames": 4,
+   "comment": "Menu scaling: back to Smooth"
+  },
+  {
+   "op": "display_compare_center",
+   "name": "menu_linear",
+   "max_rmse": 0.5
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 467,
+   "frames": 2,
+   "comment": "Confine mouse on"
+  },
+  {
+   "op": "app_expect",
+   "mouse_grab": true
+  },
+  {
+   "op": "ui_click",
+   "x": 712,
+   "y": 467,
+   "frames": 2,
+   "comment": "Confine mouse off"
+  },
+  {
+   "op": "app_expect",
+   "mouse_grab": false
+  },
+  {
+   "op": "ui_click",
+   "x": 329,
+   "y": 417,
+   "frames": 2,
+   "comment": "FPS limit > : 30"
+  },
+  {
+   "op": "ui_expect_setting",
+   "pointer": "/display/fpsLimit",
+   "value": 30
+  },
+  {
+   "op": "app_frame_rate",
+   "seconds": 1.5,
+   "expect": [
+    27,
+    33
+   ]
+  },
+  {
+   "op": "ui_click",
+   "x": 88,
+   "y": 417,
+   "frames": 2,
+   "comment": "FPS limit < : Unlimited"
+  },
+  {
+   "op": "app_frame_rate",
+   "seconds": 1.5,
+   "expect": [
+    70,
+    100000
+   ]
+  },
+  {
+   "op": "display_resize",
+   "width": 1024,
+   "height": 768,
+   "frames": 3
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "display"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "ui_expect_screen",
+   "screen": "options"
+  },
+  {
+   "op": "ui_key",
+   "key": "Escape"
+  },
+  {
+   "op": "app_expect",
+   "race": true,
+   "paused": true,
+   "options_over_race": false
+  },
+  {
+   "op": "app_key",
+   "key": "N",
+   "frames": 0,
+   "frames_after": 0
+  },
+  {
+   "op": "app_expect",
+   "race": true,
+   "paused": false
+  },
+  {
+   "op": "race_drive",
+   "policy": "legal",
+   "golden": true,
+   "tolerance": 0.0,
+   "expect_screen": 6
+  },
+  {
+   "op": "expect_validation_clean"
+  }
  ]
 }

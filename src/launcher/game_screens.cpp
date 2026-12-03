@@ -101,6 +101,12 @@ protected:
         text(f, x, y, t, kWhite);
     }
     void labelCentred(const ui::MenuFont& f, int cx, int y, std::string_view t) { label(f, cx - f.width(t) / 2, y, t); }
+    // Keyboard-only play: the arrows (and a pad's stick/d-pad) move the menu pointer like everywhere in the menus;
+    // Enter clicks what it points at (a pad's A already does, input.md §4).
+    void enterClicks()
+    {
+        if (menu_.keyboard().consume(dik::Enter) || menu_.keyboard().consume(dik::KpEnter)) menu_.injectClick();
+    }
     // Hover sound for port hotspots (the framework plays it for registered elements only).
     void hoverSound(std::uint32_t key)
     {
@@ -238,7 +244,9 @@ public:
     void update() override // 004393c0
     {
         const auto pr = popupInput();
-        if (!pr.answered && menu_.keyboard().consume(dik::Escape)) menu_.switchTo(ui::screen_id::Options);
+        if (pr.answered || aaPopup_) return;
+        if (menu_.keyboard().consume(dik::Escape)) return menu_.switchTo(ui::screen_id::Options);
+        enterClicks();
     }
 
 private:
@@ -303,10 +311,11 @@ public:
     {
         auto& p = menu_.painter();
         const auto* bg = p.texture(kBackground);
-        // The Display art's own controls and labels go under a dark glass panel edged like the art's chrome bars.
-        p.fill(20, 180, 760, 318, {0.02f, 0.03f, 0.08f, 0.97f});
-        p.fill(20, 178, 760, 2, {0.75f, 0.85f, 0.95f, 0.9f});
-        p.fill(20, 498, 760, 2, {0.75f, 0.85f, 0.95f, 0.9f});
+        // The Display art's own controls and labels go under an opaque panel in the car body's navy, trimmed top and
+        // bottom with the art's chrome-and-gold bar (rows 2..31) like the screen edges.
+        p.fill(20, 182, 760, 312, {0.035f, 0.04f, 0.09f, 1.0f});
+        p.drawRegion(bg, 320, 2, 460, 30, 20, 176, false, 760, 8); // right of the logo: uniform bar
+        p.drawRegion(bg, 320, 2, 460, 30, 20, 492, false, 760, 8);
         auto& m = model();
         for (std::size_t i = 0; i < kFields.size(); ++i) {
             const auto [x, y] = cell(i);
@@ -349,7 +358,8 @@ public:
 
     void update() override
     {
-        if (menu_.keyboard().consume(dik::Escape)) menu_.switchTo(ui::screen_id::Display);
+        if (menu_.keyboard().consume(dik::Escape)) return menu_.switchTo(ui::screen_id::Display);
+        enterClicks();
     }
 
 private:

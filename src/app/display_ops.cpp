@@ -1,6 +1,7 @@
 // Display self-test ops (tests/selftest/display_*.json): live resize, window modes, minimise, renderer restarts
 // (the Display screen's applyVideo path), aspect-ratio layout assertions and GPU validation checks.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <format>
@@ -142,6 +143,8 @@ StepResult opApply(Context& c, const json& a)
     st.renderer.uiFilter = a.value("ui_filter", st.renderer.uiFilter);
     st.display.hudLayout = a.value("hud_layout", st.display.hudLayout);
     st.renderer.vsync = a.value("vsync", st.renderer.vsync);
+    st.display.fpsLimit = a.value("fps_limit", st.display.fpsLimit);
+    st.input.confineMouse = a.value("confine_mouse", st.input.confineMouse);
     // live: Session::apply (Options > Video, least work); else a full window + backend restart. Either way the GPU
     // objects of the game and of earlier ops stay valid (SwappableRenderer re-uploads them).
     std::string err;
@@ -471,7 +474,8 @@ StepResult opAppKey(Context& c, const json& a)
 }
 
 // {"race": bool, "paused": bool, "options_over_race": bool, "backend": "opengl|vulkan", "msaa": n, "width": w,
-//  "height": h (window pixels), "vsync": bool, "mode": "..."}: the running game and session (each key optional).
+//  "height": h (window pixels), "vsync": bool, "mode": "...", "mouse_grab": bool (SDL window state), "race_fog": x,
+//  "race_hud_wide": bool (what the running race uses)}: the running game and session (each key optional).
 StepResult opAppExpect(Context& c, const json& a)
 {
     auto* s = sessionOf(c);
@@ -481,9 +485,12 @@ StepResult opAppExpect(Context& c, const json& a)
     s->pixelSize(pw, ph);
     const auto& st = *c.settings;
     const std::string be(render::backendName(c.renderer->backend())), mode(platform::windowModeName(s->window->mode()));
-    const std::string msg = std::format("race {} paused {} over-race {} | {} {} {}x{} msaa {} vsync {} screen 0x{:02x}",
-                                        race != nullptr, race && race->paused(), g_game->racePaused(), be, mode, pw, ph,
-                                        st.renderer.msaa, st.renderer.vsync, g_game->menu().current());
+    const bool grab = SDL_GetWindowMouseGrab(s->window->handle());
+    const std::string msg = std::format("race {} paused {} over-race {} fog {} hud-wide {} | {} {} {}x{} msaa {} vsync {} "
+                                        "grab {} screen 0x{:02x}",
+                                        race != nullptr, race && race->paused(), g_game->racePaused(),
+                                        race ? race->fogScale() : 0.0f, race && race->hudWide(), be, mode, pw, ph,
+                                        st.renderer.msaa, st.renderer.vsync, grab, g_game->menu().current());
     const bool ok = (!a.contains("race") || a["race"].get<bool>() == (race != nullptr)) &&
                     (!a.contains("paused") || (race && a["paused"].get<bool>() == race->paused())) &&
                     (!a.contains("options_over_race") || a["options_over_race"].get<bool>() == g_game->racePaused()) &&
@@ -491,8 +498,34 @@ StepResult opAppExpect(Context& c, const json& a)
                     (!a.contains("mode") || a["mode"].get<std::string>() == mode) &&
                     (!a.contains("msaa") || a["msaa"].get<int>() == st.renderer.msaa) &&
                     (!a.contains("vsync") || a["vsync"].get<bool>() == st.renderer.vsync) &&
-                    (!a.contains("width") || a["width"].get<int>() == pw) && (!a.contains("height") || a["height"].get<int>() == ph);
+                    (!a.contains("width") || a["width"].get<int>() == pw) && (!a.contains("height") || a["height"].get<int>() == ph) &&
+                    (!a.contains("mouse_grab") || a["mouse_grab"].get<bool>() == grab) &&
+                    (!a.contains("race_fog") || (race && std::abs(a["race_fog"].get<float>() - race->fogScale()) < 1e-4f)) &&
+                    (!a.contains("race_hud_wide") || (race && a["race_hud_wide"].get<bool>() == race->hudWide()));
     return ok ? StepResult::pass(msg) : StepResult::fail(msg);
+}
+
+// The game loop's frame limiter as runGame drives it (FixedStepLoop, settings.display.fpsLimit re-read every frame):
+// {"seconds": 1.5, "expect": [min, max]} renders game frames for that long and checks the measured rate.
+StepResult opFrameRate(Context& c, const json& a)
+{
+    if (!c.settings || !c.renderer) return StepResult::fail("needs settings and a renderer");
+    const double secs = a.value("seconds", 1.5);
+    platform::FixedStepLoop loop(c.settings->display.simHz);
+    const double t0 = platform::nowSeconds();
+    loop.run({
+        .pump = [&] { pump(c); return platform::nowSeconds() - t0 < secs; },
+        .update = [](double) {},
+        .render = [&](double) {
+            loop.setFpsLimit(c.settings->display.fpsLimit);
+            c.drawFrame(*c.renderer);
+        },
+    });
+    const double fps = loop.measuredFps();
+    const auto r = a.value("expect", std::array<double, 2>{0.0, 1e9});
+    const std::string msg = std::format("fps limit {} -> measured {:.1f} fps over {} frames", c.settings->display.fpsLimit,
+                                        fps, loop.frames());
+    return fps >= r[0] && fps <= r[1] ? StepResult::pass(msg) : StepResult::fail(msg);
 }
 
 StepResult opValidationClean(Context& c, const json&)
@@ -555,6 +588,7 @@ void registerDisplaySelfTestOps(GameApp* game)
     devtools::registerOp("renderdoc_capture", opRenderdoc);
     devtools::registerOp("app_key", opAppKey);
     devtools::registerOp("app_expect", opAppExpect);
+    devtools::registerOp("app_frame_rate", opFrameRate);
 }
 
 } // namespace hr::app

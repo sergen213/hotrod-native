@@ -189,6 +189,11 @@ The original only offered 4:3 modes (800x600, 1024x768; screens/display.md). Por
   fullscreen/windowed, VSync, MSAA 4x, then 10 more live GL↔VK swaps (RSS +2.8 MB, 0 validation messages), resume:
   the race result equals the uninterrupted headless run of the same seed exactly (`golden`, tolerance 0).
   `display_modes` covers start-up restarts and the Video page on both backends plus 8 GL<->VK restarts and a race.
+  The same test clicks every other setting over the paused race in a 1600x900 window and checks it took effect:
+  anisotropy 2x (race frame differs, rmse 0.26), fog 1.5x (`RaceMode::fogScale` 1.5, frame rmse 3.2), HUD "Screen
+  edges" (`hudWide`, rmse 42), menu scaling Sharp (menu frame rmse 7.5; back to Smooth: identical), confine mouse
+  (`SDL_GetWindowMouseGrab` on/off), FPS limit 30 (game loop measured 30.0 fps; Unlimited ≈ 575 fps).
+  `ui_video_nav` (both backends) drives the page without a mouse: pad stick + A, arrow keys + Enter, B/Esc.
 - **Minimise**: `beginFrame` returns false while `SDL_WINDOW_MINIMIZED`; the game keeps simulating. Restoring is
   verified under X11; on Wayland xdg-shell has no scriptable un-minimise (compositor/user action).
 - **Device lost**: Vulkan records `VK_ERROR_DEVICE_LOST`/`SURFACE_LOST` from fence wait, acquire, submit and
