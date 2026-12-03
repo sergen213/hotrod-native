@@ -55,6 +55,7 @@ enum : int {
     ShopperEvents = 0x14, ShopperHotRod = 0x15, MultiHost = 0x16, MultiInternet = 0x17, MultiLan = 0x18,
     MultiLobby = 0x19, Career = 0x1d, Magazine = 0x1e, HiScores = 0x1f, Splash = 0x20,
     Video = 0x40, // port: Options > Video > More (every graphics setting, live)
+    Lighting = 0x41, // port: Video > More (shadows, time of day)
 };
 }
 // "main", "options", ... (ui.md §1 table); empty for unknown ids.

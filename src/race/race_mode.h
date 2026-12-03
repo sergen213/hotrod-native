@@ -52,6 +52,8 @@ struct RaceServices {
     bool textureDetailLow = false;           // game option 8 == 0: D3DTSS_MAXMIPLEVEL 1
     float fogScale = 1.0f;                   // settings.json renderer.fogDistance
     bool hudWide = false;                    // settings.json display.hudLayout == "wide"
+    bool sunShadows = false;                 // settings.json renderer.shadows == "sun"
+    std::string timeOfDay = "day";           // settings.json renderer.timeOfDay
     ui::Painter* painter = nullptr;          // attached menu painter for the loading bar (nullable: own one)
     std::filesystem::path saveDir;           // magazine covers are written under <saveDir>/<profile covers dir>
     std::function<bool()> saveProfile;       // Profile_Save (0x45f630), run after a cover is earned (nullable)
@@ -102,8 +104,9 @@ public:
     bool takeScreenShotRequest() { return std::exchange(shotRequested_, false); }
     // Pause dialog "O" (port): the app opens the Options screens over the paused race.
     bool takeOptionsRequest() { return std::exchange(optionsRequested_, false); }
-    // Options changed mid-race (live): texture detail (option 8 == 0), renderer.fogDistance, display.hudLayout.
-    void applySettings(bool textureDetailLow, float fogScale, bool hudWide);
+    // Options changed mid-race (live): texture detail (option 8 == 0), renderer.fogDistance, display.hudLayout,
+    // renderer.shadows, renderer.timeOfDay.
+    void applySettings(bool textureDetailLow, float fogScale, bool hudWide, bool sunShadows, std::string_view timeOfDay);
     float fogScale() const { return svc_.fogScale; } // as applied (self-tests)
     bool hudWide() const { return svc_.hudWide; }
     // Self-tests (frame-rate sweeps): simulation ticks run so far, the alpha of the last rendered frame, the world view.

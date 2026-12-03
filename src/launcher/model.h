@@ -34,6 +34,8 @@ enum class Field {
     FogDistance,
     UiFilter,
     HudLayout,
+    Shadows,
+    TimeOfDay,
     PauseOnFocusLoss,
     ConfineMouse,
     MasterVolume,

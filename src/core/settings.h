@@ -16,6 +16,8 @@ struct Settings {
         float anisotropy = 1.0f;      // 1 = off (original); >1 = anisotropic filtering of 3D textures
         float fogDistance = 1.0f;     // race fog start/end multiplier (1 = original; 2 = see twice as far)
         std::string uiFilter = "linear"; // linear (original) | sharp: sharp-bilinear upscaling of the 800x600 menu art
+        std::string shadows = "blob";    // blob (original Car_Shadow.CMX) | sun: shadow-mapped sun shadows of everything
+        std::string timeOfDay = "day";   // day (original) | dusk | night | cycle (12-minute day while racing); headlights at night
     } renderer;
     struct Display {
         int width = 1024;

@@ -3,6 +3,7 @@
 #include <array>
 #include <format>
 #include <optional>
+#include <span>
 
 #include "core/image.h"
 #include "core/log.h"
@@ -283,28 +284,34 @@ private:
     bool aaPopup_ = false, restartPopup_ = false;
 };
 
-// Port page Video 0x40: every graphics setting of the launcher, two columns of the Display screen's own
-// resolution selector (arrows + field cut from its art), labels in the menu font. Back/Esc -> Display.
+// Port pages Video 0x40 (every graphics setting of the launcher) and Lighting 0x41 (its More: shadows, time of day):
+// two columns of the Display screen's own resolution selector (arrows + field cut from its art), labels in the menu
+// font. Back/Esc -> the previous page; More (Video only) -> Lighting.
 class VideoScreen final : public SettingsScreen {
 public:
-    explicit VideoScreen(ui::MenuSystem& m) : SettingsScreen(m, ui::screen_id::Video, kBackground, {}, "menu\\display\\display_ref.tga") {}
+    VideoScreen(ui::MenuSystem& m, int id, std::span<const Field> fields, int back, int more)
+        : SettingsScreen(m, id, kBackground, {}, "menu\\display\\display_ref.tga"), fields_(fields), back_(back), more_(more)
+    {
+    }
 
-    static constexpr std::array<Field, 12> kFields = {
+    static constexpr std::array<Field, 12> kVideo = {
         Field::Renderer,   Field::Resolution,  Field::WindowMode, Field::Vsync,     Field::FpsLimit,         Field::Msaa,
         Field::Anisotropy, Field::FogDistance, Field::HudLayout,  Field::UiFilter, Field::PauseOnFocusLoss, Field::ConfineMouse,
     };
+    static constexpr std::array<Field, 2> kLighting = {Field::Shadows, Field::TimeOfDay};
 
     void enter() override
     {
         load();
         refreshDevice();
-        for (std::size_t i = 0; i < kFields.size(); ++i) {
+        for (std::size_t i = 0; i < fields_.size(); ++i) {
             const auto [x, y] = cell(i);
             addHit(rect(x, y, x + kArrowW - 1, y + kH - 1, hot(i, 0)));
             addHit(rect(x + kFieldX, y, x + kFieldX + kFieldW - 1, y + kH - 1, hot(i, 2)));
             addHit(rect(x + kRightX, y, x + kRightX + kArrowW - 1, y + kH - 1, hot(i, 1)));
         }
         addHit(rect(17, 504, 112, 557, kBackKey)); // the art's Back button
+        if (more_ >= 0) addHit(kMore);
     }
 
     void drawStatics() override
@@ -317,14 +324,14 @@ public:
         p.drawRegion(bg, 320, 2, 460, 30, 20, 176, false, 760, 8); // right of the logo: uniform bar
         p.drawRegion(bg, 320, 2, 460, 30, 20, 492, false, 760, 8);
         auto& m = model();
-        for (std::size_t i = 0; i < kFields.size(); ++i) {
+        for (std::size_t i = 0; i < fields_.size(); ++i) {
             const auto [x, y] = cell(i);
-            labelCentred(menu_.font(0), x + kFieldX + kFieldW / 2, y - 18, m.label(kFields[i]));
+            labelCentred(menu_.font(0), x + kFieldX + kFieldW / 2, y - 18, m.label(fields_[i]));
             const float fx = static_cast<float>(x), fy = static_cast<float>(y);
             p.drawRegion(bg, 37, 228, 47, 35, fx, fy, false, kArrowW, kH);
             p.drawRegion(bg, 88, 228, 227, 35, fx + kFieldX, fy, false, kFieldW, kH);
             p.drawRegion(bg, 318, 228, 47, 35, fx + kRightX, fy, false, kArrowW, kH);
-            const std::string v = m.valueLabel(kFields[i]);
+            const std::string v = m.valueLabel(fields_[i]);
             print(0, x + kFieldX + (kFieldW - textWidth(0, v)) / 2, y + 6, v);
         }
         if (const auto* r = p.renderer()) { // what runs now (a backend that cannot start falls back to the other)
@@ -337,8 +344,9 @@ public:
     void hover(std::uint32_t key, int, int) override
     {
         hoverSound(key);
+        if (more_ >= 0) button(kMore, "More", key == kMoreKey);
         if (key == kBackKey) drawImage("menu\\display\\display_back_roll.jpg", 17, 504, false);
-        for (std::size_t i = 0; i < kFields.size(); ++i) {
+        for (std::size_t i = 0; i < fields_.size(); ++i) {
             const auto [x, y] = cell(i);
             auto& p = menu_.painter();
             if (key == hot(i, 0))
@@ -350,15 +358,16 @@ public:
 
     void click(std::uint32_t k) override
     {
-        if (k == kBackKey) return menu_.switchTo(ui::screen_id::Display);
-        for (std::size_t i = 0; i < kFields.size(); ++i)
+        if (k == kBackKey) return menu_.switchTo(back_);
+        if (more_ >= 0 && k == kMoreKey) return menu_.switchTo(more_);
+        for (std::size_t i = 0; i < fields_.size(); ++i)
             for (int part = 0; part < 3; ++part)
-                if (k == hot(i, part)) return cycle(kFields[i], part == 0 ? -1 : 1);
+                if (k == hot(i, part)) return cycle(fields_[i], part == 0 ? -1 : 1);
     }
 
     void update() override
     {
-        if (menu_.keyboard().consume(dik::Escape)) return menu_.switchTo(ui::screen_id::Display);
+        if (menu_.keyboard().consume(dik::Escape)) return menu_.switchTo(back_);
         enterClicks();
     }
 
@@ -366,6 +375,10 @@ private:
     // The Display art's resolution selector (REF 0xc/13/0xe: arrows 47x35, field 227x35) at 6/7 size.
     static constexpr int kArrowW = 40, kFieldW = 195, kH = 30, kFieldX = 43, kRightX = 241;
     static constexpr std::uint32_t kBackKey = 0x08000000;
+    static constexpr std::uint32_t kMoreKey = 0x02000000; // as the Display screen's More
+    static constexpr formats::menumap::Rect kMore = rect(678, 504, 783, 557, kMoreKey);
+    std::span<const Field> fields_;
+    int back_, more_;
     static std::pair<int, int> cell(std::size_t i) { return {i < 6 ? 68 : 451, 202 + static_cast<int>(i % 6) * 50}; }
     // Port hotspot keys: grey levels 0x10.. (left arrow, right arrow, field of row i).
     static constexpr std::uint32_t hot(std::size_t i, int part) { return static_cast<std::uint32_t>(0x10 + 3 * i + part) << 24; }
@@ -376,7 +389,13 @@ private:
 void registerGameScreens()
 {
     ui::registerScreen(ui::screen_id::Display, [](ui::MenuSystem& m) { return std::make_unique<DisplayScreen>(m); });
-    ui::registerScreen(ui::screen_id::Video, [](ui::MenuSystem& m) { return std::make_unique<VideoScreen>(m); });
+    ui::registerScreen(ui::screen_id::Video, [](ui::MenuSystem& m) {
+        return std::make_unique<VideoScreen>(m, ui::screen_id::Video, VideoScreen::kVideo, ui::screen_id::Display,
+                                             ui::screen_id::Lighting);
+    });
+    ui::registerScreen(ui::screen_id::Lighting, [](ui::MenuSystem& m) {
+        return std::make_unique<VideoScreen>(m, ui::screen_id::Lighting, VideoScreen::kLighting, ui::screen_id::Video, -1);
+    });
 }
 
 } // namespace hr::launcher

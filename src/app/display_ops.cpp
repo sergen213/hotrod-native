@@ -141,6 +141,8 @@ StepResult opApply(Context& c, const json& a)
     st.renderer.msaa = a.value("msaa", st.renderer.msaa);
     st.renderer.fogDistance = a.value("fog_distance", st.renderer.fogDistance);
     st.renderer.uiFilter = a.value("ui_filter", st.renderer.uiFilter);
+    st.renderer.shadows = a.value("shadows", st.renderer.shadows);
+    st.renderer.timeOfDay = a.value("time_of_day", st.renderer.timeOfDay);
     st.display.hudLayout = a.value("hud_layout", st.display.hudLayout);
     st.renderer.vsync = a.value("vsync", st.renderer.vsync);
     st.display.fpsLimit = a.value("fps_limit", st.display.fpsLimit);

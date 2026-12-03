@@ -73,6 +73,18 @@ TEST(GameCareer, CheatMoisdne)
     EXPECT_EQ(c.profile().cars[0].nameStr(), "Cheat Car A");
 }
 
+TEST(GameCareer, CheatUnlocked)
+{
+    REQUIRE_DATA();
+    Rng rng;
+    Career c(*D, rng);
+    c.newProfile("Unlocked Racer");
+    EXPECT_EQ(c.profile().money, 1000000);
+    EXPECT_EQ(c.selectableLocations(), 5);
+    EXPECT_EQ(c.profile().respectLevel, 4);
+    EXPECT_FALSE(c.addRespect(10)); // already at the top map tier
+}
+
 TEST(GameCareer, BuyInstallSellFlow)
 {
     REQUIRE_DATA();

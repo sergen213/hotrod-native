@@ -20,7 +20,7 @@ namespace {
 constexpr std::array<std::string_view, kFieldCount> kIds = {
     "game_dir",       "renderer",     "resolution",   "window_mode",   "vsync",          "fps_limit",
     "anisotropy",     "msaa",         "texture_detail", "fog_distance", "ui_filter",     "hud_layout",
-    "pause_on_focus_loss", "confine_mouse", "master_volume", "music_volume", "effects_volume",
+    "shadows",        "time_of_day",  "pause_on_focus_loss", "confine_mouse", "master_volume", "music_volume", "effects_volume",
     "voice_volume",   "audio_device", "controller",   "browse",        "configure_controls", "import_saves",
     "open_saves",     "launch",       "quit",
 };
@@ -100,6 +100,8 @@ std::string Model::label(Field f) const
     case Field::FogDistance: return "Fog distance";
     case Field::UiFilter: return "Menu scaling";
     case Field::HudLayout: return "Race HUD";
+    case Field::Shadows: return "Shadows";
+    case Field::TimeOfDay: return "Time of day";
     case Field::PauseOnFocusLoss: return "Pause unfocused";
     case Field::ConfineMouse: return "Confine mouse";
     case Field::MasterVolume: return "Master volume";
@@ -151,6 +153,10 @@ std::vector<Choice> Model::choices(Field f) const
     case Field::FogDistance: c = {{"1", "Original"}, {"1.5", "1.5x"}, {"2", "2x"}, {"3", "3x"}}; break;
     case Field::UiFilter: c = {{"linear", "Smooth (original)"}, {"sharp", "Sharp"}}; break;
     case Field::HudLayout: c = {{"4:3", "4:3 (original)"}, {"wide", "Screen edges"}}; break;
+    case Field::Shadows: c = {{"blob", "Blob (original)"}, {"sun", "Sun shadows"}}; break;
+    case Field::TimeOfDay:
+        c = {{"day", "Day (original)"}, {"dusk", "Dusk"}, {"night", "Night"}, {"cycle", "Day/night cycle"}};
+        break;
     case Field::PauseOnFocusLoss:
     case Field::ConfineMouse: c = {{"off", "Off"}, {"on", "On"}}; break;
     case Field::MasterVolume:
@@ -189,6 +195,8 @@ std::string Model::value(Field f) const
     case Field::FogDistance: return std::format("{}", s.renderer.fogDistance);
     case Field::UiFilter: return s.renderer.uiFilter;
     case Field::HudLayout: return s.display.hudLayout;
+    case Field::Shadows: return s.renderer.shadows;
+    case Field::TimeOfDay: return s.renderer.timeOfDay;
     case Field::PauseOnFocusLoss: return s.display.pauseOnFocusLoss ? "on" : "off";
     case Field::ConfineMouse: return s.input.confineMouse ? "on" : "off";
     case Field::MasterVolume:
@@ -237,6 +245,8 @@ bool Model::set(Field f, std::string_view want)
     case Field::FogDistance: s.renderer.fogDistance = std::stof(id); break;
     case Field::UiFilter: s.renderer.uiFilter = id; break;
     case Field::HudLayout: s.display.hudLayout = id; break;
+    case Field::Shadows: s.renderer.shadows = id; break;
+    case Field::TimeOfDay: s.renderer.timeOfDay = id; break;
     case Field::PauseOnFocusLoss: s.display.pauseOnFocusLoss = id == "on"; break;
     case Field::ConfineMouse: s.input.confineMouse = id == "on"; break;
     case Field::MasterVolume:

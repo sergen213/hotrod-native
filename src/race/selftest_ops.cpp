@@ -167,6 +167,7 @@ void registerSelfTestOps()
                 setup.carStats = loadCarStats(*sv.vfs);
             }
         }
+        if (a.contains("location")) setup.location = a["location"].get<int>(); // e.g. 0 Country Road with an opponent
         c.scratch["race_setup"] = std::make_shared<RaceSetup>(setup);
         c.scratch.erase("race_edge");
         setPendingRace(std::move(setup));

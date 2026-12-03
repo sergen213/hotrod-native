@@ -67,6 +67,7 @@ constexpr ScreenInfo kScreens[] = {
     {0x1f, "hiscores", "menu\\hiscores\\best_times_background.jpg"},
     {0x20, "splash", "menu\\splash\\splash.jpg"},
     {0x40, "video", "menu\\display\\display_background.jpg"}, // port: Options > Video > More (every graphics setting)
+    {0x41, "lighting", "menu\\display\\display_background.jpg"}, // port: Video > More (shadows, time of day)
 };
 
 const ScreenInfo* info(int id)

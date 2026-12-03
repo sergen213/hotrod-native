@@ -43,6 +43,10 @@ public:
     glm::vec4 clearColor() const { return level_->clearColor(); }
     void setTextureDetailLow(bool low) { level_->setTextureDetailLow(low); } // Display > Texture Detail (option 8)
     void setFogScale(float s) { level_->setFogScale(s); }                    // settings.json renderer.fogDistance
+    // settings.json renderer.shadows ("sun": shadow maps instead of the Car_Shadow.CMX blobs) and renderer.timeOfDay
+    // ("day" = the original, "dusk", "night", "cycle": a 12-minute day running while racing). Headlights at night.
+    void setLighting(bool sunShadows, std::string_view timeOfDay);
+    float nightAmount() const { return level_->nightAmount(); }
 
     scene::Camera camera(const RaceSession& s, double alpha) const;
     // Microphone (set_microphone_location): camera position and right axis in Cine coordinates.
@@ -63,6 +67,7 @@ private:
     RaceView() = default;
     struct Pose {
         double dist = 0, lat = 0, heading = 0, pitch = 0, wheel = 0, steer = 0;
+        double y = 0, slope = 0; // road height under the car root and road pitch along the car (render space)
     };
     struct Car {
         std::unique_ptr<scene::CarVisual> visual;
@@ -72,6 +77,7 @@ private:
         std::array<glm::vec3, 2> skidLast{}; // last laid skid mark per rear tyre, render space (vehicle +0x32c)
         bool skidPrev = false;               // skid flag of the previous frame (vehicle +0x348)
         bool present = false;
+        bool grounded = false; // races: the car rests on the level's floor collision (Showroom: spawn height)
     };
     // Skid-mark pool g_SkidMarkPool (0x4a2f88) (Skid_CreatePool (0x467d80)): 2048 entries of position, rotation, age (s; < 0 free).
     struct SkidMark {
@@ -82,6 +88,10 @@ private:
     void laySkid(Car& c, bool skid);
     void addSkid(const glm::vec3& pos, const glm::mat3& rot);
     glm::mat4 carMatrix(const Car& c, double alpha) const;
+    // IVP dropped the car onto the level's collision floor; the port's physics is one-dimensional, so the root
+    // follows the floor under the car (TRACK_TEST_00 / TRACK_DRAG_01 spawns sit ~0.57 units above the road).
+    void settle(const Car& c, Pose& p) const;
+    float floorY(const glm::vec3& p, float below) const; // highest floor point under p.xz below `below`; NaN none
     void emitAt(int pkg, const Car& c, std::string_view node, double alpha);
     void effects(Car& c, std::uint32_t events, bool nitro, bool peel, bool skid, bool broken, double dt);
 
@@ -102,7 +112,12 @@ private:
     double roll_ = 0, rollPrev_ = 0, camTimePrev_ = 0, camTimeCur_ = 0;
     bool handoff_ = false;
     glm::vec3 micPos_{0}, micRight_{1, 0, 0};
+    std::string timeOfDay_ = "day";
+    // Headlight glow billboard (radial texture on a unit quad), drawn additive at night.
+    render::TextureHandle glowTex_ = 0;
+    render::MeshHandle glowMesh_ = 0;
     std::vector<SkidMark> skids_;
+    std::vector<glm::vec3> floor_; // floor collision triangles (3 points each, render space, normal.y > 0.7)
     std::unique_ptr<scene::ModelInstance> skidModel_; // FX_Skidmark.CMX
     double skidMax_ = 0;                              // getMaxTime: animation length
     std::optional<glm::dvec2> orbit_; // showroom azimuth, polar (deg)

@@ -73,6 +73,8 @@ hotrod [options]
   --screenshot-after <frames> <file.png>   render, save a screenshot and exit
   --self-test <scenario.json> [--self-test-report <report.json>]
   --check-data                    validate the game folder (full CRC) and exit
+  --new-profile <name>            create a career profile and exit; a name starting with "Unlocked" (port cheat,
+                                  also in the game's new-profile screen) gets every map location and $1,000,000
   --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)
   --input-script <file>           timed keyboard/mouse events, e.g. "6.5 click", "10.3 key W down", "58 quit"
   --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)
@@ -95,7 +97,7 @@ restart, no prompt; also OpenGL ↔ Vulkan, the race and replay keep going where
   anti-aliasing box (4x), nitrous blur box. **More** opens the full page.
 - **Options > Video > More**: renderer, resolution, window mode, VSync, FPS limit, anti-aliasing (off/2x/4x/8x),
   anisotropy, fog distance, race HUD layout, menu scaling, pause unfocused, confine mouse. The line at the bottom
-  shows the renderer and GPU that run now.
+  shows the renderer and GPU that run now. Its **More** opens shadows and time of day.
 - **During a race**: Esc shows the original "EXIT TO MENU?" dialog; press **O** for Options (Sound, Video,
   Controller, Credits). Back/Esc from Options returns to the paused race; N resumes it.
 - **Without a mouse** (as in every menu): a pad's stick/d-pad or the arrow keys move the pointer, A or Enter clicks,
@@ -128,6 +130,8 @@ Options (`settings.json` key, default):
 | Fog distance multiplier (see further down the strip) | `renderer.fogDistance` | `1.0` |
 | Menu scaling: `linear` or `sharp` (sharp-bilinear upscaling of the 800x600 art) | `renderer.uiFilter` | `"linear"` |
 | Race HUD: `4:3` (centred) or `wide` (side boxes and cluster at the screen edges) | `display.hudLayout` | `"4:3"` |
+| Shadows: `blob` (the original's) or `sun` (shadow map: cars, trees, buildings cast real shadows) | `renderer.shadows` | `"blob"` |
+| Time of day: `day`, `dusk`, `night` (cars drive with headlights) or `cycle` (a day in 12 minutes) | `renderer.timeOfDay` | `"day"` |
 | Pause game and sound while the window is not focused | `display.pauseOnFocusLoss` | `false` |
 | Keep the mouse pointer inside the window | `input.confineMouse` | `false` |
 

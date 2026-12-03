@@ -28,7 +28,8 @@ std::string settingsToJson(const Settings& s)
     j["renderer"] = {{"backend", s.renderer.backend},     {"vsync", s.renderer.vsync},
                      {"validation", s.renderer.validation}, {"msaa", s.renderer.msaa},
                      {"anisotropy", s.renderer.anisotropy}, {"fogDistance", s.renderer.fogDistance},
-                     {"uiFilter", s.renderer.uiFilter}};
+                     {"uiFilter", s.renderer.uiFilter}, {"shadows", s.renderer.shadows},
+                     {"timeOfDay", s.renderer.timeOfDay}};
     j["display"] = {{"width", s.display.width},     {"height", s.display.height}, {"mode", s.display.mode},
                     {"display", s.display.display}, {"fpsLimit", s.display.fpsLimit}, {"simHz", s.display.simHz},
                     {"hudLayout", s.display.hudLayout}, {"pauseOnFocusLoss", s.display.pauseOnFocusLoss}};
@@ -55,6 +56,8 @@ bool settingsFromJson(std::string_view text, Settings& s, std::string& error)
             get(*r, "anisotropy", s.renderer.anisotropy);
             get(*r, "fogDistance", s.renderer.fogDistance);
             get(*r, "uiFilter", s.renderer.uiFilter);
+            get(*r, "shadows", s.renderer.shadows);
+            get(*r, "timeOfDay", s.renderer.timeOfDay);
         }
         if (auto d = j.find("display"); d != j.end()) {
             get(*d, "width", s.display.width);

@@ -247,10 +247,11 @@ checked and never steers.
   - Update `Skid_Update` (0x467cf0) (each frame after the camera): `age += dt` (seconds, `race+0x258`); `age < 60` →
     `requestHierController(.., race+0x330, pos, rot, age)` (the key time is the age in seconds, so a mark fades over
     60 s); else free. Reset on race (re)start/replay (`Race_RestartForReplay` (0x4230d0) → `Skid_ResetPool` (0x467cd0), race load `Skid_LoadForRace` (0x467dc0)).
-- **Start-line flares** RACE_3/2/1/GO (cpCMXEntity, TRACK_02 and TRACK_DRAG_01, all at the start line): SpawnState
-  (0x5002) = 0 in the LVL, so `cpEntity::update` (Cineplay 0x15140) turns them on at spawn and
-  `cpCMXEntity::vUpdate` draws them every frame at the entity time. HotRod.exe never names them; the only entities it
-  switches are the cpCameraEntities (class 0x50012, turned off at load). They burn for the whole race.
+- **Start-line flares** RACE_3/2/1/GO (cpCMXEntity, TRACK_02, TRACK_DRAG_01 and TRACK_TEST_00, all at the start
+  line, road centre): SpawnState (0x5002) = 0 in the LVL, so `cpEntity::update` (Cineplay 0x15140) would turn them on
+  at spawn and `cpCMXEntity::vUpdate` draw them every frame. HotRod.exe never names them; the only entities it
+  switches are the cpCameraEntities (class 0x50012, turned off at load). No capture of the original shows them (a
+  moving yellow beam over the road in the port), so the port does not draw them.
 - **Effect packages** `Race_LoadEffectPackages` (0x45b9f0) loads FX_PEELOUTSMOKE_01_PKG (0), FX_TAILPIPEFLAMESMOKE_PKG_01 (1),
   FX_CAR_SMOKE (2), E_CAR_SMOKE_BLACK (3). The five `Race_EmitEffect` (0x45bd60) emit calls (cpVehiclePhysics::shiftUp+0x162 0x4692c2, Car_UpdateNitro+0x1a8 0x46a7b8, Car_UpdateSkidSmoke+0x13a 0x46a96a,
   Physics_UpdatePeelOut+0x131 0x46adf1, Physics_UpdateBrokenDown+0x100 0x46bef0) use packages 0, 1, 0, 0, 3: **FX_CAR_SMOKE is never emitted**.

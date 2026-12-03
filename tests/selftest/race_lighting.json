@@ -1,0 +1,31 @@
+{
+ "name": "race_lighting",
+ "comment": "Country Road (TRACK_TEST_00, spawns 0.57 above the road) with an opponent: cars on the road, no start-flare beam; then sun shadows, dusk, night with headlights.",
+ "renderer": "both",
+ "window": {"width": 1024, "height": 768, "hidden": true},
+ "steps": [
+  {"op": "display_apply", "width": 1024, "height": 768, "shadows": "blob", "time_of_day": "day"},
+  {"op": "race_start", "seed": 7, "location": 0},
+  {"op": "race_drive", "policy": "legal", "watch_flyover": true,
+   "shots": [{"frame": 300, "path": "analysis/lighting/country_flyover_{backend}.png"},
+             {"et": 1.5, "path": "analysis/lighting/country_day_{backend}.png"}]},
+  {"op": "display_apply", "width": 1024, "height": 768, "shadows": "sun", "time_of_day": "day"},
+  {"op": "race_start", "seed": 7, "location": 0},
+  {"op": "race_drive", "policy": "legal",
+   "watch_flyover": true,
+   "shots": [{"frame": 300, "path": "analysis/lighting/country_sun_flyover_{backend}.png"},
+             {"et": 1.5, "path": "analysis/lighting/country_sun_{backend}.png"}]},
+  {"op": "display_apply", "width": 1024, "height": 768, "shadows": "sun", "time_of_day": "dusk"},
+  {"op": "race_start", "seed": 7, "location": 0},
+  {"op": "race_drive", "policy": "legal",
+   "shots": [{"et": 1.5, "path": "analysis/lighting/country_dusk_{backend}.png"}]},
+  {"op": "display_apply", "width": 1024, "height": 768, "shadows": "sun", "time_of_day": "night"},
+  {"op": "race_start", "seed": 7, "location": 0},
+  {"op": "race_drive", "policy": "legal",
+   "watch_flyover": true,
+   "shots": [{"frame": 300, "path": "analysis/lighting/country_night_flyover_{backend}.png"},
+             {"et": 1.5, "path": "analysis/lighting/country_night_{backend}.png"}]},
+  {"op": "display_apply", "width": 1024, "height": 768, "shadows": "blob", "time_of_day": "day"}
+ ],
+ "compare_backends": {"max_rmse": 3.0}
+}

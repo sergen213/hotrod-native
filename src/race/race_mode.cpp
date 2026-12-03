@@ -94,6 +94,7 @@ std::unique_ptr<RaceMode> RaceMode::create(const RaceServices& svc, const RaceSe
     if (!m->view_) return nullptr;
     m->view_->setTextureDetailLow(svc.textureDetailLow);
     m->view_->setFogScale(svc.fogScale);
+    m->view_->setLighting(svc.sunShadows, svc.timeOfDay);
     loading.draw(75, winW, winH);
     m->hud_ = Hud::create(*m->ctx_, error);
     if (!m->hud_) return nullptr;
@@ -130,13 +131,17 @@ void RaceMode::handleEvent(const SDL_Event& e)
     }
 }
 
-void RaceMode::applySettings(bool textureDetailLow, float fogScale, bool hudWide)
+void RaceMode::applySettings(bool textureDetailLow, float fogScale, bool hudWide, bool sunShadows,
+                             std::string_view timeOfDay)
 {
     svc_.textureDetailLow = textureDetailLow;
     svc_.fogScale = fogScale;
     svc_.hudWide = hudWide; // read by every render()
+    svc_.sunShadows = sunShadows;
+    svc_.timeOfDay = timeOfDay;
     view_->setTextureDetailLow(textureDetailLow);
     view_->setFogScale(fogScale);
+    view_->setLighting(sunShadows, timeOfDay);
 }
 
 void RaceMode::simTick()

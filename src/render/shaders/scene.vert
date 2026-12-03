@@ -18,10 +18,14 @@ layout(std140, BIND(0, 0, 0)) uniform FrameUBO {
     vec4 sunColor;     // rgb, w = 1 when the shadow map is valid
     vec4 fogColor;     // rgb
     vec4 fogParams;    // x start, y end, z = 1 when fog enabled (end > start)
-    vec4 shadowParams; // x 1/shadowMapSize, y constant bias, z slope bias
-    ivec4 counts;      // x number of point lights (<= 8)
+    vec4 shadowParams; // x 1/shadowMapSize, y constant bias, z slope bias (map depth), w normal offset (world)
+    ivec4 counts;      // x number of point lights (<= 8), y spot lights (<= 4)
     vec4 pointPos[8];  // xyz position, w range
     vec4 pointColor[8];
+    vec4 tint;         // rgb time-of-day tint of pre-lit colours, w shadow strength on pre-lit receivers
+    vec4 spotPos[4];   // xyz position, w range
+    vec4 spotDir[4];   // xyz direction, w cos outer
+    vec4 spotColor[4]; // rgb, w cos inner
 } frame;
 
 layout(std140, BIND(1, 0, 1)) uniform DrawUBO {

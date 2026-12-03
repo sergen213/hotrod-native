@@ -93,6 +93,8 @@ bool GameApp::init(std::string& error)
         rs.sensitivity = options_.get(ui::opt::Sensitivity);
         rs.fogScale = settings_.renderer.fogDistance;
         rs.hudWide = settings_.display.hudLayout == "wide";
+        rs.sunShadows = settings_.renderer.shadows == "sun";
+        rs.timeOfDay = settings_.renderer.timeOfDay;
         rs.textureDetailLow = options_.get(ui::opt::TextureDetail) == 0;
         rs.painter = &menu_->painter();
         rs.saveDir = cfg_.saveDir;
@@ -185,7 +187,8 @@ void GameApp::settingsChanged()
     if (focusWindow_) platform::setMouseGrab(SDL_GetWindowFromID(focusWindow_), focused_ && settings_.input.confineMouse);
     if (race_)
         race_->applySettings(options_.get(ui::opt::TextureDetail) == 0, settings_.renderer.fogDistance,
-                             settings_.display.hudLayout == "wide");
+                             settings_.display.hudLayout == "wide", settings_.renderer.shadows == "sun",
+                             settings_.renderer.timeOfDay);
 }
 
 // ScreenShot key (F12, cpScreenShot::takeScreenShot (0x467900): ScreenShots\shot%04d.bmp in the game folder): the port writes

@@ -12,6 +12,7 @@ namespace hr::render {
 
 inline constexpr int kShadowMapSize = 2048;
 inline constexpr int kMaxPointLights = 8;
+inline constexpr int kMaxSpotLights = 4;
 
 // std140 layouts; every member is 16-byte aligned so the C++ layout is identical.
 struct FrameUBO {
@@ -24,12 +25,16 @@ struct FrameUBO {
     glm::vec4 sunColor;     // w = shadow map valid
     glm::vec4 fogColor;
     glm::vec4 fogParams;    // start, end, enabled
-    glm::vec4 shadowParams; // 1/size, constant bias, slope bias
-    glm::ivec4 counts;      // x = point lights
+    glm::vec4 shadowParams; // 1/size, constant bias, slope bias (light-space depth), normal offset (world units)
+    glm::ivec4 counts;      // x = point lights, y = spot lights
     glm::vec4 pointPos[kMaxPointLights];   // xyz, range
     glm::vec4 pointColor[kMaxPointLights];
+    glm::vec4 tint;                        // rgb time-of-day tint of pre-lit colours, w = shadowStrength
+    glm::vec4 spotPos[kMaxSpotLights];     // xyz, range
+    glm::vec4 spotDir[kMaxSpotLights];     // xyz normalised, cos outer
+    glm::vec4 spotColor[kMaxSpotLights];   // rgb, cos inner
 };
-static_assert(sizeof(FrameUBO) == 3 * 64 + 8 * 16 + 32 * kMaxPointLights);
+static_assert(sizeof(FrameUBO) == 3 * 64 + 8 * 16 + 32 * kMaxPointLights + 16 + 48 * kMaxSpotLights);
 
 struct DrawUBO {
     glm::mat4 model;

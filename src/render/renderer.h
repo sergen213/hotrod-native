@@ -131,6 +131,16 @@ struct PointLight {
     float range = 10.0f;
 };
 
+// Cone light (car headlights). Lights every shadow receiver (opaque / alpha-tested draws), pre-lit ones too.
+struct SpotLight {
+    glm::vec3 position{};
+    glm::vec3 direction{0, 0, -1}; // world-space, pointing along the beam
+    glm::vec3 color{1.0f};
+    float range = 15.0f;
+    float cosInner = 0.97f; // full intensity inside
+    float cosOuter = 0.88f; // zero outside
+};
+
 struct SceneParams {
     glm::mat4 view{1.0f};
     glm::mat4 projection{1.0f};       // right-handed, GL-style clip (-1..1 z); Vulkan backend adapts
@@ -138,6 +148,11 @@ struct SceneParams {
     glm::vec3 ambient{0.3f};
     DirectionalLight sun;
     std::vector<PointLight> points;   // up to 8 used
+    std::vector<SpotLight> spots;     // up to 4 used
+    // Port time of day: rgb multiplies pre-lit / unlit colours (not Additive/Modulate draws); 1 = original.
+    glm::vec3 tint{1.0f};
+    // Port sun shadows on pre-lit receivers (their baked lighting has no cast shadows): fraction darkened in shadow.
+    float shadowStrength = 0.0f;
     glm::vec3 fogColor{0.5f};
     float fogStart = 1e9f;
     float fogEnd = 1e9f;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -18,13 +19,17 @@ constexpr float kFov = 0.87266463f; // Camera_SetModeFov (0x41a2f0) mode 0/3: 50
 constexpr float kShowroomFov = 1.1344640f; // Level_LoadShowroom (0x41f540) showroom camera: 65 deg (pi/180 * 65)
 constexpr const char* kPkgs[4] = {"FX_PEELOUTSMOKE_01_PKG.PKG", "FX_TAILPIPEFLAMESMOKE_PKG_01.PKG", "FX_CAR_SMOKE.PKG",
                                   "E_CAR_SMOKE_BLACK.PKG"};
-// Start-line flare cpCMXEntities (TRACK_02, TRACK_DRAG_01). Their SpawnState (0x5002) is 0, so cpEntity::update
-// turns them on at spawn (Cineplay 0x15140 -> turnOn) and cpCMXEntity::vUpdate draws them every frame; nothing in
-// HotRod.exe turns them off (it only turns off the cpCameraEntities, 0x50012).
-constexpr const char* kFlares[4] = {"RACE_3", "RACE_2", "RACE_1", "RACE_GO"};
+// Start-line flare cpCMXEntities RACE_3/2/1/GO (TRACK_TEST_00, TRACK_02, TRACK_DRAG_01, all at the start line on the
+// centre line) stay hidden: none of the original's race captures (analysis/reference/screens/race_*) shows them, and
+// drawn they are an animated additive beam in the middle of the road.
 constexpr std::size_t kSkidPool = 0x800; // Skid_CreatePool (0x467d80): addCMXResource("FX_Skidmark.CMX", 0x800)
 constexpr float kSkidStep = 0.1f;        // Race_LaySkidMarks (0x46a980) [0x477dc8]: one mark per 0.1 units of tyre travel
 constexpr float kSkidY = 0.025f;         // Race_LaySkidMarks+0x19c 0x46ab1c: marks sit at world y = 0.025
+// renderer.timeOfDay hours: "dusk" just before sunset, "night" at midnight; "cycle" runs a 24-hour day in 12 minutes of
+// racing, kept across races of a session and starting in the late afternoon.
+constexpr double kDuskHours = 17.7, kNightHours = 0.0, kCycleHoursPerSecond = 24.0 / (12.0 * 60.0);
+double g_cycleHours = 16.5;
+constexpr float kHeadlightsOn = 0.25f; // LevelScene::nightAmount above which the cars drive with headlights
 
 double lastKey(const formats::level::Level& lvl, std::string_view node)
 {
@@ -44,9 +49,25 @@ scene::Camera withLens(scene::Camera c)
 
 RaceView::~RaceView()
 {
+    if (ctx_) {
+        if (glowMesh_) ctx_->renderer().destroyMesh(glowMesh_);
+        if (glowTex_) ctx_->renderer().destroyTexture(glowTex_);
+    }
     for (auto& f : fx_) f.reset();
     for (auto& c : cars_) c.visual.reset();
     level_.reset();
+}
+
+void RaceView::setLighting(bool sunShadows, std::string_view timeOfDay)
+{
+    level_->setSunShadows(sunShadows);
+    for (auto& c : cars_)
+        if (c.visual) c.visual->setShadow(!sunShadows); // the shadow map replaces Car_Shadow.CMX
+    timeOfDay_ = timeOfDay;
+    if (timeOfDay_ == "dusk") level_->setTimeOfDay(kDuskHours);
+    else if (timeOfDay_ == "night") level_->setTimeOfDay(kNightHours);
+    else if (timeOfDay_ == "cycle") level_->setTimeOfDay(g_cycleHours);
+    else level_->setTimeOfDay(std::nullopt);
 }
 
 std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceSetup& setup, std::string& error)
@@ -55,6 +76,16 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
     v->ctx_ = &ctx;
     v->level_ = scene::LevelScene::load(ctx, setup.level.empty() ? levelForLocation(setup.location) : setup.level, error);
     if (!v->level_) return nullptr;
+    for (const auto& o : v->level_->level().physicsObjects) {
+        if (!o.collisionEnabled || o.phantom) continue;
+        const auto tris = formats::level::collisionTriangles(o);
+        for (std::size_t t = 0; t + 2 < tris.size(); t += 3) {
+            const glm::vec3 a = scene::toRender(tris[t]), b = scene::toRender(tris[t + 1]), c = scene::toRender(tris[t + 2]);
+            const glm::vec3 n = glm::cross(b - a, c - a);
+            const float len = glm::length(n);
+            if (len > 1e-8f && std::abs(n.y) / len > 0.7f) v->floor_.insert(v->floor_.end(), {a, b, c});
+        }
+    }
     for (int i = 0; i < 2; ++i) {
         const CarSpec* spec = i == 0 ? &setup.player : (setup.opponent ? &*setup.opponent : nullptr);
         if (!spec) continue;
@@ -78,6 +109,7 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
         // the model's own orientation.
         if (setup.type == RaceType::Showroom) c.spawn = glm::translate(glm::mat4(1), glm::vec3(c.spawn[3]));
         c.present = true;
+        c.grounded = setup.type != RaceType::Showroom;
     }
     for (int i = 0; i < 4; ++i) {
         std::string e;
@@ -109,7 +141,35 @@ std::unique_ptr<RaceView> RaceView::create(scene::SceneContext& ctx, const RaceS
     } else {
         core::log::warn("race: FX_Skidmark.CMX: {}", error);
     }
-    for (const char* f : kFlares) v->level_->setEntityVisible(f, true);
+    { // headlight glow: white, alpha (1 - r)^2 over a 64x64 disc; a unit quad drawn camera-facing
+        constexpr int n = 64;
+        std::vector<std::uint8_t> px(n * n * 4, 255);
+        for (int y = 0; y < n; ++y)
+            for (int x = 0; x < n; ++x) {
+                const float r = std::min(1.0f, glm::length(glm::vec2(x + 0.5f, y + 0.5f) / (n * 0.5f) - 1.0f));
+                px[static_cast<std::size_t>(y * n + x) * 4 + 3] = static_cast<std::uint8_t>((1 - r) * (1 - r) * 255.0f);
+            }
+        render::TextureDesc td;
+        td.width = td.height = n;
+        td.filter = render::Filter::Linear;
+        td.wrapU = td.wrapV = render::Wrap::Clamp;
+        td.generateMips = false;
+        td.pixels = px;
+        td.debugName = "headlight_glow";
+        v->glowTex_ = ctx.renderer().createTexture(td);
+        render::Vertex q[4];
+        const glm::vec2 corners[4] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int i = 0; i < 4; ++i) {
+            q[i].position = glm::vec3(corners[i], 0);
+            q[i].uv0 = corners[i] * 0.5f + 0.5f;
+        }
+        const std::uint32_t idx[6] = {0, 1, 2, 0, 2, 3};
+        render::MeshDesc md;
+        md.vertices = q;
+        md.indices = idx;
+        md.debugName = "headlight_glow";
+        v->glowMesh_ = ctx.renderer().createMesh(md);
+    }
     error.clear();
     v->restart(false);
     return v;
@@ -132,6 +192,8 @@ void RaceView::restart(bool replay)
     replay_ = replay;
     for (auto& c : cars_) {
         c.prev = c.cur = {};
+        settle(c, c.cur);
+        c.prev = c.cur;
         c.fxTimer = 0;
         c.skidPrev = false;
     }
@@ -153,13 +215,45 @@ void RaceView::switchCamera()
     if (sub_ > 2) sub_ = 0; // Camera_SetCarCamSubMode (0x41b3e0) clamps sub modes > 2 to the chase cam
 }
 
+float RaceView::floorY(const glm::vec3& p, float below) const
+{
+    float best = std::numeric_limits<float>::quiet_NaN();
+    for (std::size_t t = 0; t + 2 < floor_.size(); t += 3) {
+        const glm::vec3 &a = floor_[t], &b = floor_[t + 1], &c = floor_[t + 2];
+        const float d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+        if (std::abs(d) < 1e-9f) continue;
+        const float u = ((p.x - a.x) * (c.z - a.z) - (c.x - a.x) * (p.z - a.z)) / d;
+        const float w = ((b.x - a.x) * (p.z - a.z) - (p.x - a.x) * (b.z - a.z)) / d;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        const float y = a.y + u * (b.y - a.y) + w * (c.y - a.y);
+        if (y <= below && !(y <= best)) best = y;
+    }
+    return best;
+}
+
+void RaceView::settle(const Car& c, Pose& p) const
+{
+    p.y = c.spawn[3].y;
+    p.slope = 0;
+    if (!c.grounded) return;
+    constexpr float kAxle = 0.65f; // half the wheelbase (TIRE_FRONT/BACK z = +0.66 / -0.64)
+    glm::mat4 m = glm::translate(c.spawn, glm::vec3(-p.lat, 0, -p.dist));
+    m = glm::rotate(m, static_cast<float>(p.heading), glm::vec3(0, 1, 0));
+    const glm::vec3 o(m[3]), f = -glm::normalize(glm::vec3(m[2])) * kAxle;
+    const float below = o.y + 1.0f; // the floor is at or under the spawn on every track
+    const float h = floorY(o, below), hf = floorY(o + f, below), hb = floorY(o - f, below);
+    if (!std::isnan(h)) p.y = h;
+    if (!std::isnan(hf) && !std::isnan(hb)) p.slope = std::atan2(hf - hb, 2.0f * kAxle);
+}
+
 glm::mat4 RaceView::carMatrix(const Car& c, double a) const
 {
     auto lerp = [a](double x, double y) { return static_cast<float>(x + (y - x) * a); };
     glm::mat4 m = c.spawn;
     m = glm::translate(m, glm::vec3(-lerp(c.prev.lat, c.cur.lat), 0, -lerp(c.prev.dist, c.cur.dist)));
+    m[3].y = lerp(c.prev.y, c.cur.y);
     m = glm::rotate(m, lerp(c.prev.heading, c.cur.heading), glm::vec3(0, 1, 0));
-    m = glm::rotate(m, lerp(c.prev.pitch, c.cur.pitch), glm::vec3(1, 0, 0));
+    m = glm::rotate(m, lerp(c.prev.pitch + c.prev.slope, c.cur.pitch + c.cur.slope), glm::vec3(1, 0, 0));
     return m;
 }
 
@@ -263,6 +357,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         c.prev = c.cur;
         c.cur = {v->distance(), v->lateral(), v->heading(), v->pitch(), c.cur.wheel + v->rearWheelSpin() * dt,
                  v->steerValue() * 0.25};
+        settle(c, c.cur);
         const bool hb = i == 0 ? s.playerHandbrake()
                                : (!s.started() || v->finished() || v->hitOpponent() || v->brokenDown());
         c.visual->setBrakeLights(hb);
@@ -279,6 +374,7 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
         using F = net::CarState::Flag;
         c.prev = c.cur;
         c.cur = {r.distance, r.lateral, r.heading, r.pitch, c.cur.wheel + r.rearSpin * dt, r.steer * 0.25};
+        settle(c, c.cur);
         if (c.prev.dist == 0 && c.prev.lat == 0) c.prev = c.cur;
         c.visual->setBrakeLights((r.flags & F::Handbrake) != 0);
         c.visual->setFlames((r.flags & F::Nitro) != 0);
@@ -291,6 +387,10 @@ void RaceView::tick(const RaceSession& s, double dt, std::uint32_t remoteEvents)
     for (auto& m : skids_)
         if (m.age >= 0 && (m.age += static_cast<float>(dt)) >= skidMax_) m.age = -1;
     level_->update(dt);
+    if (timeOfDay_ == "cycle") {
+        g_cycleHours = std::fmod(g_cycleHours + dt * kCycleHoursPerSecond, 24.0);
+        level_->setTimeOfDay(g_cycleHours);
+    }
 
     // Chase camera cpHarleyCam::updateChase (0x41a650) (render space): 5 units from the target on the current bearing, 0.6 up,
     // at most 2 units of travel per frame, looking at the car (biased toward the opponent).
@@ -400,6 +500,35 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
         c.visual->setWheelSpin(mix(c.prev.wheel, c.cur.wheel));
     }
     level_->interpolate(alpha);
+    // Headlights at night: two cones per car from the brake-light nodes mirrored to the nose, aimed slightly down.
+    std::vector<render::SpotLight> spots;
+    std::vector<glm::vec3> glows;
+    if (const float night = level_->nightAmount(); night > kHeadlightsOn) {
+        const float on = glm::smoothstep(kHeadlightsOn, 0.6f, night);
+        for (auto& c : cars_) {
+            if (!c.present) continue;
+            const glm::mat4 m = c.visual->transform();
+            const glm::mat4 inv = glm::inverse(m);
+            const glm::vec3 fwd = -glm::normalize(glm::vec3(m[2])), up = glm::normalize(glm::vec3(m[1]));
+            auto& body = c.visual->body();
+            for (const char* node : {"BRAKELIGHT_01", "BRAKELIGHT_02"}) {
+                const int n = body.findNode(node);
+                if (n < 0) continue;
+                const glm::vec3 rear(inv * body.nodeWorld(n)[3]);
+                const glm::vec3 head(m * glm::vec4(rear.x, rear.y, -rear.z, 1));
+                render::SpotLight sl;
+                sl.position = head;
+                sl.direction = glm::normalize(fwd - up * 0.12f);
+                sl.color = glm::vec3(1.0f, 0.93f, 0.78f) * (1.6f * on);
+                sl.range = 18.0f;
+                sl.cosInner = 0.978f; // 12 degrees
+                sl.cosOuter = 0.906f; // 25 degrees
+                spots.push_back(sl);
+                glows.push_back(head + fwd * 0.03f);
+            }
+        }
+    }
+    level_->setSpots(std::move(spots));
     level_->render(r, cam, vp, [&](const scene::DrawContext& dc) {
         for (auto& c : cars_)
             if (c.present) c.visual->draw(dc);
@@ -414,6 +543,23 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
             }
         for (auto& f : fx_)
             if (f) f->draw(dc, alpha);
+        if (glows.empty() || !glowMesh_) return;
+        render::DrawItem g;
+        g.mesh = glowMesh_;
+        render::Material& gm = g.material;
+        gm.baseTexture = glowTex_;
+        gm.color = glm::vec4(1.0f, 0.96f, 0.88f, glm::smoothstep(kHeadlightsOn, 0.6f, level_->nightAmount()));
+        gm.blend = render::BlendMode::Additive;
+        gm.cull = render::CullMode::None;
+        gm.depthWrite = false;
+        gm.lit = false;
+        constexpr float kSize = 0.16f;
+        const glm::vec3 right(cam.world[0]), camUp(cam.world[1]), back(cam.world[2]);
+        for (const glm::vec3& p : glows) {
+            g.model = glm::mat4(glm::vec4(right * kSize, 0), glm::vec4(camUp * kSize, 0), glm::vec4(back, 0), glm::vec4(p, 1));
+            g.sortDepth = glm::length(p - cam.position());
+            dc.renderer->draw(g);
+        }
     });
 }
 

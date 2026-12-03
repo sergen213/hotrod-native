@@ -43,7 +43,8 @@ Sprite vertices (`SpriteVertex`, stride 20): 0 pos (vec2 window pixels), 1 uv (v
 UBO field meanings are commented in `scene.vert`. Fill rules:
 - `normalMat = transpose(inverse(model))` (as mat4). `sunDir` normalised. `sunColor.w = 1` iff the
   shadow map was rendered this pass. `fogParams.z = 1` iff `fogEnd > fogStart`. `counts.x = min(points, 8)`
-  (first 8 lights). `shadowParams = (1/2048, 0.0015, 0.004, 0)`.
+  (first 8 lights), `counts.y = min(spots, 4)`. `shadowParams = (1/2048, 1/(4r), 2r/2048, 0)` (map texel, world →
+  map depth, one texel in world units). `tint = (SceneParams::tint, shadowStrength)`.
 - `flags0 = (blend == AlphaTest, lit, fog, int(blend))`, `flags1 = (secondTexture != 0, decalBlend,
   envTexture != 0, lit)`, `params = (envAmount, alphaRef, envMapping == ReflectionLerp, 0)`, `specular = (specularColor, specularPower)`,
   `params2 = (mipBias, minMipLevel, int(mipFilter), vertexColorLit)`.
@@ -80,13 +81,17 @@ if AlphaTest and base.a < alphaRef: discard
 N = normalize(normalMat * n), flipped when !gl_FrontFacing;  V = normalize(cameraPos - worldPos)
 if lit:
     L = -sunDir; ndl = dot(N, L); diffuse = ambient; spec = 0
-    if ndl > 0: sh = shadow(); diffuse += sunColor*ndl*sh; spec += sunColor*pow(max(dot(N, normalize(L+V)),0), p)*sh
+    if ndl > 0: sh = tint.w > 0 ? 1 : shadow(); diffuse += sunColor*ndl*sh; spec += sunColor*pow(max(dot(N, normalize(L+V)),0), p)*sh
     for each point (pos, colour, range):  d = pos - worldPos, Lp = d/|d|, att = clamp(1 - |d|/range, 0, 1)^2
         if dot(N,Lp) > 0: diffuse += colour*att*dot(N,Lp); spec += colour*att*pow(max(dot(N, normalize(Lp+V)),0), p)
     vertexColorLit: rgb = tex.rgb * min(vertexColour * (1 + diffuse - ambient), 1)   (D3D EMISSIVE/DIFFUSE = COLOR1, AMBIENT 0)
     else:           rgb = base.rgb * min(diffuse, 1)
     rgb += specularColor * spec                                          (p = max(specularPower, 1))
 else rgb = base.rgb
+not Additive/Modulate (port time of day / sun shadows / headlights; all no-ops with the defaults):
+    if !lit or vertexColorLit: rgb *= tint.rgb
+    if receives shadows and tint.w > 0: rgb *= 1 - tint.w * (1 - shadow())     (lit level meshes saturate under the sun)
+    if receives shadows: rgb += base.rgb * sum(spots)                          (cone, quadratic range falloff)
 if env:  R = mat3(view) * reflect(-V, N); m = 2*sqrt(Rx^2 + Ry^2 + (Rz+1)^2)
          SphereAdd:      rgb += textureLod(env, (Rx/m + 0.5, 0.5 - Ry/m), 0).rgb * envAmount   (sphere map, additive)
          ReflectionLerp: rgb = mix(rgb, textureLod(env, vEnvUv, 0).rgb, envAmount)
@@ -99,7 +104,7 @@ if material.fog and fogEnd > fogStart:
     Additive: rgb *= f;  Modulate: rgb = mix(1, rgb, f);  otherwise rgb = mix(fogColor, rgb, f)
 out = (rgb, base.a)   (target clamps to 0..1)
 ```
-`lit` also controls shadow reception. Unlit draws ignore `points`, `sun`, `ambient`.
+`lit` (or being a shadow caster) also controls shadow reception (`flags1.w`). Unlit draws ignore `points`, `sun`, `ambient`.
 
 ## Blend / depth / cull state
 
@@ -134,13 +139,28 @@ window and sets the viewport to the whole window.
 One 2048x2048 depth map (D32F) per scene pass, re-rendered at each flush that needs it.
 - `r = shadowRadius`, `c = shadowCenter`, `d = normalize(sun.direction)`;
   `up = |d.y| > 0.99 ? (0,0,1) : (0,1,0)`;
-  `lightView = lookAt(c - d*2r, c, up)`, `lightProj = ortho(-r, r, -r, r, 0, 4r)` (GL-style glm),
-  `lightViewProj = lightProj * lightView`.
+  `lightView = lookAt(c - d*2r, c, up)` with its x/y translation snapped to whole texels (no shimmer while the
+  centre moves), `lightProj = ortho(-r, r, -r, r, 0, 4r)` (GL-style glm), `lightViewProj = lightProj * lightView`.
 - Casters: Opaque and AlphaTest items with `depthWrite` (AlphaTest discards with its alphaRef in
   `shadow.frag`). No culling, no polygon offset; viewport = whole map; cleared to 1.0.
-- Lookup: 3x3 taps of a comparison sampler (`LESS_OR_EQUAL`, linear filter, clamp to edge) at
-  1-texel offsets, averaged; reference depth `p.z - (0.0015 + 0.004*(1 - clamp(dot(N,L),0,1)))`;
-  points outside the map are lit.
+- Lookup at `worldPos + N * texel` (normal offset, `texel` = one map texel in world units): 4x4 taps of a
+  comparison sampler (`LESS_OR_EQUAL`, linear filter, clamp to edge) at half-texel offsets -1.5..1.5, averaged;
+  reference depth `p.z - texel * (1 + 2.5 * tan(angle to L, ≤ 6)) / 4r` (covers the receiver's depth change across
+  the filter at grazing sun); fades to lit over the outer 10 % of the map; points outside the map are lit.
+- The port's sun shadows (`renderer.shadows = "sun"`, `LevelScene::sceneParams`): r = 32 around the point 0.6r in
+  front of the camera, the sun aimed from where the level places its light node (TRACK_TEST_00: 19° up, behind the
+  start; the original lighting keeps the light's own axis), `shadowStrength` = 0.6 x sun luminance (0 after
+  sunset). The Car_Shadow blobs are hidden.
+
+## Time of day and headlights (port)
+
+`renderer.timeOfDay`: `day` = the original. `dusk` = 17.7 h, `night` = 0 h, `cycle` starts at 16.5 h and runs a day in
+12 minutes of racing. Sun elevation `65° sin((h-6)/24 · 2π)`, compass direction turning 7.5°/h; a key table by
+elevation (`kDayKeys`, level_scene.cpp) gives the tint of pre-lit colours, ambient, point lights, fog and the sky and
+the sun colour scale. Night (`LevelScene::nightAmount() > 0.25`): every car gets two spots at its brake lights
+mirrored to the nose (colour (1, .93, .78) x 1.6, range 18, cone cos 0.978/0.906, aimed 7° down) and additive glow
+billboards on the lamps. Evidence: `tests/selftest/race_lighting.json` (Country Road, both backends: blob/day, sun,
+dusk, night).
 
 ## Sprites / canvas
 
@@ -361,6 +381,8 @@ Garage and paint-shop car viewports belong to the 4:3 menu art and stay pillarbo
 | Fog distance | `renderer.fogDistance` | 1.0 | multiplies race fog start/end (1.5, 2, 3 offered); far clip is 10000 already |
 | Menu scaling | `renderer.uiFilter` | `linear` | `sharp`: sharp-bilinear sprite sampling (`sprite.frag`, `SpritePC.target.w`): texel centres stay crisp, only the seam between texels is blended |
 | Race HUD layout | `display.hudLayout` | `4:3` | `wide`: HUD viewport spans the window width at the 4:3 height; opponent box shifted to the left edge, your-car box, cluster, speed/gear/boost to the right edge (clip-space shift of the original 60° projection; sizes unchanged); tree, banners and dialogs stay centred |
+| Shadows | `renderer.shadows` | `blob` | `sun`: sun shadow map instead of the Car_Shadow blobs (Sun shadows above) |
+| Time of day | `renderer.timeOfDay` | `day` | `dusk`, `night` (headlights), `cycle` (Time of day above) |
 | Pause unfocused | `display.pauseOnFocusLoss` | false | no simulation, drawing or sound while another window has focus; the time away is not simulated |
 | Confine mouse | `input.confineMouse` | false | `SDL_SetWindowMouseGrab` while the window has focus (the original's DirectInput mouse was exclusive); released on focus loss |
 | ScreenShot key | (binding, F12) | on | the original's action (cpScreenShot::takeScreenShot, `ScreenShots\shot%04d.bmp`); the port writes PNG into the save folder |

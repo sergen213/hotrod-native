@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.0
+
+- Cars sit on the road on Country Road (also the garage test track) and the Drag Strip: their spawn points are 0.57
+  above the road; cars now follow the road surface.
+- The moving yellow light beam in the middle of the road at the start (unused start-line flare effects) is gone.
+- Sun shadows: cars, trees and buildings cast soft shadows (Options > Video > More > More, or the launcher;
+  default: the original's blob shadows).
+- Time of day: day (original), dusk, night or a day/night cycle; at night every car drives with headlights.
+- Port cheat: a new profile named "Unlocked…" starts with every map location and $1,000,000;
+  `hotrod --new-profile <name>` creates one from the command line.
+
 ## v0.2.2
 
 - Confine mouse works with the SDL 3.2 bundled in the AppImage: a grab requested before the window has focus

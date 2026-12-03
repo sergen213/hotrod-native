@@ -290,8 +290,12 @@ void Career::newProfile(std::string_view name)
         bonus("Reptomicar", "CarR.ini");
     } else if (std::strncmp(n.c_str(), "Invader", 7) == 0) {
         bonus("Invadester", "CarI.ini");
-    } else if (std::strncmp(n.c_str(), "Brain", 5) == 0) {
         bonus("Super Brain", "CarB.ini");
+    } else if (std::strncmp(n.c_str(), "Unlocked", 8) == 0) { // port cheat: every map location, $1,000,000
+        p_.money = 1000000;
+        p_.earnedRespect = 100;
+        p_.respectMilestone = 4; // Profile_AddRespect (0x463e90) tier for total respect > 80
+        updateRespectLevel();
     }
 }
 

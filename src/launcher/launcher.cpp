@@ -196,11 +196,11 @@ void Launcher::textCentered(std::string_view s, const Rect& r, Size sz, glm::vec
 void Launcher::buildLayout()
 {
     items_.clear();
-    const auto row = [&](Field f, int x, int y, int w) {
-        Item it{f, {x, y, w, 26}, {}, {}};
+    const auto row = [&](Field f, int x, int y, int w, int h = 26) {
+        Item it{f, {x, y, w, h}, {}, {}};
         const int vx = x + 160;
-        it.minus = {vx, y + 2, 22, 22};
-        it.plus = {x + w - 26, y + 2, 22, 22};
+        it.minus = {vx, y + 2, h - 4, h - 4};
+        it.plus = {x + w - h, y + 2, h - 4, h - 4};
         items_.push_back(it);
     };
     const auto button = [&](Field f, Rect r) { items_.push_back({f, r, {}, {}}); };
@@ -209,9 +209,9 @@ void Launcher::buildLayout()
     int y = 136;
     for (Field f : {Field::Renderer, Field::Resolution, Field::WindowMode, Field::Vsync, Field::FpsLimit,
                     Field::Anisotropy, Field::Msaa, Field::TextureDetail, Field::FogDistance, Field::UiFilter,
-                    Field::HudLayout, Field::PauseOnFocusLoss, Field::ConfineMouse}) {
-        row(f, 20, y, 370);
-        y += 28;
+                    Field::HudLayout, Field::Shadows, Field::TimeOfDay, Field::PauseOnFocusLoss, Field::ConfineMouse}) {
+        row(f, 20, y, 370, 24);
+        y += 25;
     }
     y = 136;
     for (Field f : {Field::MasterVolume, Field::MusicVolume, Field::EffectsVolume, Field::VoiceVolume,
@@ -465,7 +465,7 @@ void Launcher::frame(int winW, int winH)
     text("AUDIO", 410, 112, Size::Large, kHeader);
     text("CONTROLS", 410, 292, Size::Large, kHeader);
     text("SAVES", 410, 400, Size::Large, kHeader);
-    textFit(model_.deviceLine(), 24, 504, 366, Size::Small, kText);
+    textFit(model_.deviceLine(), 24, 518, 366, Size::Small, kText);
     const auto& pads = model_.controllers();
     textFit(pads.empty() ? std::string("No joystick, gamepad or wheel connected")
                          : std::format("Connected: {}", pads.front()) +

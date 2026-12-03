@@ -153,8 +153,8 @@ cpSoundEntity has 0x5301 Sound (ptr to cpSound3D). cpSound3D has the node frame 
 The other tracks have no ambient sound in the LVL.
 
 ### cpCMXEntity
-0x5101 CMXGraphic. TRACK_02 and TRACK_DRAG_01 contain the start-light flares RACE_3, RACE_2, RACE_1 and RACE_GO,
-which use `FX_STARTFLARE_{RED,ORANGE,YELLOW,GREEN}_01.CMX`.
+0x5101 CMXGraphic. TRACK_02, TRACK_DRAG_01 and TRACK_TEST_00 contain the start-light flares RACE_3, RACE_2, RACE_1
+and RACE_GO, which use `FX_STARTFLARE_{RED,ORANGE,YELLOW,GREEN}_01.CMX` (not drawn by the port, race.md).
 
 ### cpFog
 0x1401 Density (float), 0x1402 Range Start, 0x1403 Range End (double). The chunk is named "EXPORT FOG". The colour

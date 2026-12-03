@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <sstream>
 #include <vector>
@@ -74,6 +75,7 @@ struct Cli {
     bool checkData = false;
     bool launcher = false;
     std::optional<fs::path> inputScript;
+    std::string newProfile; // --new-profile NAME
 };
 
 void usage()
@@ -91,6 +93,8 @@ void usage()
         "  --self-test <scenario.json> [--self-test-report <report.json>]\n"
         "  --check-data                    validate the game folder (full CRC) and exit\n"
         "  --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)\n"
+        "  --new-profile <name>            create a career profile in the save folder and exit (name cheats apply;\n"
+        "                                  \"Unlocked...\": every map location, $1,000,000)\n"
         "  --settings <file>               settings.json to use (default: $XDG_CONFIG_HOME/hotrod/settings.json)\n"
         "  --log-level trace|debug|info|warn|error   --version   --help");
 }
@@ -139,6 +143,7 @@ bool parseCli(int argc, char** argv, Cli& c)
         else if (a == "--check-data") c.checkData = true;
         else if (a == "--launcher") c.launcher = true;
         else if (a == "--input-script" && need(i, 1)) c.inputScript = argv[++i];
+        else if (a == "--new-profile" && need(i, 1)) c.newProfile = argv[++i];
         else if (a == "--help" || a == "-h") c.help = true;
         else {
             std::fprintf(stderr, "invalid argument: %s\n", a.c_str());
@@ -457,6 +462,38 @@ int runSelfTest(const Cli& cli, hr::core::Settings& settings, const fs::path& ga
     return rc;
 }
 
+// --new-profile: the profile menu's create + save (Profile_Create (0x45e530), ProfileMenu_CommitName (0x44c400) name
+// cheats, Profile_Save (0x45f630), Profile_SaveMaster (0x45fe20)) without opening a window. It becomes the current profile.
+int createProfile(const std::string& name, const fs::path& gameDir, const hr::core::Vfs& vfs)
+{
+    std::string err;
+    hr::game::GameData data;
+    if (!data.load(vfs, err, hr::core::readGameOptions(gameDir, &vfs))) {
+        hlog::error("game data: {}", err);
+        return 1;
+    }
+    hr::game::Rng rng(static_cast<std::uint32_t>(std::time(nullptr)));
+    hr::game::Career career(data, rng);
+    const fs::path dir = hr::core::saveDir();
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    hr::save::ProfileManager profiles(dir);
+    profiles.loadMaster(&career);
+    if (!profiles.create(name, career)) {
+        hlog::error("--new-profile: all 8 profile slots are used");
+        return 1;
+    }
+    if (!profiles.saveCurrent(career) || !profiles.saveMaster()) {
+        hlog::error("--new-profile: cannot write {}", dir.string());
+        return 1;
+    }
+    const auto& p = career.profile();
+    std::printf("profile %d \"%s\": $%d, %d of 5 map locations, %zu cars -> %s\n", profiles.currentIndex() + 1,
+                p.name().c_str(), p.money, career.selectableLocations(), p.cars.size(),
+                profiles.profilePath(profiles.currentIndex()).string().c_str());
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -546,6 +583,7 @@ int main(int argc, char** argv)
         }
     }
     if (cli.checkData) return vfs ? 0 : 1;
+    if (!cli.newProfile.empty()) return vfs ? createProfile(cli.newProfile, *search.found, *vfs) : 1;
 
     int rc = 0;
     if (cli.selfTest) {

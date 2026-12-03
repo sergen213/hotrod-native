@@ -21,6 +21,10 @@ layout(std140, BIND(0, 0, 0)) uniform FrameUBO {
     ivec4 counts;
     vec4 pointPos[8];
     vec4 pointColor[8];
+    vec4 tint;
+    vec4 spotPos[4];
+    vec4 spotDir[4];
+    vec4 spotColor[4];
 } frame;
 
 layout(std140, BIND(1, 0, 1)) uniform DrawUBO {
@@ -56,20 +60,43 @@ float sunShadow(vec3 N, vec3 L)
 {
     if (frame.sunColor.w < 0.5 || draw.flags1.w == 0)
         return 1.0;
-    vec4 c = frame.lightViewProj * vec4(vWorld, 1.0);
+    float ndl = clamp(dot(N, L), 0.0, 1.0);
+    float texelW = frame.shadowParams.z; // one map texel in world units
+    // A one-texel normal offset, then a depth bias covering the receiver's depth change across the filter footprint
+    // (2 texels): it grows with the tangent of the light angle (grazing light on the road).
+    vec4 c = frame.lightViewProj * vec4(vWorld + N * texelW, 1.0);
     vec3 p = c.xyz / c.w * 0.5 + 0.5;
 #ifdef VULKAN
     p.y = 1.0 - p.y; // the shadow pass was rasterised with the Vulkan y flip
 #endif
     if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0))))
         return 1.0;
-    float bias = frame.shadowParams.y + frame.shadowParams.z * (1.0 - clamp(dot(N, L), 0.0, 1.0));
+    float tanT = clamp(sqrt(1.0 - ndl * ndl) / max(ndl, 1e-3), 0.0, 6.0);
+    float bias = texelW * (1.0 + 2.5 * tanT) * frame.shadowParams.y;
     float texel = frame.shadowParams.x;
+    // 4x4 taps of the bilinear comparison sampler at half-texel offsets: soft edges about 4 texels wide.
     float s = 0.0;
-    for (int y = -1; y <= 1; ++y)
-        for (int x = -1; x <= 1; ++x)
-            s += textureLod(shadowMap, vec3(p.xy + vec2(x, y) * texel, p.z - bias), 0.0);
-    return s / 9.0;
+    for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x)
+            s += textureLod(shadowMap, vec3(p.xy + (vec2(x, y) - 1.5) * texel, p.z - bias), 0.0);
+    // Fade out over the outer 10 % of the map so its edge never shows.
+    vec2 e = abs(p.xy - 0.5) * 2.0;
+    return mix(s / 16.0, 1.0, smoothstep(0.9, 1.0, max(e.x, e.y)));
+}
+
+// Port headlights: cone lights with quadratic distance falloff and a smooth cone edge.
+vec3 spotLight(vec3 N)
+{
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < frame.counts.y; ++i) {
+        vec3 d = frame.spotPos[i].xyz - vWorld;
+        float dist = length(d);
+        vec3 L = d / max(dist, 1e-4);
+        float att = clamp(1.0 - dist / frame.spotPos[i].w, 0.0, 1.0);
+        float cone = smoothstep(frame.spotDir[i].w, frame.spotColor[i].w, dot(-L, frame.spotDir[i].xyz));
+        sum += frame.spotColor[i].rgb * att * att * cone * max(dot(N, L), 0.0);
+    }
+    return sum;
 }
 
 // D3D8 mip selection (Material::mipFilter): Point = nearest level of lod + bias, None = one fixed level;
@@ -114,7 +141,8 @@ void main()
         vec3 diffuse = frame.ambient.rgb;
         vec3 spec = vec3(0.0);
         if (ndl > 0.0) {
-            float sh = sunShadow(N, L);
+            // Port sun shadows (tint.w > 0) darken after lighting below: lit level meshes saturate under the sun.
+            float sh = frame.tint.w > 0.0 ? 1.0 : sunShadow(N, L);
             diffuse += frame.sunColor.rgb * ndl * sh;
             spec += frame.sunColor.rgb * pow(max(dot(N, normalize(L + V)), 0.0), power) * sh;
         }
@@ -148,6 +176,17 @@ void main()
             vec2 euv = vec2(R.x / m + 0.5, 0.5 - R.y / m);
             rgb += textureLod(envTex, euv, 0.0).rgb * draw.params.x;
         }
+    }
+
+    // Port time of day: pre-lit colours (no lights, or vertexColorLit) carry baked daylight and are scaled by the
+    // tint. Port sun shadows darken every receiver by tint.w in the shadow map. Headlights light every receiver.
+    if (draw.flags0.w != BLEND_ADDITIVE && draw.flags0.w != BLEND_MODULATE) {
+        if (draw.flags0.y == 0 || draw.params2.w > 0.5)
+            rgb *= frame.tint.rgb;
+        if (draw.flags1.w != 0 && frame.tint.w > 0.0)
+            rgb *= 1.0 - frame.tint.w * (1.0 - sunShadow(N, -frame.sunDir.xyz));
+        if (draw.flags1.w != 0 && frame.counts.y > 0)
+            rgb += base.rgb * spotLight(N);
     }
 
     if (draw.flags0.z != 0 && frame.fogParams.z > 0.5) {
