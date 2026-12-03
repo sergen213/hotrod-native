@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2
+
+- The "Brain" profile-name cheat gives the "Super Brain" car again; "Invader" gives only the "Invadester", as in
+  the original.
+- Releases include `HotRod-Unlocked-profile.zip`: a ready-made "Unlocked" profile ($1,000,000, every map location).
+- README: screenshots and the list of cheats.
+
 ## v0.3.1
 
 - Night: street lamps light the road (parking lot, streets, lakeside); headlights now glow on each car's own lamps

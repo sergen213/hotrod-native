@@ -85,6 +85,22 @@ TEST(GameCareer, CheatUnlocked)
     EXPECT_FALSE(c.addRespect(10)); // already at the top map tier
 }
 
+TEST(GameCareer, CheatBonusCars)
+{
+    REQUIRE_DATA();
+    // ProfileMenu_CommitName (0x44c400): one strncmp branch per name, one car each.
+    for (auto [name, car, ini] : {std::tuple{"SheBeast", "She-mobile", "CarS.ini"}, {"Reptomicus", "Reptomicar", "CarR.ini"},
+                                  {"Invader", "Invadester", "CarI.ini"}, {"Brain", "Super Brain", "CarB.ini"}}) {
+        Rng rng;
+        Career c(*D, rng);
+        c.newProfile(name);
+        ASSERT_EQ(c.profile().cars.size(), 1u) << name;
+        EXPECT_EQ(c.profile().cars[0].nameStr(), car);
+        EXPECT_EQ(c.profile().cars[0].iniStr(), ini);
+        EXPECT_EQ(c.profile().money, 5000);
+    }
+}
+
 TEST(GameCareer, BuyInstallSellFlow)
 {
     REQUIRE_DATA();

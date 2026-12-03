@@ -4,6 +4,14 @@ A native Linux reimplementation of **Hot Rod: American Street Drag** (Canopy Gam
 C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel exactly like the
 original. It runs on **your own copy of the original game**: no game data is included or distributed.
 
+![Drag race on Country Road with sun shadows](docs/screenshots/race-day.jpg)
+
+| | |
+|---|---|
+| ![Start-line flyover, sun shadows](docs/screenshots/race-flyover.jpg) | ![Night: street lamps and headlights](docs/screenshots/night-flyover.jpg) |
+| ![Dusk race](docs/screenshots/race-dusk.jpg) | ![Main menu](docs/screenshots/main-menu.jpg) |
+| ![Garage](docs/screenshots/garage.jpg) | ![Auto Shopper used-car lot](docs/screenshots/used-cars.jpg) |
+
 ## Status
 
 The whole game is playable natively on OpenGL and Vulkan:
@@ -134,6 +142,23 @@ Options (`settings.json` key, default):
 | Time of day: `day`, `dusk`, `night` (head and tail lights, lit street lamps) or `cycle` (a day in 12 minutes) | `renderer.timeOfDay` | `"day"` |
 | Pause game and sound while the window is not focused | `display.pauseOnFocusLoss` | `false` |
 | Keep the mouse pointer inside the window | `input.confineMouse` | `false` |
+
+## Cheats
+
+Cheats are profile names: type the name when creating a new profile (Play Game > profile screen), or run
+`hotrod --new-profile <name>`. Names are case-sensitive; "starts with" names may continue, e.g. "Unlocked Joe".
+
+| Profile name | Effect |
+|---|---|
+| `MOISDNE` (exactly) | $200,000, respect 80 and one of every car ("Cheat Car A", "Cheat Car B", ...) except She-mobile and Reptomicar |
+| starts with `SheBeast` | bonus car "She-mobile" |
+| starts with `Reptomicus` | bonus car "Reptomicar" |
+| starts with `Invader` | bonus car "Invadester" |
+| starts with `Brain` | bonus car "Super Brain" |
+| starts with `Unlocked` (this port only) | $1,000,000, full respect, every city-map location open |
+
+Ready-made profile: each release has `HotRod-Unlocked-profile.zip` (an "Unlocked" profile; install steps in its
+`README.txt`).
 
 ## Building from source
 
