@@ -1,6 +1,7 @@
 #include "race/view.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 
@@ -30,6 +31,48 @@ constexpr float kSkidY = 0.025f;         // Race_LaySkidMarks+0x19c 0x46ab1c: ma
 constexpr double kDuskHours = 17.7, kNightHours = 0.0, kCycleHoursPerSecond = 24.0 / (12.0 * 60.0);
 double g_cycleHours = 16.5;
 constexpr float kHeadlightsOn = 0.25f; // LevelScene::nightAmount above which the cars drive with headlights
+
+// Headlamp lens centres per retail body (Cine car space, right side; the left side mirrors x). Retail CMX have no
+// headlight nodes: measured on each body mesh as the front-facing, unpainted (texture alpha 255), bright lens
+// triangles; CARC/CARD (pods) and CARH (lamps hidden in the grille) placed by eye on a front view.
+struct Headlamps {
+    std::string_view car;
+    int n;
+    glm::vec3 lens[2];
+};
+constexpr Headlamps kHeadlamps[] = {
+    {"CARA_01", 1, {{0.147f, 0.420f, 0.742f}}},
+    {"CARB_01", 1, {{0.171f, 0.357f, 0.771f}}},
+    {"CARC_01", 1, {{0.210f, 0.370f, 0.947f}}},
+    {"CARD_01", 1, {{0.260f, 0.366f, 0.938f}}},
+    {"CARE_01", 2, {{0.295f, 0.288f, 0.954f}, {0.223f, 0.288f, 0.962f}}},
+    {"CARF_01", 2, {{0.200f, 0.248f, 0.857f}, {0.271f, 0.248f, 0.853f}}},
+    {"CARG_01", 1, {{0.240f, 0.217f, 0.876f}}},
+    {"CARH_01", 1, {{0.225f, 0.250f, 0.866f}}},
+    {"CARI_01", 2, {{0.303f, 0.282f, 0.900f}, {0.232f, 0.281f, 0.900f}}},
+    {"CARJ_01", 2, {{0.220f, 0.257f, 0.892f}, {0.294f, 0.258f, 0.892f}}},
+    {"CARK_01", 1, {{0.292f, 0.297f, 0.956f}}},
+    {"CARL_01", 2, {{0.287f, 0.257f, 1.005f}, {0.211f, 0.258f, 1.005f}}},
+    {"CARM_01", 1, {{0.280f, 0.251f, 0.860f}}},
+    {"CARN_01", 2, {{0.321f, 0.254f, 0.970f}, {0.243f, 0.254f, 0.973f}}},
+    {"CARO_01", 2, {{0.155f, 0.268f, 0.936f}, {0.298f, 0.268f, 0.936f}}},
+    {"CARP_01", 2, {{0.224f, 0.268f, 0.960f}, {0.295f, 0.268f, 0.952f}}},
+    {"CARQ_01", 1, {{0.239f, 0.244f, 0.878f}}},
+    {"CARR_01", 1, {{0.277f, 0.274f, 0.818f}}},
+    {"CARS_01", 1, {{0.209f, 0.246f, 0.930f}}},
+    {"CART_01", 1, {{0.270f, 0.235f, 0.881f}}},
+};
+
+// "CarA_01", "CARA_01.CMX" or "cmx/CARA_01.CMX" => its table row (mod cars: none).
+const Headlamps* headlamps(std::string_view carCmx)
+{
+    carCmx = carCmx.substr(carCmx.find_last_of('/') + 1);
+    carCmx = carCmx.substr(0, carCmx.find('.'));
+    for (const auto& h : kHeadlamps)
+        if (std::ranges::equal(h.car, carCmx, [](char a, char b) { return a == std::toupper(static_cast<unsigned char>(b)); }))
+            return &h;
+    return nullptr;
+}
 
 double lastKey(const formats::level::Level& lvl, std::string_view node)
 {
@@ -500,31 +543,60 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
         c.visual->setWheelSpin(mix(c.prev.wheel, c.cur.wheel));
     }
     level_->interpolate(alpha);
-    // Headlights at night: two cones per car from the brake-light nodes mirrored to the nose, aimed slightly down.
+    // Night: per car two headlight cones (one per side, at the lens centres) with a glow on every lens, and red
+    // tail-light glows at the brake-light nodes with a dim red cone onto the road behind.
     std::vector<render::SpotLight> spots;
-    std::vector<glm::vec3> glows;
-    if (const float night = level_->nightAmount(); night > kHeadlightsOn) {
-        const float on = glm::smoothstep(kHeadlightsOn, 0.6f, night);
+    std::vector<glm::vec3> glows, tails;
+    const float on = glm::smoothstep(kHeadlightsOn, 0.6f, level_->nightAmount());
+    if (on > 0.0f) {
         for (auto& c : cars_) {
             if (!c.present) continue;
             const glm::mat4 m = c.visual->transform();
-            const glm::mat4 inv = glm::inverse(m);
             const glm::vec3 fwd = -glm::normalize(glm::vec3(m[2])), up = glm::normalize(glm::vec3(m[1]));
             auto& body = c.visual->body();
-            for (const char* node : {"BRAKELIGHT_01", "BRAKELIGHT_02"}) {
-                const int n = body.findNode(node);
-                if (n < 0) continue;
-                const glm::vec3 rear(inv * body.nodeWorld(n)[3]);
-                const glm::vec3 head(m * glm::vec4(rear.x, rear.y, -rear.z, 1));
+            const auto at = [&m](glm::vec3 cine) { return glm::vec3(m * glm::vec4(scene::toRender(cine), 1)); };
+            glm::vec3 brake[2];
+            int nt = 0;
+            for (const char* node : {"BRAKELIGHT_01", "BRAKELIGHT_02"})
+                if (const int n = body.findNode(node); n >= 0) {
+                    brake[nt] = glm::vec3(body.nodeWorld(n)[3]);
+                    tails.push_back(brake[nt++] - fwd * 0.02f);
+                }
+            const Headlamps* h = headlamps(c.visual->name());
+            for (const int side : {0, 1}) {
+                glm::vec3 sum(0.0f);
+                int k = 0;
+                if (h)
+                    for (; k < h->n; ++k) {
+                        const glm::vec3 lens = at({side ? -h->lens[k].x : h->lens[k].x, h->lens[k].y, h->lens[k].z});
+                        glows.push_back(lens + fwd * 0.02f);
+                        sum += lens;
+                    }
+                else if (nt == 2) { // mod car: the brake light mirrored to the nose
+                    const glm::vec3 rear(glm::inverse(m) * glm::vec4(brake[side], 1));
+                    sum = glm::vec3(m * glm::vec4(rear.x, rear.y, -rear.z, 1));
+                    glows.push_back(sum + fwd * 0.02f);
+                    k = 1;
+                }
+                if (k == 0) continue;
                 render::SpotLight sl;
-                sl.position = head;
+                sl.position = sum / static_cast<float>(k);
                 sl.direction = glm::normalize(fwd - up * 0.12f);
                 sl.color = glm::vec3(1.0f, 0.93f, 0.78f) * (1.6f * on);
                 sl.range = 18.0f;
                 sl.cosInner = 0.978f; // 12 degrees
                 sl.cosOuter = 0.906f; // 25 degrees
                 spots.push_back(sl);
-                glows.push_back(head + fwd * 0.03f);
+            }
+            if (nt > 0) {
+                render::SpotLight sl;
+                sl.position = nt == 2 ? (brake[0] + brake[1]) * 0.5f : brake[0];
+                sl.direction = glm::normalize(-fwd - up * 0.5f);
+                sl.color = glm::vec3(0.35f, 0.02f, 0.01f) * on;
+                sl.range = 2.5f;
+                sl.cosInner = 0.7f;
+                sl.cosOuter = 0.2f;
+                spots.push_back(sl);
             }
         }
     }
@@ -543,23 +615,27 @@ void RaceView::draw(render::IRenderer& r, const render::Rect& vp, const RaceSess
             }
         for (auto& f : fx_)
             if (f) f->draw(dc, alpha);
-        if (glows.empty() || !glowMesh_) return;
+        if (!glowMesh_ || on <= 0.0f) return;
         render::DrawItem g;
         g.mesh = glowMesh_;
         render::Material& gm = g.material;
         gm.baseTexture = glowTex_;
-        gm.color = glm::vec4(1.0f, 0.96f, 0.88f, glm::smoothstep(kHeadlightsOn, 0.6f, level_->nightAmount()));
         gm.blend = render::BlendMode::Additive;
         gm.cull = render::CullMode::None;
         gm.depthWrite = false;
         gm.lit = false;
-        constexpr float kSize = 0.16f;
         const glm::vec3 right(cam.world[0]), camUp(cam.world[1]), back(cam.world[2]);
-        for (const glm::vec3& p : glows) {
-            g.model = glm::mat4(glm::vec4(right * kSize, 0), glm::vec4(camUp * kSize, 0), glm::vec4(back, 0), glm::vec4(p, 1));
+        const auto glow = [&](const glm::vec3& p, float size) {
+            g.model = glm::mat4(glm::vec4(right * size, 0), glm::vec4(camUp * size, 0), glm::vec4(back, 0), glm::vec4(p, 1));
             g.sortDepth = glm::length(p - cam.position());
             dc.renderer->draw(g);
-        }
+        };
+        gm.color = glm::vec4(1.0f, 0.96f, 0.88f, on);
+        for (const glm::vec3& p : glows) glow(p, 0.13f);
+        gm.color = glm::vec4(1.0f, 0.1f, 0.06f, 0.8f * on);
+        for (const glm::vec3& p : tails) glow(p, 0.09f);
+        gm.color = glm::vec4(1.0f, 0.78f, 0.5f, on); // sodium street lamps
+        for (const glm::vec3& p : level_->streetLights()) glow(p, 0.7f);
     });
 }
 

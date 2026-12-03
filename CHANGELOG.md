@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.1
+
+- Night: street lamps light the road (parking lot, streets, lakeside); headlights now glow on each car's own lamps
+  (they sat in front of the car before) and light the road from there; red tail lights.
+
 ## v0.3.0
 
 - Cars sit on the road on Country Road (also the garage test track) and the Drag Strip: their spawn points are 0.57

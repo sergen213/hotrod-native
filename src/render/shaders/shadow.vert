@@ -21,9 +21,9 @@ layout(std140, BIND(0, 0, 0)) uniform FrameUBO {
     vec4 pointPos[8];
     vec4 pointColor[8];
     vec4 tint;
-    vec4 spotPos[4];
-    vec4 spotDir[4];
-    vec4 spotColor[4];
+    vec4 spotPos[16];
+    vec4 spotDir[16];
+    vec4 spotColor[16];
 } frame;
 
 layout(std140, BIND(1, 0, 1)) uniform DrawUBO {

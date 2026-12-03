@@ -131,7 +131,8 @@ struct PointLight {
     float range = 10.0f;
 };
 
-// Cone light (car headlights). Lights every shadow receiver (opaque / alpha-tested draws), pre-lit ones too.
+// Cone light (car lights, street lamps). Lights every shadow receiver (opaque / alpha-tested draws), pre-lit ones too.
+inline constexpr int kMaxSpotLights = 16;
 struct SpotLight {
     glm::vec3 position{};
     glm::vec3 direction{0, 0, -1}; // world-space, pointing along the beam
@@ -148,7 +149,7 @@ struct SceneParams {
     glm::vec3 ambient{0.3f};
     DirectionalLight sun;
     std::vector<PointLight> points;   // up to 8 used
-    std::vector<SpotLight> spots;     // up to 4 used
+    std::vector<SpotLight> spots;     // up to kMaxSpotLights used
     // Port time of day: rgb multiplies pre-lit / unlit colours (not Additive/Modulate draws); 1 = original.
     glm::vec3 tint{1.0f};
     // Port sun shadows on pre-lit receivers (their baked lighting has no cast shadows): fraction darkened in shadow.

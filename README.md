@@ -131,7 +131,7 @@ Options (`settings.json` key, default):
 | Menu scaling: `linear` or `sharp` (sharp-bilinear upscaling of the 800x600 art) | `renderer.uiFilter` | `"linear"` |
 | Race HUD: `4:3` (centred) or `wide` (side boxes and cluster at the screen edges) | `display.hudLayout` | `"4:3"` |
 | Shadows: `blob` (the original's) or `sun` (shadow map: cars, trees, buildings cast real shadows) | `renderer.shadows` | `"blob"` |
-| Time of day: `day`, `dusk`, `night` (cars drive with headlights) or `cycle` (a day in 12 minutes) | `renderer.timeOfDay` | `"day"` |
+| Time of day: `day`, `dusk`, `night` (head and tail lights, lit street lamps) or `cycle` (a day in 12 minutes) | `renderer.timeOfDay` | `"day"` |
 | Pause game and sound while the window is not focused | `display.pauseOnFocusLoss` | `false` |
 | Keep the mouse pointer inside the window | `input.confineMouse` | `false` |
 

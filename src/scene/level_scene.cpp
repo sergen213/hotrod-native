@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <ranges>
 
 #include "core/ini.h"
 #include "core/log.h"
@@ -77,6 +79,45 @@ std::unique_ptr<LevelScene> LevelScene::load(SceneContext& ctx, std::string_view
     for (const auto& e : s->level_.entities)
         if (e.classId == kDetailEntity && e.node >= 0) s->graphic_->setNodeDetail(e.node, true);
     error.clear();
+    // Street-lamp heads: the top 0.35 units of each lamp post mesh, split into heads 0.6 apart (double-arm posts);
+    // the light sits just under the head.
+    constexpr std::string_view kLampPosts[] = {"STREETLIGHT", "LAMPPOST", "LIGHTPOST", "LAMP_PARKINGLOT", "LIGHT_BANNER_LAMP"};
+    const auto& nodes = s->level_.scene.nodes;
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        const auto& n = nodes[i];
+        if (n.mesh < 0) continue;
+        std::string up = n.name;
+        for (auto& ch : up) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        if (std::ranges::none_of(kLampPosts, [&](std::string_view k) { return up.find(k) != std::string::npos; })) continue;
+        const glm::mat4 w = s->graphic_->nodeWorld(static_cast<int>(i)) * toRender(n.meshOffset);
+        std::vector<glm::vec3> pts;
+        float top = -std::numeric_limits<float>::max();
+        for (const glm::vec3& p : s->level_.scene.meshes[n.mesh].positions) {
+            pts.emplace_back(w * glm::vec4(toRender(p), 1.0f));
+            top = std::max(top, pts.back().y);
+        }
+        struct Head { glm::vec3 sum{0.0f}; int n = 0; float low = 0; };
+        std::vector<Head> heads;
+        for (const glm::vec3& p : pts) {
+            if (p.y < top - 0.35f) continue;
+            auto h = std::ranges::find_if(heads, [&](const Head& q) {
+                const glm::vec3 c = q.sum / static_cast<float>(q.n);
+                return glm::length(glm::vec2(p.x - c.x, p.z - c.z)) < 0.6f;
+            });
+            if (h == heads.end()) h = heads.insert(heads.end(), Head{glm::vec3(0.0f), 0, p.y});
+            h->sum += p;
+            ++h->n;
+            h->low = std::min(h->low, p.y);
+        }
+        for (const Head& h : heads) {
+            const glm::vec3 c = h.sum / static_cast<float>(h.n);
+            s->streetLights_.emplace_back(c.x, h.low - 0.05f, c.z);
+        }
+    }
+    if (!s->streetLights_.empty()) {
+        const auto [lo, hi] = std::ranges::minmax(s->streetLights_ | std::views::transform([](const glm::vec3& p) { return p.y; }));
+        core::log::debug("{}: {} street-lamp heads, y {:.2f}..{:.2f}", s->name_, s->streetLights_.size(), lo, hi);
+    }
     s->look_ = readLevelLook(ctx.vfs(), file);
     if (!s->look_.envMap.empty()) s->env_.envMap = ctx.textures.file(s->look_.envMap);
     s->env_.specular = s->look_.specular;
@@ -193,6 +234,30 @@ render::SceneParams LevelScene::sceneParams(const Camera& cam, float aspect) con
         p.ambient *= p.tint;
         for (auto& pt : p.points) pt.color *= p.tint;
         p.fogColor *= p.tint;
+    }
+    // Night: the street lamps nearest the camera fill the spot slots the car lights leave (sodium, aimed down; the
+    // same fade-in as the cars' lights, race/view.cpp kHeadlightsOn). Lamps fade out towards the distance of the
+    // first one left out, so none pops when the set changes.
+    if (const float on = glm::smoothstep(0.25f, 0.6f, nightAmount()); on > 0.0f && !streetLights_.empty()) {
+        std::vector<glm::vec3> near = streetLights_;
+        const glm::vec3 eye = cam.position();
+        const auto d2 = [&](const glm::vec3& l) { return glm::dot(l - eye, l - eye); };
+        const std::size_t n = std::min(near.size(), static_cast<std::size_t>(render::kMaxSpotLights) -
+                                                        std::min(p.spots.size(), std::size_t{render::kMaxSpotLights}));
+        const std::size_t sorted = std::min(near.size(), n + 1);
+        std::ranges::partial_sort(near, near.begin() + static_cast<std::ptrdiff_t>(sorted), {}, d2);
+        const float cut = n < near.size() ? std::sqrt(d2(near[n])) : std::numeric_limits<float>::max();
+        for (std::size_t i = 0; i < n; ++i) {
+            render::SpotLight sl;
+            sl.position = near[i];
+            sl.direction = glm::vec3(0, -1, 0);
+            const float fade = 1.0f - glm::smoothstep(0.75f * cut, cut, std::sqrt(d2(near[i])));
+            sl.color = glm::vec3(1.0f, 0.78f, 0.5f) * (1.8f * on * fade);
+            sl.range = 12.0f;
+            sl.cosInner = 0.6f;  // 53 degrees
+            sl.cosOuter = 0.15f; // 81 degrees
+            p.spots.push_back(sl);
+        }
     }
     if (sunShadows_) {
         p.shadows = true;

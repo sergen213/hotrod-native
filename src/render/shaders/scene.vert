@@ -23,9 +23,9 @@ layout(std140, BIND(0, 0, 0)) uniform FrameUBO {
     vec4 pointPos[8];  // xyz position, w range
     vec4 pointColor[8];
     vec4 tint;         // rgb time-of-day tint of pre-lit colours, w shadow strength on pre-lit receivers
-    vec4 spotPos[4];   // xyz position, w range
-    vec4 spotDir[4];   // xyz direction, w cos outer
-    vec4 spotColor[4]; // rgb, w cos inner
+    vec4 spotPos[16];   // xyz position, w range
+    vec4 spotDir[16];   // xyz direction, w cos outer
+    vec4 spotColor[16]; // rgb, w cos inner
 } frame;
 
 layout(std140, BIND(1, 0, 1)) uniform DrawUBO {

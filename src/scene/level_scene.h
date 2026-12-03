@@ -54,7 +54,10 @@ public:
     void setSunShadows(bool on) { sunShadows_ = on; }
     void setTimeOfDay(std::optional<double> hours) { hours_ = hours; }
     float nightAmount() const; // 0 in daylight .. 1 at night (sunset band around 18:00)
-    void setSpots(std::vector<render::SpotLight> spots) { spots_ = std::move(spots); } // headlights of the next render
+    void setSpots(std::vector<render::SpotLight> spots) { spots_ = std::move(spots); } // car lights of the next render
+    // Street-lamp heads (render space, port night lighting): the light ends of every lamp post model
+    // (STREETLIGHT, LAMPPOST, LIGHTPOST, LAMP_PARKINGLOT, LIGHT_BANNER_LAMP). At night the nearest light the road.
+    const std::vector<glm::vec3>& streetLights() const { return streetLights_; }
 
     // Render-space transforms / cameras.
     std::optional<glm::mat4> spawn(int lane) const; // SPAWNPOINT01/02 (lane 0/1)
@@ -83,6 +86,7 @@ private:
     bool sunShadows_ = false;
     std::optional<double> hours_;
     std::vector<render::SpotLight> spots_;
+    std::vector<glm::vec3> streetLights_;
 };
 
 } // namespace hr::scene

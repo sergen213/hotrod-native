@@ -43,7 +43,7 @@ Sprite vertices (`SpriteVertex`, stride 20): 0 pos (vec2 window pixels), 1 uv (v
 UBO field meanings are commented in `scene.vert`. Fill rules:
 - `normalMat = transpose(inverse(model))` (as mat4). `sunDir` normalised. `sunColor.w = 1` iff the
   shadow map was rendered this pass. `fogParams.z = 1` iff `fogEnd > fogStart`. `counts.x = min(points, 8)`
-  (first 8 lights), `counts.y = min(spots, 4)`. `shadowParams = (1/2048, 1/(4r), 2r/2048, 0)` (map texel, world →
+  (first 8 lights), `counts.y = min(spots, 16)`. `shadowParams = (1/2048, 1/(4r), 2r/2048, 0)` (map texel, world →
   map depth, one texel in world units). `tint = (SceneParams::tint, shadowStrength)`.
 - `flags0 = (blend == AlphaTest, lit, fog, int(blend))`, `flags1 = (secondTexture != 0, decalBlend,
   envTexture != 0, lit)`, `params = (envAmount, alphaRef, envMapping == ReflectionLerp, 0)`, `specular = (specularColor, specularPower)`,
@@ -152,15 +152,25 @@ One 2048x2048 depth map (D32F) per scene pass, re-rendered at each flush that ne
   start; the original lighting keeps the light's own axis), `shadowStrength` = 0.6 x sun luminance (0 after
   sunset). The Car_Shadow blobs are hidden.
 
-## Time of day and headlights (port)
+## Time of day, car lights and street lamps (port)
 
 `renderer.timeOfDay`: `day` = the original. `dusk` = 17.7 h, `night` = 0 h, `cycle` starts at 16.5 h and runs a day in
 12 minutes of racing. Sun elevation `65° sin((h-6)/24 · 2π)`, compass direction turning 7.5°/h; a key table by
 elevation (`kDayKeys`, level_scene.cpp) gives the tint of pre-lit colours, ambient, point lights, fog and the sky and
-the sun colour scale. Night (`LevelScene::nightAmount() > 0.25`): every car gets two spots at its brake lights
-mirrored to the nose (colour (1, .93, .78) x 1.6, range 18, cone cos 0.978/0.906, aimed 7° down) and additive glow
-billboards on the lamps. Evidence: `tests/selftest/race_lighting.json` (Country Road, both backends: blob/day, sun,
-dusk, night).
+the sun colour scale. Night (`LevelScene::nightAmount() > 0.25`, fading in to 0.6), all as spots (`SpotLight`, up to
+16 per pass, lighting every shadow receiver) plus additive camera-facing glow billboards:
+- Headlights: one spot per side (colour (1, .93, .78) x 1.6, range 18, cone cos 0.978/0.906, aimed 7° down) at the
+  lens centres of that side, a glow on every lens. Retail bodies have no headlight nodes; `kHeadlamps` (race/view.cpp)
+  holds the lens centres measured on each body mesh (front-facing, unpainted, bright lens triangles; CARC/CARD/CARH by
+  eye). Cars missing from the table use their brake-light nodes mirrored to the nose.
+- Tail lights: red glows at BRAKELIGHT_01/02 (the brake-light billboards still flash when braking) and one dim red
+  spot onto the road behind (range 2.5).
+- Street lamps: heads of the posts named STREETLIGHT, LAMPPOST, LIGHTPOST, LAMP_PARKINGLOT, LIGHT_BANNER_LAMP (top
+  0.35 of the mesh, split 0.6 apart): sodium glows on all, downward spots (range 12, cone cos 0.6/0.15) on the nearest
+  ones that fit the 16 spots, fading out towards the first lamp left out. TRACK_01 41 heads, TRACK_03 48, TRACK_04
+  12, TRACK_02 4 (banner lamps); Country Road has none.
+
+Evidence: `tests/selftest/race_lighting.json` (both backends: Country Road blob/day, sun, dusk, night; TRACK_03 night).
 
 ## Sprites / canvas
 
@@ -382,7 +392,7 @@ Garage and paint-shop car viewports belong to the 4:3 menu art and stay pillarbo
 | Menu scaling | `renderer.uiFilter` | `linear` | `sharp`: sharp-bilinear sprite sampling (`sprite.frag`, `SpritePC.target.w`): texel centres stay crisp, only the seam between texels is blended |
 | Race HUD layout | `display.hudLayout` | `4:3` | `wide`: HUD viewport spans the window width at the 4:3 height; opponent box shifted to the left edge, your-car box, cluster, speed/gear/boost to the right edge (clip-space shift of the original 60° projection; sizes unchanged); tree, banners and dialogs stay centred |
 | Shadows | `renderer.shadows` | `blob` | `sun`: sun shadow map instead of the Car_Shadow blobs (Sun shadows above) |
-| Time of day | `renderer.timeOfDay` | `day` | `dusk`, `night` (headlights), `cycle` (Time of day above) |
+| Time of day | `renderer.timeOfDay` | `day` | `dusk`, `night` (car and street lights), `cycle` (Time of day above) |
 | Pause unfocused | `display.pauseOnFocusLoss` | false | no simulation, drawing or sound while another window has focus; the time away is not simulated |
 | Confine mouse | `input.confineMouse` | false | `SDL_SetWindowMouseGrab` while the window has focus (the original's DirectInput mouse was exclusive); released on focus loss |
 | ScreenShot key | (binding, F12) | on | the original's action (cpScreenShot::takeScreenShot, `ScreenShots\shot%04d.bmp`); the port writes PNG into the save folder |

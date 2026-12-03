@@ -12,7 +12,7 @@ namespace hr::render {
 
 inline constexpr int kShadowMapSize = 2048;
 inline constexpr int kMaxPointLights = 8;
-inline constexpr int kMaxSpotLights = 4;
+// kMaxSpotLights: render/renderer.h (SceneParams fills up to it).
 
 // std140 layouts; every member is 16-byte aligned so the C++ layout is identical.
 struct FrameUBO {
