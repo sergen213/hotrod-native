@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.3
+
+- Set up the game straight from the original CD image: a `.iso`, a `.zip` containing it (as downloaded from
+  abandonware sites) or the mounted CD. Use "Import ISO/ZIP" in the launcher, "Import CD image…" in the first-start
+  dialog or `hotrod --import-game <file>`. No Wine, `unshield` or `7z` needed. Picking an installed game folder works
+  as before.
+- `hotrod-import-iso` (the shell script) is gone; `hotrod --import-game` replaces it.
+
 ## v0.3.2
 
 - The "Brain" profile-name cheat gives the "Super Brain" car again; "Invader" gives only the "Invadester", as in

@@ -46,6 +46,7 @@ enum class Field {
     Controller,
     // Buttons (activate only).
     Browse,
+    ImportCd, // game files from the original CD image (.iso / .zip)
     ConfigureControls,
     ImportSaves,
     OpenSaves,

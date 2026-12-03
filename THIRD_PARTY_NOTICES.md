@@ -8,6 +8,7 @@ This project (GPL-3.0-or-later) uses the following components. Their licenses pe
 | [SDL 3](https://libsdl.org) | windows, input, audio, dialogs | zlib | system library or fetched at build time; bundled in the AppImage |
 | [GLM](https://github.com/g-truc/glm) | math | MIT (Happy Bunny / MIT) | header-only, build time |
 | [nlohmann/json](https://github.com/nlohmann/json) | settings, self-test scenarios | MIT | header-only, build time |
+| [libunshield 1.6.2](https://github.com/twogood/unshield) (David Eriksson et al.), with the RSA Data Security, Inc. MD5 Message-Digest Algorithm (`md5/md5c.c`) | InstallShield cabinets of the original CD (`--import-game`) | MIT (`third_party/unshield/LICENSE`); MD5: RSA license in `md5/md5c.c` | vendored in `third_party/unshield/` (library sources only, unmodified) |
 | [zlib](https://zlib.net) | `resource.rod` (ZIP) decompression | zlib | system library |
 | [FFmpeg](https://ffmpeg.org) (libavformat, libavcodec, libswscale, libavutil) | title video decoding (optional) | LGPL-2.1-or-later (GPL when built with GPL parts) | system library; bundled in the AppImage when present at build time |
 | [Vulkan loader / headers](https://github.com/KhronosGroup) | Vulkan renderer | Apache-2.0 | system |

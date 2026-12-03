@@ -42,8 +42,9 @@ per-screen results and the known differences. Reverse-engineering notes are in [
    - Ubuntu 24.04 / Debian: `sudo apt install ./hotrod-native_<version>_amd64.deb`, then run `hotrod`
    - Arch Linux: `makepkg -si` in `packaging/arch/` (builds the tagged release)
 2. On first start the game folder is searched automatically (Wine, Proton, Lutris, Heroic and Bottles prefixes,
-   `~/Games`, the current directory). If none is found, a dialog asks you to choose the folder that contains
-   `resource.rod`; the choice is validated and remembered in `~/.config/hotrod/settings.json`.
+   `~/Games`, the current directory, an imported CD in `~/.local/share/hotrod/game`). If none is found, a dialog
+   asks you to choose the folder that contains `resource.rod`, or to import your CD image (`.iso`, or the `.zip`
+   holding it); the choice is validated and remembered in `~/.config/hotrod/settings.json`.
 3. The launcher then opens (later: `hotrod --launcher`, or "Hot Rod Launcher" in the desktop menu entry's actions):
    game folder (with a data check), renderer (Auto/OpenGL/Vulkan, shows the detected GPU), resolution, window
    mode, VSync, FPS limit, anisotropic filtering, anti-aliasing, texture detail, volumes and audio device,
@@ -55,17 +56,17 @@ per-screen results and the known differences. Reverse-engineering notes are in [
 **Already installed with Wine?** Nothing to do: the default install path
 `drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag` is found automatically.
 
-**Only the CD or ISO?** Import it without Wine (needs `unshield` and `7z` or `bsdtar`):
+**Only the CD or ISO?** Import it without Wine or any other tool: "Import CD image…" in the first-launch dialog,
+"Import ISO/ZIP" in the launcher, or from the command line:
 
 ```sh
-scripts/import-from-iso.sh "/path/to/Hot Rod American Street Drag.ISO"   # or a .zip with the ISO, or the mounted CD
-# installed packages: hotrod-import-iso "/path/to/Hot Rod American Street Drag.ISO"
-./HotRod-*.AppImage --game-dir ~/.local/share/hotrod/game
+hotrod --import-game "/path/to/Hot Rod American Street Drag.ISO"   # or the .zip holding the ISO, or the mounted CD
+./HotRod-*.AppImage --import-game Hot-Rod-American-Street-Drag_Win_EN_ISO-Version.zip
 ```
 
-The script extracts the InstallShield cabinets into the same layout the Windows installer creates
-(`HotRod.exe`, `resource.rod`, `cfg/`, `Images/`, `paintshop/`, `menu/magazine/`, `ogg/`, `videos/`, ...).
-Default destination: `~/.local/share/hotrod/game` (second argument to change it).
+The InstallShield cabinets are extracted into the same layout the Windows installer creates (`HotRod.exe`,
+`resource.rod`, `cfg/`, `Images/`, `paintshop/`, `menu/magazine/`, `ogg/`, `videos/`, ...) and the folder is
+remembered as the game folder. Default destination: `~/.local/share/hotrod/game` (`--game-dir <dir>` to change it).
 
 Check a game folder: `hotrod --game-dir <dir> --check-data` (verifies `resource.rod` against the retail CRC).
 
@@ -81,6 +82,8 @@ hotrod [options]
   --screenshot-after <frames> <file.png>   render, save a screenshot and exit
   --self-test <scenario.json> [--self-test-report <report.json>]
   --check-data                    validate the game folder (full CRC) and exit
+  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, or
+                                  the mounted CD) into --game-dir (default ~/.local/share/hotrod/game), exit
   --new-profile <name>            create a career profile and exit; a name starting with "Unlocked" (port cheat,
                                   also in the game's new-profile screen) gets every map location and $1,000,000
   --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)

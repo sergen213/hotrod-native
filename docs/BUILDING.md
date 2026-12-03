@@ -79,7 +79,7 @@ Smoke test: `./dist/HotRod-*.AppImage --version`, and with game data in a hidden
 
 ## Native packages
 
-Install rules (component `hotrod`: `/usr/bin/hotrod`, `/usr/bin/hotrod-import-iso`, desktop file with a
+Install rules (component `hotrod`: `/usr/bin/hotrod`, desktop file with a
 "Hot Rod Launcher" action, icon, AppStream metainfo, docs) live in `cmake/HrPackaging.cmake`.
 A SDL3 built from source (Ubuntu 24.04 has no package) is installed privately to `/usr/lib/hotrod/` (RPATH).
 
@@ -112,7 +112,8 @@ No original game data exists in CI; every data-dependent test skips.
 
 ## Game data from the CD
 
-`scripts/import-from-iso.sh <iso|zip|cd-dir> [dest]` rebuilds the retail install layout with `unshield`
+`hotrod --import-game <iso|zip|cd-dir> [--game-dir dest]` (`src/install/`: native ZIP and ISO9660 readers, vendored
+libunshield in `third_party/unshield/`) rebuilds the retail install layout
 (InstallShield file groups → install folders: `Program Files` → root, `configs` → `cfg/`, `Candycoats` →
 `Images/`, `Paint Shop` → `paintshop/`, `covers` → root (`menu/magazine/`), `Manual` → root, `ogg/`, `videos/`,
 `modding/`, `web/` unchanged; the MPEG-4 codec and InstallShield engine files are skipped).

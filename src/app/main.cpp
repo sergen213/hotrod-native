@@ -37,6 +37,7 @@
 #include "app/launcher_entry.h"
 #include "launcher/game_screens.h"
 #include "app/session.h"
+#include "install/game_import.h"
 #include "platform/platform.h"
 #include "render/renderer.h"
 
@@ -76,6 +77,7 @@ struct Cli {
     bool launcher = false;
     std::optional<fs::path> inputScript;
     std::string newProfile; // --new-profile NAME
+    std::optional<fs::path> importGame; // --import-game SRC
 };
 
 void usage()
@@ -92,6 +94,8 @@ void usage()
         "  --screenshot-after <frames> <file.png>   render, save a screenshot and exit\n"
         "  --self-test <scenario.json> [--self-test-report <report.json>]\n"
         "  --check-data                    validate the game folder (full CRC) and exit\n"
+        "  --import-game <iso|zip|dir>     set up the game folder from the original CD (.iso, a .zip holding it, or\n"
+        "                                  the mounted CD) into --game-dir (default ~/.local/share/hotrod/game), exit\n"
         "  --launcher                      open the launcher (game folder, renderer, graphics, audio, controls)\n"
         "  --new-profile <name>            create a career profile in the save folder and exit (name cheats apply;\n"
         "                                  \"Unlocked...\": every map location, $1,000,000)\n"
@@ -144,6 +148,7 @@ bool parseCli(int argc, char** argv, Cli& c)
         else if (a == "--launcher") c.launcher = true;
         else if (a == "--input-script" && need(i, 1)) c.inputScript = argv[++i];
         else if (a == "--new-profile" && need(i, 1)) c.newProfile = argv[++i];
+        else if (a == "--import-game" && need(i, 1)) c.importGame = fs::path(argv[++i]);
         else if (a == "--help" || a == "-h") c.help = true;
         else {
             std::fprintf(stderr, "invalid argument: %s\n", a.c_str());
@@ -535,6 +540,28 @@ int main(int argc, char** argv)
         if (cli.validation) settings.renderer.validation = true;
     };
     loadWithOverrides();
+
+    if (cli.importGame) {
+        const fs::path dest = fs::absolute(cli.gameDir.value_or(hr::install::defaultImportDir())).lexically_normal();
+        std::printf("Importing %s into %s ...\n", cli.importGame->c_str(), dest.c_str());
+        std::string stage;
+        const auto res = hr::install::importGame(*cli.importGame, dest, [&](std::string_view s, float) {
+            if (s != stage) std::printf("  %s\n", (stage = s).c_str());
+        });
+        if (!res.ok) {
+            hlog::error("import failed: {}", res.error);
+            std::fprintf(stderr, "Import failed: %s\n", res.error.c_str());
+            hlog::shutdown();
+            return 1;
+        }
+        hr::core::Settings stored; // without the CLI overrides
+        if (!hr::core::loadSettings(settingsPath, stored, err)) stored = {};
+        stored.gameDir = dest.string();
+        if (!hr::core::saveSettings(settingsPath, stored, err)) hlog::warn("game folder not remembered: {}", err);
+        std::printf("Imported %zu files. Game folder: %s (saved in %s)\n", res.files, dest.c_str(), settingsPath.c_str());
+        hlog::shutdown();
+        return 0;
+    }
 
     std::optional<fs::path> settingsGameDir;
     if (!settings.gameDir.empty()) settingsGameDir = fs::path(settings.gameDir);

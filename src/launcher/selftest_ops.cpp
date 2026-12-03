@@ -162,6 +162,24 @@ void registerSelfTestOps()
         st->ui->activate(*f);
         return StepResult::pass(std::format("result {} {}", resultName(st->ui->result()), st->ui->message()));
     });
+    // {"from": "<.iso|.zip|dir>", "dest": "out dir", "timeout": seconds}: the Import ISO/ZIP button's worker import,
+    // polled like frame() does until it finishes; passes when the imported folder became the game folder.
+    devtools::registerOp("launcher_import_cd", [](Context& ctx, const json& a) {
+        HR_LAUNCHER_STATE
+        const fs::path dest = ctx.resolveOutput(a.value("dest", "launcher_import_cd"));
+        std::error_code ec;
+        fs::remove_all(dest, ec);
+        if (!st->ui->startImport(ctx.resolveInput(a.value("from", "")), dest)) return StepResult::fail("import running");
+        const Uint64 end = SDL_GetTicks() + static_cast<Uint64>(a.value("timeout", 120)) * 1000;
+        while (st->ui->importing() && SDL_GetTicks() < end) {
+            SDL_Delay(20);
+            st->ui->pollImport();
+        }
+        if (st->ui->importing()) return StepResult::fail("import timed out: " + st->ui->message());
+        if (!st->model->gameDirOk() || st->model->value(Field::GameDir) != dest.string())
+            return StepResult::fail(st->ui->message());
+        return StepResult::pass(st->ui->message());
+    });
     devtools::registerOp("launcher_import", [](Context& ctx, const json& a) {
         HR_LAUNCHER_STATE
         return StepResult::pass(st->model->importSaves(ctx.resolveInput(a.value("from", ""))));

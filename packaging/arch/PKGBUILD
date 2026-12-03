@@ -9,9 +9,7 @@ url='https://github.com/sergen213/hotrod-native'
 license=(GPL-3.0-or-later)
 depends=(sdl3 vulkan-icd-loader libglvnd zlib ffmpeg gcc-libs glibc hicolor-icon-theme)
 makedepends=(git cmake ninja glm nlohmann-json vulkan-headers shaderc gtest)
-optdepends=('vulkan-driver: Vulkan renderer (OpenGL is used otherwise)'
-            'unshield: import the game from the original CD/ISO (hotrod-import-iso)'
-            'p7zip: read .iso images for hotrod-import-iso')
+optdepends=('vulkan-driver: Vulkan renderer (OpenGL is used otherwise)')
 source=("$pkgname::${HOTROD_GIT:-git+$url.git}#tag=v$pkgver")
 sha256sums=('SKIP')
 

@@ -40,7 +40,7 @@ struct GameDirSearch {
     std::vector<std::string> tried;     // human-readable list for error messages
 };
 
-// Order: cliDir, $HR_GAME_DIR, settingsDir, then the retail Wine install path
+// Order: cliDir, $HR_GAME_DIR, settingsDir, dataDir()/game (imported CD), then the retail Wine install path
 // "drive_c/Program Files (x86)/ValuSoft/Canopy Games/Hot Rod American Street Drag" in Wine/Proton/Lutris/Heroic/
 // Bottles prefixes, then a bounded search of their Program Files dirs, ~/Games and the current directory.
 // Explicit CLI/env dirs are final (no fallback search when they are wrong).

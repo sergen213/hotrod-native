@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.30)
 
 project(hotrod_native
-    VERSION 0.3.2
+    VERSION 0.3.3
     DESCRIPTION "Native Linux reimplementation of Hot Rod: American Street Drag (2003)"
     LANGUAGES C CXX)
 

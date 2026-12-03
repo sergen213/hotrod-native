@@ -156,6 +156,13 @@ GameDirSearch findGameDir(const std::optional<fs::path>& cliDir, const std::opti
         if (s.found) return s;
     }
 
+    // Default target of `hotrod --import-game` / the ISO import in the first-launch dialog and launcher.
+    if (const fs::path imported = dataDir() / "game"; looksLikeGameDir(imported)) {
+        s.tried.push_back(imported.string());
+        s.found = imported;
+        s.origin = "imported CD";
+        return s;
+    }
     const fs::path h = home();
     std::vector<std::pair<fs::path, std::string>> prefixes; // drive_c roots
     prefixes.emplace_back(h / ".wine/drive_c", "wine prefix ~/.wine");

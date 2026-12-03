@@ -8,6 +8,7 @@
 
 #include "core/log.h"
 #include "core/paths.h"
+#include "install/game_import.h"
 #include "input/input_system.h"
 #include "platform/platform.h"
 #include "render/canvas.h"
@@ -204,7 +205,8 @@ void Launcher::buildLayout()
         items_.push_back(it);
     };
     const auto button = [&](Field f, Rect r) { items_.push_back({f, r, {}, {}}); };
-    items_.push_back({Field::GameDir, {20, 56, 676, 26}, {}, {}});
+    items_.push_back({Field::GameDir, {20, 56, 512, 26}, {}, {}});
+    button(Field::ImportCd, {540, 56, 156, 26});
     button(Field::Browse, {704, 56, 76, 26});
     int y = 136;
     for (Field f : {Field::Renderer, Field::Resolution, Field::WindowMode, Field::Vsync, Field::FpsLimit,
@@ -290,19 +292,28 @@ void Launcher::activate(Field f)
     messageError_ = false;
     switch (f) {
     case Field::Browse:
+    case Field::ImportCd:
     case Field::ImportSaves: {
-        if (dialog_) return;
+        if (dialog_ || import_) return;
         dialog_ = std::make_shared<Dialog>();
         dialogFor_ = f;
+        const SDL_DialogFileCallback done = [](void* user, const char* const* list, int) {
+            std::unique_ptr<std::shared_ptr<Dialog>> d(static_cast<std::shared_ptr<Dialog>*>(user));
+            std::lock_guard g((*d)->mutex);
+            (*d)->result = list && list[0] ? std::string(list[0]) : std::string();
+        };
+        if (f == Field::ImportCd) {
+            // Both cases: the downloaded image is "....ISO" and some portals match patterns case-sensitively.
+            static const SDL_DialogFileFilter filters[] = {{"CD image (.iso, .zip)", "iso;zip;ISO;ZIP"}};
+            SDL_ShowOpenFileDialog(done, new std::shared_ptr<Dialog>(dialog_), window_, filters, 1,
+                                   SDL_GetUserFolder(SDL_FOLDER_DOWNLOADS), false);
+            message_ = "Choose the CD image (.iso, or the .zip holding it)...";
+            break;
+        }
         std::string start = model_.gameDir() ? model_.gameDir()->string() : std::string();
         if (const char* h = SDL_GetUserFolder(SDL_FOLDER_HOME); start.empty() && h) start = h;
-        SDL_ShowOpenFolderDialog(
-            [](void* user, const char* const* list, int) {
-                std::unique_ptr<std::shared_ptr<Dialog>> d(static_cast<std::shared_ptr<Dialog>*>(user));
-                std::lock_guard g((*d)->mutex);
-                (*d)->result = list && list[0] ? std::string(list[0]) : std::string();
-            },
-            new std::shared_ptr<Dialog>(dialog_), window_, start.empty() ? nullptr : start.c_str(), false);
+        SDL_ShowOpenFolderDialog(done, new std::shared_ptr<Dialog>(dialog_), window_,
+                                 start.empty() ? nullptr : start.c_str(), false);
         message_ = f == Field::Browse ? "Choose the game folder (contains resource.rod)..."
                                       : "Choose the original install folder or Wine prefix with your saves...";
         break;
@@ -346,7 +357,9 @@ void Launcher::pollDialog()
         message_.clear();
         return;
     }
-    if (forField == Field::Browse) {
+    if (forField == Field::ImportCd) {
+        startImport(path, install::defaultImportDir());
+    } else if (forField == Field::Browse) {
         const bool ok = setGameDir(path);
         message_ = ok ? "Game folder set: " + home(path) : "Not a usable game folder: " + home(path);
         messageError_ = !ok;
@@ -354,6 +367,50 @@ void Launcher::pollDialog()
         message_ = model_.importSaves(path);
         messageError_ = message_.starts_with("No ");
     }
+}
+
+bool Launcher::startImport(const fs::path& source, const fs::path& dest)
+{
+    if (import_) return false;
+    import_ = std::make_shared<Import>();
+    import_->dest = dest;
+    message_ = "Importing the game files...";
+    messageError_ = false;
+    importThread_ = std::jthread([job = import_, source, dest] {
+        const auto res = install::importGame(source, dest, [&](std::string_view stage, float fraction) {
+            std::lock_guard g(job->mutex);
+            job->stage = stage;
+            job->fraction = fraction;
+        });
+        std::lock_guard g(job->mutex);
+        job->ok = res.ok;
+        job->error = res.error;
+        job->done = true;
+    });
+    return true;
+}
+
+void Launcher::pollImport()
+{
+    if (!import_) return;
+    std::unique_lock lock(import_->mutex);
+    if (!import_->done) {
+        if (!import_->stage.empty())
+            message_ = std::format("{} {}%", import_->stage, static_cast<int>(import_->fraction * 100.0f));
+        return;
+    }
+    const auto job = std::move(import_);
+    lock.unlock();
+    importThread_.join();
+    if (!job->ok) {
+        message_ = "Import failed: " + job->error;
+        messageError_ = true;
+        hlog::error("launcher: CD import failed: {}", job->error);
+        return;
+    }
+    const bool ok = setGameDir(job->dest);
+    message_ = ok ? "Game files imported to " + home(job->dest.string()) : "Imported folder unusable: " + home(job->dest.string());
+    messageError_ = !ok;
 }
 
 bool Launcher::setGameDir(const fs::path& dir)
@@ -428,6 +485,7 @@ void Launcher::drawButton(const Item& it, bool hot, bool enabled)
 void Launcher::frame(int winW, int winH)
 {
     pollDialog();
+    pollImport();
     if (items_.empty()) buildLayout();
     if (!renderer_ || !renderer_->beginFrame({0.05f, 0.05f, 0.06f, 1.0f})) return;
     painter_->begin(winW, winH);

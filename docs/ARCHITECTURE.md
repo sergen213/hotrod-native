@@ -11,6 +11,7 @@ Cal3D, DevIL and MSVC6 runtimes. See `docs/research.md` and `docs/re/README.md`.
 | Path | Owner module / target | Purpose |
 |---|---|---|
 | `src/core` | `hr_core` | logging, VFS (`vfs.h`), tab-delimited INI parser, config, paths, game-dir detection, image decode (stb) |
+| `src/install` | `hr_install` | game import from the original CD (`--import-game`): ZIP and ISO9660 readers, InstallShield cabinets via vendored libunshield |
 | `src/formats` | `hr_formats` | original binary formats: CMX models, LVL levels, PKG, DB, REF/HIT menu maps, fonts |
 | `src/render` | `hr_render_api`, `hr_render` | backend-neutral contract (`renderer.h`) and factory |
 | `src/render_gl` | `hr_render_gl` | OpenGL 4.5 core backend (`gl_renderer.h`: `hr::render::gl::createRenderer/prepareWindowHints`) |

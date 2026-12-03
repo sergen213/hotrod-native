@@ -20,8 +20,6 @@ if(TARGET hotrod)
         endif()
     endif()
 endif()
-install(PROGRAMS ${PROJECT_SOURCE_DIR}/scripts/import-from-iso.sh DESTINATION ${CMAKE_INSTALL_BINDIR}
-    RENAME hotrod-import-iso COMPONENT hotrod)
 install(FILES ${HR_PKG_DIR}/${HR_APP_ID}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT hotrod)
 install(FILES ${HR_PKG_DIR}/${HR_APP_ID}.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
     COMPONENT hotrod)
@@ -50,6 +48,5 @@ endif()
 # SDL3 loads its video/audio backends at run time; the GPU driver (ICD) is the user's.
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS
     "libx11-6, libxext6, libxcursor1, libxi6, libxrandr2, libxss1, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0, libdecor-0-0, libpulse0 | libpipewire-0.3-0, mesa-vulkan-drivers | vulkan-icd, libgl1-mesa-dri")
-set(CPACK_DEBIAN_PACKAGE_SUGGESTS "unshield, p7zip-full")
 set(CPACK_GENERATOR DEB)
 include(CPack)

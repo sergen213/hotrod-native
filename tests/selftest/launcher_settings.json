@@ -19,7 +19,7 @@
     { "op": "launcher_set", "field": "controller", "value": "wheel"},
     { "op": "launcher_cycle", "field": "master_volume", "dir": -1, "times": 3},
     { "op": "launcher_expect", "field": "master_volume", "value": "70"},
-    { "op": "launcher_key", "key": "Down", "times": 4},
+    { "op": "launcher_key", "key": "Down", "times": 5},
     { "op": "launcher_key", "key": "Right"},
     { "op": "launcher_expect", "field": "resolution", "value": "1280x960"},
     { "op": "launcher_click", "field": "effects_volume", "minus": true},

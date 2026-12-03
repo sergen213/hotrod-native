@@ -21,7 +21,7 @@ constexpr std::array<std::string_view, kFieldCount> kIds = {
     "game_dir",       "renderer",     "resolution",   "window_mode",   "vsync",          "fps_limit",
     "anisotropy",     "msaa",         "texture_detail", "fog_distance", "ui_filter",     "hud_layout",
     "shadows",        "time_of_day",  "pause_on_focus_loss", "confine_mouse", "master_volume", "music_volume", "effects_volume",
-    "voice_volume",   "audio_device", "controller",   "browse",        "configure_controls", "import_saves",
+    "voice_volume",   "audio_device", "controller",   "browse",        "import_cd",      "configure_controls", "import_saves",
     "open_saves",     "launch",       "quit",
 };
 
@@ -80,7 +80,7 @@ Model::Model(core::Settings& settings, Paths paths, std::optional<fs::path> dete
         gameDir_ = *detected;
         report_ = core::validateGameDir(*detected);
     } else {
-        report_.errors.push_back("No game folder found: choose the folder that contains resource.rod");
+        report_.errors.push_back("No game folder found: Browse to your install, or Import ISO/ZIP");
     }
     setResolutions({});
 }
@@ -111,6 +111,7 @@ std::string Model::label(Field f) const
     case Field::AudioDevice: return "Audio device";
     case Field::Controller: return "Controller";
     case Field::Browse: return "Browse";
+    case Field::ImportCd: return "Import ISO/ZIP";
     case Field::ConfigureControls: return "Configure controls";
     case Field::ImportSaves: return "Import saves";
     case Field::OpenSaves: return "Open folder";

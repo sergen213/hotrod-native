@@ -7,6 +7,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -43,10 +44,16 @@ public:
     void hover(int x, int y);
     bool click(int x, int y, bool right = false);
     void key(SDL_Keycode k);
-    // Buttons: Browse/Import open the native folder dialog; Launch/Quit/ConfigureControls set the result.
+    // Buttons: Browse/Import saves open the native folder dialog, Import ISO/ZIP the file dialog; Launch/Quit/
+    // ConfigureControls set the result.
     void activate(Field f);
     // Validates and stores the game folder; re-mounts the art/font when it is usable.
     bool setGameDir(const std::filesystem::path& dir);
+    // Imports the game files from a CD image (.iso/.zip/CD folder) into dest on a worker thread; progress and the
+    // result go to message(), and dest becomes the game folder on success. False while an import runs.
+    bool startImport(const std::filesystem::path& source, const std::filesystem::path& dest);
+    bool importing() const { return import_ != nullptr; }
+    void pollImport(); // also called by frame()
 
     Result result() const { return result_; }
     const std::string& message() const { return message_; }
@@ -100,13 +107,26 @@ private:
     };
     std::shared_ptr<Dialog> dialog_;
     Field dialogFor_ = Field::Browse;
+
+    // CD import worker: publishes progress under the mutex.
+    struct Import {
+        std::mutex mutex;
+        std::string stage;
+        float fraction = 0.0f;
+        bool done = false;
+        bool ok = false;
+        std::string error;
+        std::filesystem::path dest;
+    };
+    std::shared_ptr<Import> import_;
+    std::jthread importThread_; // joined on destruction (the import finishes first)
 };
 
 // Runs the launcher in an existing window/renderer until Launch/Configure controls/Quit (window close = Quit).
 Result run(Model& model, platform::Window& window, render::IRenderer& renderer);
 
 // Self-test ops: launcher_open, launcher_set, launcher_cycle, launcher_click, launcher_key, launcher_activate,
-// launcher_expect, launcher_expect_file, launcher_reload.
+// launcher_expect, launcher_expect_file, launcher_reload, launcher_import, launcher_import_cd.
 void registerSelfTestOps();
 
 } // namespace hr::launcher
