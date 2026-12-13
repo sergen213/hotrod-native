@@ -68,6 +68,7 @@ constexpr ScreenInfo kScreens[] = {
     {0x20, "splash", "menu\\splash\\splash.jpg"},
     {0x40, "video", "menu\\display\\display_background.jpg"}, // port: Options > Video > More (every graphics setting)
     {0x41, "lighting", "menu\\display\\display_background.jpg"}, // port: Video > More (shadows, time of day)
+    {0x42, "calibration", "menu\\controller\\controls_background.jpg"},
 };
 
 const ScreenInfo* info(int id)
@@ -432,6 +433,12 @@ void MenuSystem::openOverRace()
 void MenuSystem::switchTo(int id)
 {
     if (currentScreen_) currentScreen_->leave();
+    // Input keeps ticking during races. A held while quitting must not click the results screen.
+    if (const auto* in = services_.input) {
+        padAccept_ = in->state().down(input::Action::MenuAccept);
+        padBack_ = in->state().down(input::Action::MenuBack);
+        padClickHeld_ = false;
+    }
     if (overRace_ && id == screen_id::Main) { // back to the paused race (the main menu is not entered)
         overRace_ = false;
         if (services_.sounds) services_.sounds->stopMenuAmbience();
@@ -511,12 +518,19 @@ void MenuSystem::updateMenuInput()
         padX_ = std::clamp(px, 0.0f, static_cast<float>(799 - kCursorW));
         padY_ = std::clamp(py, 0.0f, static_cast<float>(599 - kCursorH / 2));
     }
-    const bool accept = st.down(Action::MenuAccept);
-    if (accept && !padAccept_ && !keyboard_.held(dik::Enter)) leftClick_ = true; // keyboard Enter is a screen key
+    const bool accept = st.down(Action::MenuAccept), back = st.down(Action::MenuBack);
+    const bool pressAccept = accept && !padAccept_ && !keyboard_.held(dik::Enter);
+    const bool pressBack = back && !padBack_;
     padAccept_ = accept;
-    const bool back = st.down(Action::MenuBack);
-    if (back && !padBack_) keyboard_.inject(dik::Escape);
     padBack_ = back;
+    if (!accept) padClickHeld_ = false;
+    if (!pressAccept && !pressBack) return;
+    if (currentScreen_->exitPrompt()) {
+        keyboard_.inject(pressBack ? dik::N : dik::Y);
+        return;
+    }
+    if (pressAccept) leftClick_ = padClickHeld_ = true;
+    if (pressBack) keyboard_.inject(dik::Escape);
 }
 
 bool MenuSystem::claimVoiceTip(int index)

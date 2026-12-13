@@ -341,8 +341,11 @@ std::string toJson(const InputConfig& cfg)
     }
     auto& jc = j["calibration"] = nlohmann::json::object();
     for (const auto& [guid, axes] : cfg.calibration)
-        for (const auto& [axis, c] : axes)
-            jc[guid][std::to_string(axis)] = {{"min", c.min}, {"center", c.center}, {"max", c.max}, {"invert", c.invert}};
+        for (const auto& [axis, c] : axes) {
+            auto& o = jc[guid][std::to_string(axis)];
+            o = {{"min", c.min}, {"center", c.center}, {"max", c.max}, {"invert", c.invert}};
+            if (c.deadzone >= 0.0f) o["deadzone"] = c.deadzone;
+        }
     return j.dump(2);
 }
 
@@ -365,6 +368,10 @@ bool fromJson(std::string_view json, InputConfig& out, std::string& error)
                 for (const auto& s : arr) {
                     auto b = parseBinding(s.get<std::string>());
                     if (!b) throw std::runtime_error("bad binding '" + s.get<std::string>() + "' for " + name);
+                    // Earlier builds saved this sentinel when only a keyboard's media interface was attached.
+                    if (b->device == "none" && (b->source == Source::JoyAxis || b->source == Source::JoyButton ||
+                                                b->source == Source::JoyHat))
+                        b->device.clear();
                     v.push_back(*b);
                 }
             }
@@ -372,14 +379,18 @@ bool fromJson(std::string_view json, InputConfig& out, std::string& error)
             for (const auto& [guid, axes] : jc->items())
                 for (const auto& [axis, o] : axes.items()) {
                     auto ax = toInt(axis);
-                    if (!ax) throw std::runtime_error("bad axis '" + axis + "'");
+                    if (!ax || *ax < 0) throw std::runtime_error("bad axis '" + axis + "'");
                     AxisCalibration cal;
                     cal.min = o.value("min", cal.min);
                     cal.center = o.value("center", cal.center);
                     cal.max = o.value("max", cal.max);
                     cal.invert = o.value("invert", false);
-                    if (!(cal.min <= cal.center && cal.center <= cal.max && cal.min < cal.max))
-                        throw std::runtime_error("calibration needs min <= center <= max");
+                    cal.deadzone = o.value("deadzone", cal.deadzone);
+                    if (cal.deadzone != -1.0f && !(cal.deadzone >= 0.0f && cal.deadzone <= 0.95f))
+                        throw std::runtime_error("axis deadzone must be between 0 and 0.95");
+                    if (!(cal.min >= -32768 && cal.min <= cal.center && cal.center <= cal.max && cal.max <= 32767 &&
+                          cal.min < cal.max))
+                        throw std::runtime_error("calibration needs -32768 <= min <= center <= max <= 32767");
                     c.calibration[guid][*ax] = cal;
                 }
     } catch (const std::exception& e) {

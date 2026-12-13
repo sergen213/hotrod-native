@@ -44,6 +44,7 @@ struct Settings {
         bool confineMouse = false;    // keep the mouse pointer inside the window (the original took the mouse exclusively)
     } input;
     std::string gameDir;              // empty = auto-detect
+    bool skipLauncher = false;
     std::vector<std::string> modDirs; // highest priority first
 };
 

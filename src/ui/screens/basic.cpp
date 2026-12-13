@@ -166,6 +166,7 @@ void registerFrontEndScreens()
     registerScreen(screen_id::Main, makeMainScreen);
     registerScreen(screen_id::Options, makeOptionsScreen);
     registerScreen(screen_id::Controls, makeControlsScreen);
+    registerScreen(screen_id::Calibration, makeCalibrationScreen);
     registerScreen(screen_id::Sound, makeSoundScreen);
     registerScreen(screen_id::Credits, makeCreditsScreen);
     registerScreen(screen_id::Profile, makeProfileScreen);

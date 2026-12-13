@@ -225,6 +225,7 @@ void Launcher::buildLayout()
     button(Field::ConfigureControls, {410, 346, 370, 26});
     button(Field::ImportSaves, {530, 452, 130, 26});
     button(Field::OpenSaves, {668, 452, 112, 26});
+    items_.push_back({Field::SkipLauncher, {20, 540, 370, 26}, {}, {}});
     button(Field::Launch, {440, 528, 160, 48});
     button(Field::Quit, {620, 528, 160, 48});
 }
@@ -285,6 +286,18 @@ void Launcher::key(SDL_Keycode k)
     case SDLK_ESCAPE: activate(Field::Quit); break;
     default: break;
     }
+}
+
+void Launcher::navigate(const input::InputState& pad)
+{
+    if (dialog_ || import_ || result_ != Result::None) return;
+    using enum input::Action;
+    if (pad.pressed(MenuBack)) key(SDLK_ESCAPE);
+    else if (pad.pressed(MenuAccept)) key(SDLK_RETURN);
+    else if (pad.pressed(MenuUp)) key(SDLK_UP);
+    else if (pad.pressed(MenuDown)) key(SDLK_DOWN);
+    else if (pad.pressed(MenuLeft)) key(SDLK_LEFT);
+    else if (pad.pressed(MenuRight)) key(SDLK_RIGHT);
 }
 
 void Launcher::activate(Field f)
@@ -510,6 +523,13 @@ void Launcher::frame(int winW, int winH)
             text(model_.label(Field::GameDir), it.rect.x + 8, ty, Size::Small, kText);
             const std::string dir = model_.gameDir() ? home(model_.gameDir()->string()) : "(not set)";
             textFit(dir, it.rect.x + 160, ty, it.rect.w - 168, Size::Small, kValue, true);
+        } else if (it.field == Field::SkipLauncher) {
+            const auto& r = it.rect;
+            p.fill(r.x, r.y, r.w, r.h, isHot(i) ? kHot : kPanel);
+            p.fill(r.x + 6, r.y + 5, 16, 16, kText);
+            p.fill(r.x + 8, r.y + 7, 12, 12, kButton);
+            if (model_.settings().skipLauncher) textCentered("X", {r.x + 6, r.y + 5, 16, 16}, Size::Small, kValue);
+            text(model_.label(it.field), r.x + 30, r.y + (r.h - textHeight(Size::Small)) / 2, Size::Small, kText);
         } else if (isButton(it.field)) {
             const bool needsGame = it.field == Field::Launch || it.field == Field::ConfigureControls;
             drawButton(it, isHot(i), !needsGame || model_.gameDirOk());
@@ -532,8 +552,7 @@ void Launcher::frame(int winW, int winH)
     textFit(home(model_.paths().saveDir.string()), 414, 428, 366, Size::Small, kText, true);
     if (!message_.empty()) textFit(message_, 414, 488, 366, Size::Small, messageError_ ? kErr : kOk);
     else if (!model_.lastError().empty()) textFit(model_.lastError(), 414, 488, 366, Size::Small, kErr);
-    text("Mouse, or arrows + Enter", 20, 540, Size::Small, kDim);
-    text("Graphics apply on launch. Esc quits.", 20, 556, Size::Small, kDim);
+    textFit("Arrows / D-pad   Enter / A: select   Esc / B: quit", 20, 572, 410, Size::Small, kDim);
     renderer_->endFrame();
 }
 
@@ -546,15 +565,17 @@ Result run(Model& model, platform::Window& window, render::IRenderer& renderer)
         for (const auto& m : platform::displayModes(model.settings().display.display)) modes.emplace_back(m.width, m.height);
         model.setResolutions(std::move(modes));
     }
-    std::vector<std::string> pads;
-    {
-        input::InputSystem probe; // same device opening and pseudo-joystick filter as the game
-        probe.openAttachedDevices();
-        for (const auto& d : probe.devices())
+    input::InputSystem pad;
+    pad.openAttachedDevices();
+    const auto refreshControllers = [&] {
+        std::vector<std::string> pads;
+        for (const auto& d : pad.devices())
             if (input::isDrivingController(d)) pads.push_back(d.name);
-    }
+        model.setControllers(std::move(pads));
+    };
+    refreshControllers();
+    pad.tick(); // a button held at startup must be released before it activates anything
     int n = 0;
-    model.setControllers(std::move(pads));
     if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         std::vector<std::string> devs;
         if (SDL_AudioDeviceID* ids = SDL_GetAudioPlaybackDevices(&n)) {
@@ -573,9 +594,14 @@ Result run(Model& model, platform::Window& window, render::IRenderer& renderer)
     platform::EventPump pump;
     pump.subscribe([&](const SDL_Event& e) {
         if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) renderer.resize(e.window.data1, e.window.data2);
+        if (e.type == SDL_EVENT_JOYSTICK_ADDED || e.type == SDL_EVENT_JOYSTICK_REMOVED) {
+            pad.handleEvent(e);
+            refreshControllers();
+        }
         ui.handleEvent(e);
     });
     while (pump.poll() && ui.result() == Result::None) {
+        ui.navigate(pad.tick());
         int w = 0, h = 0;
         window.pixelSize(w, h);
         ui.frame(w, h);

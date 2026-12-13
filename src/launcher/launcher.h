@@ -1,4 +1,4 @@
-// Launcher window (`hotrod --launcher`, first launch): game folder, renderer and graphics options, audio,
+// Launcher window (normal startup or `hotrod --launcher`): game folder, renderer and graphics options, audio,
 // controller and saves, drawn on the 800x600 canvas through IRenderer (both backends) with the game's menu font and
 // art when the game folder is usable, else a plain built-in font.
 #pragma once
@@ -18,6 +18,10 @@
 #include "launcher/model.h"
 #include "render/renderer.h"
 #include "ui/painter.h"
+
+namespace hr::input {
+class InputState;
+}
 
 namespace hr::platform {
 class Window;
@@ -44,6 +48,7 @@ public:
     void hover(int x, int y);
     bool click(int x, int y, bool right = false);
     void key(SDL_Keycode k);
+    void navigate(const input::InputState& pad);
     // Buttons: Browse/Import saves open the native folder dialog, Import ISO/ZIP the file dialog; Launch/Quit/
     // ConfigureControls set the result.
     void activate(Field f);

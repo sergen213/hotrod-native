@@ -10,6 +10,7 @@ add_library(hr_ui STATIC
     screens/main.cpp
     screens/sound.cpp
     screens/controls.cpp
+    screens/calibration.cpp
     screens/profile.cpp)
 target_include_directories(hr_ui PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(hr_ui PUBLIC hr_core hr_formats hr_render hr_save hr_game hr_input hr_audio hr_platform SDL3::SDL3

@@ -5,7 +5,7 @@
 
 #include "core_test_util.h"
 #include "input/input_system.h"
-#include "launcher/model.h"
+#include "launcher/launcher.h"
 #include "save/profile_io.h"
 
 namespace hr::launcher {
@@ -24,6 +24,33 @@ struct LauncherModel : ::testing::Test {
         return nlohmann::json::parse(f);
     }
 };
+
+TEST_F(LauncherModel, PadCanToggleSkipOncePerPressAndQuit)
+{
+    Model m(settings, paths);
+    Launcher launcher(m);
+    input::InputSystem pad;
+    using enum input::Action;
+    EXPECT_FALSE(settings.skipLauncher);
+    // Up from no selection wraps to Quit, then Launch, then the checkbox.
+    for (int i = 0; i < 3; ++i) {
+        pad.inject(MenuUp, 1, 1);
+        launcher.navigate(pad.tick());
+        launcher.navigate(pad.tick());
+    }
+    ASSERT_EQ(launcher.selected(), Field::SkipLauncher);
+    pad.inject(MenuAccept, 1, 3);
+    launcher.navigate(pad.tick());
+    launcher.navigate(pad.tick());
+    EXPECT_TRUE(settings.skipLauncher);
+    core::Settings reloaded;
+    std::string err;
+    ASSERT_TRUE(core::loadSettings(paths.settings, reloaded, err)) << err;
+    EXPECT_TRUE(reloaded.skipLauncher);
+    pad.inject(MenuBack, 1, 1);
+    launcher.navigate(pad.tick());
+    EXPECT_EQ(launcher.result(), Result::Quit);
+}
 
 TEST_F(LauncherModel, ChangesArePersistedAndReloaded)
 {

@@ -21,7 +21,7 @@ constexpr std::array<std::string_view, kFieldCount> kIds = {
     "game_dir",       "renderer",     "resolution",   "window_mode",   "vsync",          "fps_limit",
     "anisotropy",     "msaa",         "texture_detail", "fog_distance", "ui_filter",     "hud_layout",
     "shadows",        "time_of_day",  "pause_on_focus_loss", "confine_mouse", "master_volume", "music_volume", "effects_volume",
-    "voice_volume",   "audio_device", "controller",   "browse",        "import_cd",      "configure_controls", "import_saves",
+    "voice_volume",   "audio_device", "controller",   "skip_launcher", "browse", "import_cd", "configure_controls", "import_saves",
     "open_saves",     "launch",       "quit",
 };
 
@@ -110,6 +110,7 @@ std::string Model::label(Field f) const
     case Field::VoiceVolume: return "Voices";
     case Field::AudioDevice: return "Audio device";
     case Field::Controller: return "Controller";
+    case Field::SkipLauncher: return "Skip launcher on startup";
     case Field::Browse: return "Browse";
     case Field::ImportCd: return "Import ISO/ZIP";
     case Field::ConfigureControls: return "Configure controls";
@@ -158,6 +159,7 @@ std::vector<Choice> Model::choices(Field f) const
     case Field::TimeOfDay:
         c = {{"day", "Day (original)"}, {"dusk", "Dusk"}, {"night", "Night"}, {"cycle", "Day/night cycle"}};
         break;
+    case Field::SkipLauncher:
     case Field::PauseOnFocusLoss:
     case Field::ConfineMouse: c = {{"off", "Off"}, {"on", "On"}}; break;
     case Field::MasterVolume:
@@ -198,6 +200,7 @@ std::string Model::value(Field f) const
     case Field::HudLayout: return s.display.hudLayout;
     case Field::Shadows: return s.renderer.shadows;
     case Field::TimeOfDay: return s.renderer.timeOfDay;
+    case Field::SkipLauncher: return s.skipLauncher ? "on" : "off";
     case Field::PauseOnFocusLoss: return s.display.pauseOnFocusLoss ? "on" : "off";
     case Field::ConfineMouse: return s.input.confineMouse ? "on" : "off";
     case Field::MasterVolume:
@@ -248,6 +251,7 @@ bool Model::set(Field f, std::string_view want)
     case Field::HudLayout: s.display.hudLayout = id; break;
     case Field::Shadows: s.renderer.shadows = id; break;
     case Field::TimeOfDay: s.renderer.timeOfDay = id; break;
+    case Field::SkipLauncher: s.skipLauncher = id == "on"; break;
     case Field::PauseOnFocusLoss: s.display.pauseOnFocusLoss = id == "on"; break;
     case Field::ConfineMouse: s.input.confineMouse = id == "on"; break;
     case Field::MasterVolume:

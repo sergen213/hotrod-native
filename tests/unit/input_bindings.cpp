@@ -113,7 +113,7 @@ TEST(InputBindings, JsonRoundTripAndPartialFiles)
     c.controller = ControllerType::Wheel;
     c.sensitivity = 7;
     setPedalLayout(c, PedalLayout::Separate, "dev1", 1, 2);
-    c.calibration["dev1"][1] = {-20000, 30000, 30000, true};
+    c.calibration["dev1"][1] = {-20000, 30000, 30000, true, 0.08f};
     InputConfig back;
     std::string err;
     ASSERT_TRUE(fromJson(toJson(c), back, err)) << err;
@@ -125,6 +125,17 @@ TEST(InputBindings, JsonRoundTripAndPartialFiles)
     ASSERT_TRUE(fromJson(R"({"bindings":{"Boost":["key:N"],"FutureAction":["key:Z"]}})", back, err)) << err;
     EXPECT_EQ(formatBinding(back.bindings[idx(Action::Boost)][0]), "key:N");
     EXPECT_EQ(back.bindings[idx(Action::Accelerate)], InputConfig::defaults().bindings[idx(Action::Accelerate)]);
+
+    ASSERT_TRUE(fromJson(R"({"bindings":{"Brake":["joyaxis:1+@none","joy:3@wheel"]}})", back, err));
+    EXPECT_EQ(back.bindings[idx(Action::Brake)][0], parse("joyaxis:1+"));
+    EXPECT_EQ(back.bindings[idx(Action::Brake)][1], parse("joy:3@wheel"));
+
+    ASSERT_TRUE(fromJson(R"({"calibration":{"dev":{"1":{"min":-10000,"max":20000,"invert":true}}}})", back, err));
+    EXPECT_EQ(back.calibration["dev"][1], (AxisCalibration{-10000, 0, 20000, true}));
+    EXPECT_FALSE(fromJson(R"({"calibration":{"dev":{"1":{"deadzone":1}}}})", back, err));
+    EXPECT_FALSE(fromJson(R"({"calibration":{"dev":{"1":{"min":-40000}}}})", back, err));
+    EXPECT_FALSE(fromJson(R"({"calibration":{"dev":{"-1":{}}}})", back, err));
+    EXPECT_EQ(back.calibration["dev"][1], (AxisCalibration{-10000, 0, 20000, true}));
 
     EXPECT_FALSE(fromJson(R"({"bindings":{"Boost":["key:Nope"]}})", back, err));
     EXPECT_FALSE(fromJson(R"({"calibration":{"d":{"0":{"min":5,"center":0,"max":9}}}})", back, err));

@@ -85,7 +85,6 @@ public:
     void settingsChanged();
 
 private:
-    void pinAnyDeviceJoystickBindings();
     void saveScreenShot();
 
     const core::Vfs& vfs_;

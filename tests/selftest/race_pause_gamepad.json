@@ -1,0 +1,32 @@
+{
+  "name": "race_pause_gamepad",
+  "renderer": "both",
+  "window": {"width": 800, "height": 600, "hidden": true},
+  "steps": [
+    {"op": "ui_move", "x": 520, "y": 470},
+    {"op": "race_start", "seed": 7},
+    {"op": "input_inject", "action": "MenuAccept", "ticks": 4},
+    {"op": "render_frames", "n": 1},
+    {"op": "input_inject", "action": "Escape"},
+    {"op": "render_frames", "n": 4},
+    {"op": "app_expect", "race": true, "paused": true},
+    {"op": "app_key", "key": "Return"},
+    {"op": "app_expect", "paused": true},
+    {"op": "app_key", "key": "O", "frames": 0},
+    {"op": "app_expect", "paused": true, "options_over_race": true},
+    {"op": "input_inject", "action": "MenuBack", "ticks": 2},
+    {"op": "render_frames", "n": 3},
+    {"op": "app_expect", "paused": true, "options_over_race": false},
+    {"op": "input_inject", "action": "MenuBack"},
+    {"op": "render_frames", "n": 2},
+    {"op": "app_expect", "race": true, "paused": false},
+    {"op": "input_inject", "action": "Escape"},
+    {"op": "input_inject", "action": "MenuAccept", "ticks": 2},
+    {"op": "render_frames", "n": 3},
+    {"op": "app_expect", "paused": true},
+    {"op": "input_inject", "action": "MenuAccept", "ticks": 3},
+    {"op": "render_frames", "n": 4},
+    {"op": "app_expect", "race": false},
+    {"op": "ui_expect_screen", "screen": "quickstats"}
+  ]
+}

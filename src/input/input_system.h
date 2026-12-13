@@ -89,6 +89,7 @@ public:
 
     // Feed every SDL event (keys, mouse buttons, focus loss, joystick hotplug).
     void handleEvent(const SDL_Event& e);
+    bool keyDown(int scancode) const { return scancode >= 0 && std::size_t(scancode) < keys_.size() && keys_[scancode]; }
     // Opens joysticks/gamepads already attached (requires SDL joystick+gamepad subsystems).
     void openAttachedDevices();
     std::vector<DeviceInfo> devices() const;
@@ -109,15 +110,22 @@ public:
     void play(InputRecording r);
     bool playing() const { return playPos_ < playback_.frames.size(); }
 
-    // Interactive calibration of one raw axis: centre = value at begin, min/max widen while ticking; end stores it.
-    void beginCalibration(const std::string& guid, int axis);
-    std::optional<AxisCalibration> endCalibration();
+    // Start at rest. Sweep both directions for a centred axis, or press a separate (Full) pedal, then release.
+    static constexpr int kCalibrationTravel = 8192;
+    static constexpr int kCalibrationRest = 2048;
+    bool beginCalibration(const std::string& guid, int axis, AxisMode mode = AxisMode::Positive);
+    std::optional<AxisCalibration> calibrationProgress() const;
+    std::optional<AxisCalibration> endCalibration(bool commit = true); // false: stage without changing config
+    void cancelCalibration() { calibrating_.reset(); }
+    float previewAxis(const AxisCalibration& cal, int raw, AxisMode mode, Action action) const;
 
     // The retail game never starts its force-feedback effects (input.md §1); only call this for opt-in extras.
     bool rumble(float low, float high, std::uint32_t ms);
 
-    // Converts an input event into a binding for rebinding UIs (key down, button down, axis past half travel).
-    std::optional<Binding> capture(const SDL_Event& e) const;
+    // Snapshot resting positions before listening. A captured raw pedal can also set its range and inversion.
+    void beginCapture();
+    std::optional<Binding> capture(const SDL_Event& e, Action action);
+    void cancelCapture();
 
 private:
     struct Device;
@@ -144,6 +152,7 @@ private:
     struct Calibrating {
         std::string guid;
         int axis;
+        AxisMode mode;
         AxisCalibration cal;
     };
     std::optional<Calibrating> calibrating_;

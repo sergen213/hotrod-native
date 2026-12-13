@@ -215,6 +215,7 @@ public:
     }
 
 private:
+    bool exitPrompt() const override { return askBack_; }
     bool anyPopup() const { return savePopup_ || savedPopup_ || selectPopup_ || pleasePopup_; }
 
     int count() const { return menu_.services().profiles ? menu_.services().profiles->count() : 0; }

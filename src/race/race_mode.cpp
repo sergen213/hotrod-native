@@ -115,20 +115,22 @@ std::unique_ptr<RaceMode> RaceMode::create(const RaceServices& svc, const RaceSe
     return m;
 }
 
+void RaceMode::answerPause(bool exitRace)
+{
+    paused_ = false;
+    hud_->setEscape(false);
+    if (exitRace) { // 00427740: leave the race
+        quit_ = true;
+        leave();
+    }
+}
+
 void RaceMode::handleEvent(const SDL_Event& e)
 {
     if (!paused_ || e.type != SDL_EVENT_KEY_DOWN || e.key.repeat) return;
-    if (e.key.scancode == SDL_SCANCODE_Y) { // 00427740: leave the race
-        paused_ = false;
-        hud_->setEscape(false);
-        quit_ = true;
-        leave();
-    } else if (e.key.scancode == SDL_SCANCODE_N) {
-        paused_ = false;
-        hud_->setEscape(false);
-    } else if (e.key.scancode == SDL_SCANCODE_O) { // port: Options over the paused race (the dialog stays)
-        optionsRequested_ = true;
-    }
+    if (e.key.scancode == SDL_SCANCODE_Y) answerPause(true);
+    else if (e.key.scancode == SDL_SCANCODE_N) answerPause(false);
+    else if (e.key.scancode == SDL_SCANCODE_O) optionsRequested_ = true; // Options over the paused race
 }
 
 void RaceMode::applySettings(bool textureDetailLow, float fogScale, bool hudWide, bool sunShadows,
@@ -156,6 +158,11 @@ void RaceMode::simTick()
     if (st.pressed(Action::Escape) && type != RaceType::Multiplayer) { // Race_HandleMiscKeys (0x420dc0) (option 0x21)
         paused_ = !paused_;
         hud_->setEscape(paused_);
+    } else if (paused_) {
+        // A is also throttle and B shifts up: require a fresh press after the dialog opens, and consume that tick.
+        if (st.pressed(Action::MenuBack)) answerPause(false);
+        else if (st.pressed(Action::MenuAccept) && !svc_.input->keyDown(SDL_SCANCODE_RETURN)) answerPause(true);
+        return;
     }
     if (type == RaceType::Showroom) { // Showroom_Update (0x41dce0): no race, only the car on the lot; Esc leaves
         paused_ = false;
@@ -323,9 +330,10 @@ void RaceMode::drawOptionsHint(int w, int h)
     }
     auto& p = *svc_.painter;
     p.begin(w, h); // the 800x600 canvas fitted like the 4:3 HUD
-    constexpr std::string_view kText = "Press O for Options";
-    p.fill(321, 245, 160, 24, {1.0f, 0.0f, 0.0f, 1.0f});
-    hintFont_->draw(p, kText, 401 - hintFont_->width(kText) / 2, 249, {1, 1, 1, 1});
+    constexpr std::string_view kPad = "A: Yes    B: No", kOptions = "Press O for Options";
+    p.fill(321, 245, 160, 44, {1.0f, 0.0f, 0.0f, 1.0f});
+    hintFont_->draw(p, kPad, 401 - hintFont_->width(kPad) / 2, 249, {1, 1, 1, 1});
+    hintFont_->draw(p, kOptions, 401 - hintFont_->width(kOptions) / 2, 269, {1, 1, 1, 1});
 }
 
 void RaceMode::takeCover()

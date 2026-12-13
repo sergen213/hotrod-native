@@ -39,6 +39,7 @@ std::string settingsToJson(const Settings& s)
                   {"steeringSensitivity", s.input.steeringSensitivity}, {"bindingsFile", s.input.bindingsFile},
                   {"confineMouse", s.input.confineMouse}};
     j["gameDir"] = s.gameDir;
+    j["skipLauncher"] = s.skipLauncher;
     j["modDirs"] = s.modDirs;
     return j.dump(2);
 }
@@ -84,6 +85,7 @@ bool settingsFromJson(std::string_view text, Settings& s, std::string& error)
             get(*i, "confineMouse", s.input.confineMouse);
         }
         get(j, "gameDir", s.gameDir);
+        get(j, "skipLauncher", s.skipLauncher);
         get(j, "modDirs", s.modDirs);
     } catch (const json::exception& e) {
         s = Settings{};

@@ -44,6 +44,7 @@ enum class Field {
     VoiceVolume,
     AudioDevice,
     Controller,
+    SkipLauncher,
     // Buttons (activate only).
     Browse,
     ImportCd, // game files from the original CD image (.iso / .zip)

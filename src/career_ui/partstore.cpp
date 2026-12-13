@@ -33,7 +33,7 @@ public:
         load();
         scroll_ = {0, 0, 0};
         noMoney_ = sure_ = false;
-        timer_ = 0;
+        timer_ = 0.3;
         addStatic("menu\\generic\\voicetip.jpg", 0);
         addStatic("menu\\generic\\garage_select.tga", 2, 0, 0, true);
         addPopup("menu\\partstore\\parts_nomoney_popup.JPG", &noMoney_, 0, 212, 194);
@@ -91,7 +91,7 @@ public:
     void hover(std::uint32_t key, int dx, int dy) override // 004498a0
     {
         if (popupBlocking()) return;
-        if (!menu_.leftHeld()) {
+        if (!menu_.leftHeld() && !menu_.padClickHeld()) {
             timer_ = 0.3;
         } else {
             timer_ += menu_.frameDt();

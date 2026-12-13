@@ -65,6 +65,7 @@ struct AxisCalibration {
     int center = 0;
     int max = 32767;
     bool invert = false;
+    float deadzone = -1.0f; // inherit the steering/pedal setting unless overridden for this axis
 
     float signedValue(int raw) const; // -1..1, 0 at centre
     float fullValue(int raw) const;   // 0..1 over min..max (inverted: max..min)

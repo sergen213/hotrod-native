@@ -116,6 +116,7 @@ public:
 
 private:
     RaceMode() = default;
+    void answerPause(bool exitRace);
     void simTick();
     void render(int winW, int winH, double alpha);
     void leave();

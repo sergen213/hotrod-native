@@ -56,6 +56,7 @@ enum : int {
     MultiLobby = 0x19, Career = 0x1d, Magazine = 0x1e, HiScores = 0x1f, Splash = 0x20,
     Video = 0x40, // port: Options > Video > More (every graphics setting, live)
     Lighting = 0x41, // port: Video > More (shadows, time of day)
+    Calibration = 0x42, // port: Controls > Calibrate
 };
 }
 // "main", "options", ... (ui.md §1 table); empty for unknown ids.
@@ -145,6 +146,7 @@ public:
     virtual void render3D() {}                             // 9: after the 2D pass (garage/paint car)
     virtual void leave() {}                                // port: called before switching away
     virtual void onEvent(const SDL_Event&) {}              // port: raw SDL events (controller capture)
+    virtual bool exitPrompt() const { return false; }      // A/B answer Yes/No instead of clicking/backing out
 
     const std::vector<formats::menumap::Rect>& refs() const { return refs_; }
     const std::vector<formats::menumap::Rect>& hits() const { return hits_; }
@@ -235,9 +237,10 @@ public:
     int mouseX() const { return mouseX_; }
     int mouseY() const { return mouseY_; }
     bool leftClicked() const { return leftClick_; } // g_MenuLeftClicked (0x4a0b60)
-    void clearLeftClick() { leftClick_ = false; }
+    void clearLeftClick() { leftClick_ = padClickHeld_ = false; }
     bool rightClicked() const { return rightClick_; }
     bool leftHeld() const { return leftHeld_; }
+    bool padClickHeld() const { return padClickHeld_; }
     int mouseDX() const { return mouseDX_; }
     int mouseDY() const { return mouseDY_; }
     void setCursorHidden(bool h) { cursorHidden_ = h; } // +0x5c
@@ -303,7 +306,7 @@ private:
     float padX_ = 400, padY_ = 200;
     bool leftClick_ = false, rightClick_ = false, leftHeld_ = false, rightHeld_ = false;
     bool cursorHidden_ = false, cursorFrozen_ = false;
-    bool padAccept_ = false, padBack_ = false, joyButtonDown_ = false, joyButtonEdge_ = false;
+    bool padAccept_ = false, padBack_ = false, padClickHeld_ = false, joyButtonEdge_ = false;
     double dt_ = 0.0, time_ = 0.0;
     float gamma_ = 1.0f;
     int winW_ = kCanvasW, winH_ = kCanvasH;

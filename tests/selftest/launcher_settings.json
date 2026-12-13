@@ -34,7 +34,9 @@
     { "op": "launcher_expect_file", "file": "SETTINGS.CFG", "option": 8, "equals": 1},
     { "op": "launcher_expect_file", "file": "SETTINGS.CFG", "option": 2, "equals": 3},
     { "op": "launcher_expect_file", "file": "input.json", "pointer": "/controller", "equals": 3},
+    { "op": "launcher_click", "field": "skip_launcher"},
     { "op": "launcher_reload"},
+    { "op": "launcher_expect", "field": "skip_launcher", "value": "on"},
     { "op": "launcher_key", "key": "Escape"},
     { "op": "launcher_expect", "result": "quit"}
   ]

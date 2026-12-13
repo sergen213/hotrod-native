@@ -4,6 +4,8 @@
 #include <cctype>
 #include <format>
 
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_keyboard.h>
 #include <nlohmann/json.hpp>
 
@@ -11,6 +13,7 @@
 #include "core/settings.h"
 #include "devtools/selftest.h"
 #include "game/career.h"
+#include "input/input_system.h"
 #include "save/profile_manager.h"
 #include "save/settings_cfg.h"
 #include "ui/loading.h"
@@ -25,6 +28,20 @@ using devtools::StepResult;
 using json = nlohmann::json;
 
 MenuSystem* menuOf(devtools::Context& c) { return c.get<MenuSystem>(); }
+
+// Drive the real event pump and input ticks even when the test window is hidden.
+struct TestWheel {
+    SDL_JoystickID id = 0;
+    SDL_Joystick* joy = nullptr;
+    bool background = SDL_GetHintBoolean(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, false);
+
+    ~TestWheel()
+    {
+        if (joy) SDL_CloseJoystick(joy);
+        if (id) SDL_DetachVirtualJoystick(id);
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, background ? "1" : "0");
+    }
+};
 
 StepResult frames(devtools::Context& c, int n)
 {
@@ -68,6 +85,45 @@ StepResult tap(devtools::Context& c, MenuSystem& m, int d, bool shift)
 
 void registerSelfTestOps()
 {
+    devtools::registerOp("ui_wheel", [](devtools::Context& c, const json& a) {
+        NEED_MENU;
+        auto* in = m->services().input;
+        if (!in) return StepResult::fail("no input system");
+        auto& slot = c.scratch["ui_wheel"];
+        if (a.value("disconnect", false)) {
+            slot.reset();
+            return frames(c, 2);
+        }
+        if (!slot) {
+            auto w = std::make_shared<TestWheel>();
+            SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+            SDL_VirtualJoystickDesc desc;
+            SDL_INIT_INTERFACE(&desc);
+            desc.type = SDL_JOYSTICK_TYPE_WHEEL;
+            desc.name = "USB Test Wheel";
+            desc.naxes = 3;
+            w->id = SDL_AttachVirtualJoystick(&desc);
+            if (!w->id || !(w->joy = SDL_OpenJoystick(w->id))) return StepResult::fail(SDL_GetError());
+            char guid[33];
+            SDL_GUIDToString(SDL_GetJoystickGUIDForID(w->id), guid, sizeof guid);
+            // Each renderer shares the app; start with only the virtual wheel driving these actions.
+            auto& cfg = in->config();
+            cfg = input::InputConfig::defaults();
+            for (auto& list : cfg.bindings)
+                for (auto& b : list)
+                    if (b.source != input::Source::Key) b.device = guid;
+            slot = std::move(w);
+        }
+        if (a.value("reload", false)) {
+            std::string err;
+            if (!input::loadInputConfig(m->services().inputConfigPath, in->config(), err)) return StepResult::fail(err);
+        }
+        const auto axes = a.at("axes").get<std::array<Sint16, 3>>();
+        auto* w = static_cast<TestWheel*>(slot.get());
+        for (int i = 0; i < 3; ++i)
+            if (!SDL_SetJoystickVirtualAxis(w->joy, i, axes[i])) return StepResult::fail(SDL_GetError());
+        return frames(c, 2);
+    });
     devtools::registerOp("ui_goto", [](devtools::Context& c, const json& a) {
         NEED_MENU;
         auto id = screenArg(a);

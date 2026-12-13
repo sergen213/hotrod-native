@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.0
+
+- Gamepad: use A for Yes and B for No at exit prompts. Tap or hold A on a Parts Palace scroll arrow.
+- Wheel and pedals: bind from rest and calibrate travel, direction and deadzone in Configure controls.
+  Separate USB pedals can use their full travel without changing the steering wheel binding.
+- The launcher opens on normal startup and accepts gamepad navigation. Select "Skip launcher on startup"
+  to go straight to the game. `--launcher` still opens it.
+
 ## v0.4.1
 
 - Windows setup: `HotRod-<version>-windows-x64-setup.exe` installs the game for the current user without

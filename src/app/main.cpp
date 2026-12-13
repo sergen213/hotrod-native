@@ -608,9 +608,10 @@ int main(int argc, char** argv)
             search.found = picked;
             search.origin = "folder picker";
         }
-    // Launcher: --launcher, and once after the first-launch folder picker.
+    // Explicit CLI runs (including scripts and captures) still start directly.
+    const bool showLauncher = cli.launcher || search.origin == "folder picker" || (argc == 1 && !settings.skipLauncher);
     int startScreen = -1;
-    if ((cli.launcher || search.origin == "folder picker") && !cli.selfTest && !cli.checkData) {
+    if (showLauncher && !cli.selfTest && !cli.checkData) {
         const auto choice = hr::app::runLauncher(settingsPath, search.found);
         if (choice == hr::launcher::Result::Quit) {
             hr::platform::shutdownSdl();

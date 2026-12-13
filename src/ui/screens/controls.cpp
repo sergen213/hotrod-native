@@ -1,5 +1,6 @@
 // Controls 0x02 (screens/controls.md). Bindings live in hr_input's InputConfig (saved to input.json); the original
 // option slots (controller type 2, sensitivity 3, key DIKs 0x12..0x23) are mirrored so SETTINGS.CFG stays faithful.
+#include <algorithm>
 #include <cmath>
 #include <format>
 
@@ -18,6 +19,7 @@ using input::Action;
 using input::Binding;
 using input::Source;
 
+constexpr std::uint32_t kCalibrate = 0x02000000;
 constexpr int kActions = 12;                                                                     // k_NumControlActions (0x48a630)
 constexpr int kActionOpt[kActions] = {0x12, 0x13, 0x14, 0x16, 0x1f, 0x21, 0x1b, 0x1c, 0x22, 0x1a, 0x19, 0x23}; // k_ControlActionOptionIdx 0x48a634
 constexpr int kLeftRid[10] = {16, 18, 20, 23, 25, 27, 30, 32, 34, 36};                           // k_ControlsLabelRids (0x48a6bc)
@@ -77,6 +79,7 @@ std::string controllerName(const Binding& b, int type)
             if (wheel && b.code >= 0 && b.code < 8) return kWheel[b.code];
             return std::format("Button{}", b.code + 1);
         case Source::JoyAxis:
+            if (b.mode == input::AxisMode::Full) return std::format("Axis{}", b.code + 1);
             if (b.code == 1) // lY < 0 = option 0x2c (JoyUp / R.Pedal), lY > 0 = 0x2d (JoyDown / L.Pedal)
                 return b.mode == input::AxisMode::Negative ? (wheel ? "R.Pedal" : "JoyUp") : (wheel ? "L.Pedal" : "JoyDown");
             if (b.code == 0) return b.mode == input::AxisMode::Negative ? "JoyLeft" : "JoyRight";
@@ -126,7 +129,9 @@ public:
         addRollover("menu\\controller\\controls_down_arrow_roll.jpg", 0x1d, 0x98000000);
         addRollover("menu\\controller\\controls_default_roll.JPG", 0x27, 0x94000000);
         addRollover("menu\\controller\\controls_back_roll.JPG", 0x26, 0x90000000);
+        addHit({603, 395, 761, 440, kCalibrate >> 8});
         capture_ = -1;
+        justBound_ = false;
         scroll_ = 0;
         syncOptions();
     }
@@ -140,22 +145,38 @@ public:
         Screen::drawStatics();
     }
 
+    void hover(std::uint32_t key, int dx, int dy) override
+    {
+        Screen::hover(key, dx, dy);
+        const bool hot = key == kCalibrate && capture_ < 0;
+        if (hot && lastHover_ != key) menu_.playSound(3);
+        if (hot || lastHover_ == kCalibrate) lastHover_ = key;
+        auto& p = menu_.painter();
+        p.fill(607, 399, 159, 46, {0, 0, 0, 0.55f});
+        p.fill(603, 395, 159, 46, hot ? glm::vec4{1, 0.23f, 0.12f, 1} : glm::vec4{0.93f, 0.11f, 0.13f, 1});
+        const int x = 682 - textWidth(0, "Calibrate") / 2;
+        if (!hot) print(0, x + 2, 411, "Calibrate", {0, 0, 0, 0.8f});
+        print(0, x, 409, "Calibrate", {1, 1, 1, 1});
+    }
+
     void click(std::uint32_t key) override // 00435d40
     {
         auto& o = menu_.options();
         const std::uint8_t k = static_cast<std::uint8_t>(key >> 24);
         for (int b = 0; b < 10; ++b)
             if (k == kBarKeys[b]) {
-                capture_ = -1;
+                cancelCapture();
                 setSensitivity(b);
                 return;
             }
         for (int r = 0; r < 10; ++r)
             if (k == kRowKeys[r]) {
                 capture_ = scroll_ + r;
+                if (auto* in = menu_.services().input) in->beginCapture();
                 return;
             }
         if (capture_ >= 0) return; // capture active: every registered button is ignored
+        if (key == kCalibrate) return menu_.switchTo(screen_id::Calibration);
         if (genericClick(key)) return;
         const int i = elementByKey(key);
         if (i < 0) return;
@@ -182,26 +203,33 @@ public:
 
     void update() override // 004365a0
     {
-        if (!menu_.keyboard().consume(dik::Escape)) return;
-        if (capture_ >= 0) capture_ = -1;
-        else back();
+        auto& kb = menu_.keyboard();
+        if (justBound_) { // A/B can also generate menu accept/back on this tick.
+            justBound_ = false;
+            menu_.clearLeftClick();
+            kb.consume(dik::Escape);
+        } else if (kb.consume(dik::Escape)) {
+            if (capture_ >= 0) cancelCapture();
+            else back();
+        } else if (capture_ < 0 && (kb.consume(dik::Enter) || kb.consume(dik::KpEnter))) {
+            menu_.injectClick();
+        }
     }
 
     void onEvent(const SDL_Event& e) override // Controls_PollControllerCapture (0x437fd0) / Controls_AssignActionCode (0x4380f0): controller capture
     {
         if (capture_ < 0 || !menu_.services().input) return;
-        auto b = menu_.services().input->capture(e);
+        const auto a = static_cast<Action>(capture_);
+        auto b = menu_.services().input->capture(e, a);
         if (!b || b->source == Source::Key || b->source == Source::Mouse) return;
         auto& c = config();
-        const auto a = static_cast<Action>(capture_);
-        std::size_t slot = c.bindings[input::idx(a)].size();
-        for (std::size_t s = 0; s < c.bindings[input::idx(a)].size(); ++s)
-            if (forType(c.bindings[input::idx(a)][s], static_cast<int>(menu_.options().get(opt::Controller)))) {
-                slot = s;
-                break;
-            }
-        input::bind(c, a, slot, *b, input::BindPolicy::Replace);
-        capture_ = -1;
+        const auto& list = c.bindings[input::idx(a)];
+        const auto slot = std::ranges::find_if(list, [&](const Binding& old) {
+            return old.source == b->source && (old.device.empty() || old.device == b->device);
+        });
+        input::bind(c, a, static_cast<std::size_t>(slot - list.begin()), *b, input::BindPolicy::Replace);
+        cancelCapture();
+        justBound_ = true;
     }
 
     void frame(std::uint32_t) override // 00435a30 then 00437180
@@ -218,9 +246,9 @@ public:
             }
             if (got) {
                 bindKey(capture_, got);
-                capture_ = -1;
+                cancelCapture();
             }
-            if (kb.consume(dik::Escape)) capture_ = -1;
+            if (kb.consume(dik::Escape)) cancelCapture();
         }
         drawList();
     }
@@ -228,6 +256,7 @@ public:
     void leave() override
     {
         if (menu_.initialising()) return;
+        cancelCapture();
         const auto& p = menu_.services().inputConfigPath;
         std::string err;
         if (!p.empty() && !input::saveInputConfig(p, config(), err)) core::log::error("controls: {}", err);
@@ -235,6 +264,12 @@ public:
 
 private:
     input::InputConfig& config() { return menu_.services().input ? menu_.services().input->config() : local_; }
+
+    void cancelCapture()
+    {
+        if (capture_ >= 0 && menu_.services().input) menu_.services().input->cancelCapture();
+        capture_ = -1;
+    }
 
     int keyDik(int action)
     {
@@ -299,7 +334,7 @@ private:
             if (a >= kActions) break;
             const auto& L = ref(kLeftRid[r]);
             const auto& K = ref(kLeftRid[r] + 1);
-            print(r == capture_ ? 2 : 0, static_cast<int>(L.x0) + 4, static_cast<int>(L.y0) + 4,
+            print(a == capture_ ? 2 : 0, static_cast<int>(L.x0) + 4, static_cast<int>(L.y0) + 4,
                   input::actionLabel(static_cast<Action>(a)));
             if (a == capture_ && blink <= 0) continue;
             const int v = keyDik(a);
@@ -316,16 +351,17 @@ private:
                 print(0, kx, ky, s);
                 w = textWidth(0, s) + 4;
             }
-            for (const auto& b : config().bindings[static_cast<std::size_t>(a)])
-                if (forType(b, type)) {
-                    if (auto n = controllerName(b, type); !n.empty())
-                        print(0, static_cast<int>(K.x0) + w, static_cast<int>(K.y0) + 4, " & " + n);
-                    break;
-                }
+            const Binding* shown = nullptr;
+            for (const auto& b : config().bindings[static_cast<std::size_t>(a)]) {
+                if (!forType(b, type)) continue;
+                if (!shown || b.source == Source::JoyAxis) shown = &b;
+            }
+            if (shown) print(0, kx + w, ky, " & " + controllerName(*shown, type));
         }
     }
 
     int capture_ = -1; // index of the capturing action (+0x384.. flags, +0x3b4)
+    bool justBound_ = false;
     int scroll_ = 0;   // +0x3bc
     input::InputConfig local_ = input::InputConfig::defaults();
 };

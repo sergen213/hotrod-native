@@ -18,6 +18,7 @@ struct InputSystem::Device {
     DeviceInfo info;
     SDL_Joystick* joy = nullptr; // owned when pad == nullptr
     SDL_Gamepad* pad = nullptr;
+    std::vector<Sint16> captureRest;
 };
 
 namespace {
@@ -122,6 +123,7 @@ void InputSystem::close(std::uint32_t id)
 {
     auto it = std::ranges::find_if(devices_, [&](auto& d) { return d->info.id == id; });
     if (it == devices_.end()) return;
+    if (calibrating_ && calibrating_->guid == (*it)->info.guid) cancelCalibration();
     if ((*it)->pad) SDL_CloseGamepad((*it)->pad);
     else SDL_CloseJoystick((*it)->joy);
     hlog::info("input: closed '{}'", (*it)->info.name);
@@ -152,7 +154,8 @@ std::vector<DeviceInfo> InputSystem::devices() const
 std::optional<int> InputSystem::rawAxis(const std::string& guid, int axis) const
 {
     for (auto& d : devices_)
-        if (d->info.guid == guid && axis < d->info.axes) return SDL_GetJoystickAxis(d->joy, axis);
+        if (d->info.guid == guid && axis >= 0 && axis < d->info.axes && SDL_JoystickConnected(d->joy))
+            return SDL_GetJoystickAxis(d->joy, axis);
     return std::nullopt;
 }
 
@@ -177,35 +180,49 @@ void InputSystem::handleEvent(const SDL_Event& e)
     }
 }
 
+float InputSystem::previewAxis(const AxisCalibration& cal, int raw, AxisMode mode, Action action) const
+{
+    const float value = axisValue(cal, raw, mode);
+    const bool steer = isSteer(action);
+    const float fallback = steer ? tuning_.steeringDeadzone : tuning_.pedalDeadzone;
+    const float deadzone = cal.deadzone >= 0.0f ? cal.deadzone : fallback;
+    if (steer)
+        return std::min(1.0f, shape(value, deadzone, cfg_.steerExponent) * tuning_.steeringSensitivity);
+    return shape(value, deadzone);
+}
+
 float InputSystem::sample(const Binding& b, Action a) const
 {
-    if (b.source == Source::Key) return b.code >= 0 && std::size_t(b.code) < keys_.size() && keys_[b.code];
+    if (b.source == Source::Key) return keyDown(b.code);
     if (b.source == Source::Mouse) return std::size_t(b.code) < mouse_.size() && mouse_[b.code];
     if (cfg_.controller == ControllerType::None) return 0.0f;
     const bool padSource = b.source == Source::PadButton || b.source == Source::PadAxis;
+    // Never save a temporary device choice into wildcard bindings. Ignore pseudo joysticks for defaults only.
+    const bool defaultJoystick = !padSource && b.device.empty();
     float best = 0.0f;
     for (auto& d : devices_) {
         if ((d->pad != nullptr) != padSource || (!b.device.empty() && b.device != d->info.guid)) continue;
+        if (defaultJoystick && !isDrivingController(d->info)) continue;
         float v = 0.0f;
         switch (b.source) {
         case Source::PadButton: v = SDL_GetGamepadButton(d->pad, SDL_GamepadButton(b.code)); break;
-        case Source::PadAxis: v = axisValue(kDefaultCal, SDL_GetGamepadAxis(d->pad, SDL_GamepadAxis(b.code)), b.mode); break;
+        case Source::PadAxis:
+            v = previewAxis(kDefaultCal, SDL_GetGamepadAxis(d->pad, SDL_GamepadAxis(b.code)), b.mode, a);
+            break;
         case Source::JoyButton: v = SDL_GetJoystickButton(d->joy, b.code); break;
         case Source::JoyHat: v = (SDL_GetJoystickHat(d->joy, b.code) & b.hat) != 0; break;
         case Source::JoyAxis: {
             if (b.code >= d->info.axes) break;
             const AxisCalibration* c = cfg_.findCalibration(d->info.guid, b.code);
-            v = axisValue(c ? *c : kDefaultCal, SDL_GetJoystickAxis(d->joy, b.code), b.mode);
+            v = previewAxis(c ? *c : kDefaultCal, SDL_GetJoystickAxis(d->joy, b.code), b.mode, a);
             break;
         }
         default: break;
         }
+        if (defaultJoystick) return v;
         best = std::max(best, v);
     }
-    if (!b.analog()) return best;
-    if (isSteer(a))
-        return std::min(1.0f, shape(best, tuning_.steeringDeadzone, cfg_.steerExponent) * tuning_.steeringSensitivity);
-    return shape(best, tuning_.pedalDeadzone);
+    return best;
 }
 
 ActionFrame InputSystem::live() const
@@ -265,20 +282,46 @@ void InputSystem::play(InputRecording r)
     playPos_ = 0;
 }
 
-void InputSystem::beginCalibration(const std::string& guid, int axis)
+bool InputSystem::beginCalibration(const std::string& guid, int axis, AxisMode mode)
 {
-    const int raw = rawAxis(guid, axis).value_or(0);
-    AxisCalibration c{raw, raw, raw, false};
-    if (auto* old = cfg_.findCalibration(guid, axis)) c.invert = old->invert;
-    calibrating_ = Calibrating{guid, axis, c};
+    cancelCalibration();
+    const auto raw = rawAxis(guid, axis);
+    if (!raw) return false;
+    AxisCalibration cal{*raw, *raw, *raw};
+    if (const auto* old = cfg_.findCalibration(guid, axis)) {
+        cal.invert = old->invert;
+        cal.deadzone = old->deadzone;
+    }
+    calibrating_ = Calibrating{guid, axis, mode, cal};
+    return true;
 }
 
-std::optional<AxisCalibration> InputSystem::endCalibration()
+std::optional<AxisCalibration> InputSystem::calibrationProgress() const
+{
+    if (!calibrating_ || !rawAxis(calibrating_->guid, calibrating_->axis)) return std::nullopt;
+    return calibrating_->cal;
+}
+
+std::optional<AxisCalibration> InputSystem::endCalibration(bool commit)
 {
     auto c = std::exchange(calibrating_, std::nullopt);
-    if (!c || c->cal.min >= c->cal.max) return std::nullopt; // axis never moved
-    cfg_.calibration[c->guid][c->axis] = c->cal;
-    return c->cal;
+    if (!c) return std::nullopt;
+    const auto raw = rawAxis(c->guid, c->axis);
+    auto& cal = c->cal;
+    if (!raw || std::abs(*raw - cal.center) > kCalibrationRest) return std::nullopt;
+    const int below = cal.center - cal.min, above = cal.max - cal.center;
+    if (c->mode == AxisMode::Full) {
+        if (std::max(below, above) < kCalibrationTravel || std::min(below, above) > kCalibrationRest)
+            return std::nullopt;
+        cal.invert = below > above;
+        // Don't let jitter past the released position register as a partially pressed pedal.
+        if (cal.invert) cal.max = cal.center;
+        else cal.min = cal.center;
+    } else if (std::min(below, above) < kCalibrationTravel) {
+        return std::nullopt;
+    }
+    if (commit) cfg_.calibration[c->guid][c->axis] = cal;
+    return cal;
 }
 
 bool InputSystem::rumble(float low, float high, std::uint32_t ms)
@@ -289,7 +332,21 @@ bool InputSystem::rumble(float low, float high, std::uint32_t ms)
     return ok;
 }
 
-std::optional<Binding> InputSystem::capture(const SDL_Event& e) const
+void InputSystem::beginCapture()
+{
+    for (auto& d : devices_) {
+        if (d->pad) continue;
+        d->captureRest.clear();
+        for (int i = 0; i < d->info.axes; ++i) d->captureRest.push_back(SDL_GetJoystickAxis(d->joy, i));
+    }
+}
+
+void InputSystem::cancelCapture()
+{
+    for (auto& d : devices_) d->captureRest.clear();
+}
+
+std::optional<Binding> InputSystem::capture(const SDL_Event& e, Action action)
 {
     auto dev = [&](SDL_JoystickID id) -> const Device* {
         for (auto& d : devices_)
@@ -316,12 +373,27 @@ std::optional<Binding> InputSystem::capture(const SDL_Event& e) const
                 if (e.jhat.value & bit) return Binding{Source::JoyHat, int(e.jhat.hat), {}, bit, d->info.guid};
         break;
     case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-        if (auto* d = dev(e.jaxis.which); d && !d->pad) {
-            const AxisCalibration* c = cfg_.findCalibration(d->info.guid, e.jaxis.axis);
-            const float s = (c ? *c : kDefaultCal).signedValue(e.jaxis.value);
-            if (std::abs(s) > 0.5f)
-                return Binding{Source::JoyAxis, int(e.jaxis.axis), s > 0 ? AxisMode::Positive : AxisMode::Negative, 0,
-                               d->info.guid};
+        if (const auto* d = dev(e.jaxis.which); d && e.jaxis.axis < d->captureRest.size() && SDL_JoystickConnected(d->joy)) {
+            const int axis = e.jaxis.axis;
+            const int rest = d->captureRest[axis], delta = e.jaxis.value - rest;
+            if (std::abs(delta) < kCalibrationTravel) break;
+            const auto& guid = d->info.guid;
+            const auto* old = cfg_.findCalibration(guid, axis);
+            const bool pedal = action == Action::Accelerate || action == Action::Brake;
+            // A measured range takes precedence over the endpoint-rest heuristic, including off-centre combined pedals.
+            const bool measured = old && std::abs(rest - old->center) <= kCalibrationRest;
+            const bool full = pedal && (measured ? old->center == old->min || old->center == old->max
+                                                 : std::abs(rest) >= 16384);
+            if (!measured) {
+                auto& cal = cfg_.calibration[guid][axis];
+                cal.center = rest;
+                cal.min = full && delta > 0 ? rest : -32768;
+                cal.max = full && delta < 0 ? rest : 32767;
+                if (full) cal.invert = delta < 0;
+            }
+            const auto half = (delta > 0) != (old && old->invert) ? AxisMode::Positive : AxisMode::Negative;
+            cancelCapture();
+            return Binding{Source::JoyAxis, axis, full ? AxisMode::Full : half, 0, guid};
         }
         break;
     default: break;

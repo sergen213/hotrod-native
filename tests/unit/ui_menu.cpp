@@ -8,6 +8,8 @@
 #include "core/settings.h"
 #include "core/vfs.h"
 #include "core_test_util.h"
+#include "input/input_system.h"
+#include "save/profile_manager.h"
 #include "save/settings_cfg.h"
 #include "ui/menu.h"
 #include "launcher/game_screens.h"
@@ -104,6 +106,56 @@ TEST_F(UiMenu, YesNoPopupAnsweredByClickOnButtons)
     EXPECT_EQ(r.index, 1);
     EXPECT_FALSE(r.answered);
     EXPECT_TRUE(visible);
+}
+
+TEST_F(UiMenu, GamepadSaveBeforeExitNeedsFreshAnswerAndDoesNotClickThrough)
+{
+    const auto dir = hr::test::gameDir();
+    if (!dir) GTEST_SKIP() << "original game data not found";
+    std::string err;
+    ASSERT_TRUE(hr::core::mountGameVfs(vfs, *dir, {}, err)) << err;
+    hr::game::GameData data;
+    ASSERT_TRUE(data.load(vfs, err)) << err;
+    hr::game::Rng rng;
+    hr::game::Career career(data, rng);
+    hr::save::ProfileManager profiles(hr::test::tempDir("profile_exit"));
+    ASSERT_TRUE(profiles.create("Pad", career));
+    ASSERT_TRUE(profiles.saveCurrent(career));
+    hr::input::InputSystem input;
+    auto& s = menu->services();
+    s.input = &input;
+    s.career = &career;
+    s.profiles = &profiles;
+    bool quit = false;
+    s.quit = [&] { quit = true; };
+    registerFrontEndScreens();
+    menu->setTitleEnabled(false);
+    const auto frame = [&] {
+        input.tick();
+        menu->frame(1.0 / 60.0, 800, 600);
+    };
+    using hr::input::Action;
+    for (bool yes : {true, false}) {
+        menu->switchTo(screen_id::Profile);
+        const int saved = career.profile().money;
+        career.profile().money += 100;
+        input.inject(Action::MenuBack, 1, 2);
+        frame();
+        menu->currentScreen()->drawStatics(); // no renderer: draw the pending save prompt
+        frame();
+        ASSERT_EQ(menu->current(), screen_id::Profile);
+        frame(); // release B
+        menu->moveCursor(yes ? 490 : 310, 274); // deliberately over the opposite answer
+        input.inject(yes ? Action::MenuAccept : Action::MenuBack, 1, 2);
+        frame();
+        ASSERT_EQ(menu->current(), screen_id::Main);
+        frame();
+        EXPECT_FALSE(quit);
+        EXPECT_EQ(career.profile().money, saved + (yes ? 100 : 0));
+        EXPECT_FALSE(profiles.differsFromFile(0, career.profile()));
+        frame();
+    }
+    std::filesystem::remove_all(profiles.dir());
 }
 
 TEST_F(UiMenu, OkPopupDismissedByAnyKey)

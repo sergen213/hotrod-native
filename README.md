@@ -52,11 +52,13 @@ per-screen results and the known differences. Reverse-engineering notes are in [
    `~/Games`, the current directory, an imported CD in `~/.local/share/hotrod/game`). If none is found, a dialog
    asks you to choose the folder that contains `resource.rod`, or to import your CD image (`.iso`, or the `.zip`
    holding it); the choice is validated and remembered in `~/.config/hotrod/settings.json`.
-3. The launcher then opens (later: `hotrod --launcher`, or "Hot Rod Launcher" in the desktop menu entry's actions):
+3. The launcher opens on normal startup. Check **Skip launcher on startup** to go straight to the game.
+   To reopen it, use `hotrod --launcher` or "Hot Rod Launcher" in the desktop menu. The launcher includes:
    game folder (with a data check), renderer (Auto/OpenGL/Vulkan, shows the detected GPU), resolution, window
    mode, VSync, FPS limit, anisotropic filtering, anti-aliasing, texture detail, volumes and audio device,
    controller type and "Configure controls" (opens the game's controls screen), the save folder and
    "Import saves" from an original install or Wine prefix. Changes are saved at once; LAUNCH starts the game.
+   Use the D-pad or left stick to navigate, A to select (launch by default), and B to quit.
 
 ## Getting the game files
 
@@ -107,6 +109,22 @@ logs `~/.local/state/hotrod/logs`.
 Display: the original only ran at 4:3 (800x600 / 1024x768). Any window size or aspect works: menus keep their
 800x600 art pillarboxed/letterboxed (never stretched), the race view keeps the original vertical field of view and
 shows more to the sides on wider screens (Hor+), the race HUD stays in the centred 4:3 area.
+
+### Wheel and pedals
+
+Open **Configure controls** in the launcher or **Options → Controller** in the game. For a quick
+binding, select the action with the pedal released, then press the pedal. For custom travel:
+
+1. Choose **Calibrate**. Use **Separate** for independent throttle and brake axes, **Combined**
+   if they move the same axis in opposite directions.
+2. Click each device name to cycle through connected devices. Choose the axis with −/+.
+   The wheel and pedals can be on different USB devices. Choose **Skip** to leave a control alone.
+3. Release both pedals, center the wheel and select **Start**. Follow the prompts through full
+   travel and back to rest. Check the bars and adjust inversion or deadzone as needed.
+4. **Save** enables Wheel mode. **Reset** reloads saved values; **Cancel** or Esc discards changes.
+
+On gamepad, A confirms and B cancels the race exit prompt. In Parts Palace, move the cursor
+over a scroll arrow and tap A for one step or hold it to keep scrolling.
 
 ### In-game graphics settings
 

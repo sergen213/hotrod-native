@@ -61,7 +61,6 @@ bool GameApp::init(std::string& error)
     input_.config() = std::move(ic);
     input_.setTuning(input::Tuning::from(settings_));
     input_.openAttachedDevices();
-    pinAnyDeviceJoystickBindings();
 
     ui::Services s;
     s.vfs = &vfs_;
@@ -122,32 +121,9 @@ void GameApp::applyAudio()
     if (sounds_) sounds_->setMenuAmbienceReduced(options_.get(ui::opt::MenuAmbienceOff) != 0);
 }
 
-// Default joystick bindings match "any device"; SDL also exposes e.g. keyboard media-key interfaces as joysticks,
-// which must not drive Accelerate. Pin such bindings to the first real stick/wheel (>= 2 axes, not a gamepad).
-void GameApp::pinAnyDeviceJoystickBindings()
-{
-    std::string guid;
-    bool anyJoystick = false;
-    for (const auto& d : input_.devices()) {
-        if (d.gamepad) continue;
-        anyJoystick = true;
-        if (input::isDrivingController(d)) {
-            guid = d.guid;
-            break;
-        }
-    }
-    if (!anyJoystick) return; // nothing attached: keep "any" so a stick plugged in later works
-    for (auto& list : input_.config().bindings)
-        for (auto& b : list)
-            if (b.device.empty() &&
-                (b.source == input::Source::JoyButton || b.source == input::Source::JoyAxis || b.source == input::Source::JoyHat))
-                b.device = guid.empty() ? "none" : guid;
-}
-
 void GameApp::handleEvent(const SDL_Event& e)
 {
     input_.handleEvent(e);
-    if (e.type == SDL_EVENT_JOYSTICK_ADDED) pinAnyDeviceJoystickBindings();
     if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
         const bool gained = e.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
         focused_ = gained;
