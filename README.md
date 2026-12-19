@@ -1,5 +1,7 @@
 # Hot Rod: American Street Drag — native Linux and Windows port
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/X4J02COYWB)
+
 A native reimplementation of **Hot Rod: American Street Drag** (Canopy Games / ValuSoft, 2003) for Linux and
 Windows, written in C++26 with SDL3 and both an OpenGL 4.5 and a Vulkan 1.3 renderer. The goal is to play and feel
 exactly like the original. It runs on **your own copy of the original game**: no game data is included or
